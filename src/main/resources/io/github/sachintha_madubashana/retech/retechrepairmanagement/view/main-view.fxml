@@ -1,10 +1,140 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.*?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+<?import org.kordamp.ikonli.javafx.*?>
 
-<AnchorPane prefHeight="400.0" prefWidth="600.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.MainController">
+<StackPane fx:id="rootPane" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.MainController">
    <children>
-      <Label layoutX="260.0" layoutY="191.0" text="MainController" />
+      <BorderPane fx:id="backgroundPane">
+         <left>
+            <VBox styleClass="sidebar" BorderPane.alignment="CENTER_LEFT">
+               <BorderPane.margin>
+                  <Insets />
+               </BorderPane.margin>
+               <children>
+                  <HBox styleClass="sidebar-header">
+                     <children>
+                        <ImageView fx:id="logoImage" fitHeight="30.0" fitWidth="30.0" pickOnBounds="true" preserveRatio="true" />
+                        <VBox>
+                           <children>
+                              <Label prefWidth="220.0" styleClass="sidebar-brand-muted" text="Re Tech" />
+                              <Label prefWidth="220.0" styleClass="sidebar-brand" text="Management Portal" />
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
+                  <ScrollPane fx:id="sidebarScroll" fitToWidth="true" VBox.vgrow="ALWAYS">
+                     <content>
+                        <VBox styleClass="sidebar-content">
+                           <children>
+                              <VBox spacing="8.0">
+                                 <children>
+                                    <Label styleClass="sidebar-section-label" text="Overview">
+                                       <font>
+                                          <Font size="9.0" />
+                                       </font>
+                                    </Label>
+                                    <Button fx:id="dashboardBtn" alignment="CENTER_LEFT" graphicTextGap="12.0" mnemonicParsing="false" styleClass="sidebar-item" text="Dashboard">
+                                       <graphic>
+                                          <FontIcon iconLiteral="fth-grid" iconSize="18" />
+                                       </graphic>
+                                    </Button>
+                                    <Label styleClass="sidebar-section-label" text="Customers">
+                                       <font>
+                                          <Font size="9.0" />
+                                       </font>
+                                    </Label>
+                                    <Button fx:id="customersBtn" alignment="CENTER_LEFT" graphicTextGap="12.0" mnemonicParsing="false" styleClass="sidebar-item" text="Customers">
+                                       <graphic>
+                                          <FontIcon iconLiteral="fth-users" iconSize="18" />
+                                       </graphic>
+                                    </Button>
+                                    <Label styleClass="sidebar-section-label" text="Repair Operations">
+                                       <font>
+                                          <Font size="9.0" />
+                                       </font>
+                                    </Label>
+                                    <Button fx:id="deviceIntakeBtn" alignment="CENTER_LEFT" graphicTextGap="12.0" mnemonicParsing="false" styleClass="sidebar-item" text="Device Intake">
+                                       <graphic>
+                                          <FontIcon iconLiteral="fth-smartphone" iconSize="18" />
+                                       </graphic>
+                                    </Button>
+                                    <Button fx:id="repairManagementBtn" alignment="CENTER_LEFT" graphicTextGap="12.0" mnemonicParsing="false" styleClass="sidebar-item" text="Repair Management">
+                                       <graphic>
+                                          <FontIcon iconLiteral="fth-tool" iconSize="18" />
+                                       </graphic>
+                                    </Button>
+                                    <Label styleClass="sidebar-section-label" text="Inventory">
+                                       <font>
+                                          <Font size="9.0" />
+                                       </font>
+                                    </Label>
+                                    <Button fx:id="sparePartsBtn" alignment="CENTER_LEFT" graphicTextGap="12.0" mnemonicParsing="false" styleClass="sidebar-item" text="Spare Parts">
+                                       <graphic>
+                                          <FontIcon iconLiteral="fth-box" iconSize="18" />
+                                       </graphic>
+                                    </Button>
+                                    <Button fx:id="partsAllocationBtn" alignment="CENTER_LEFT" graphicTextGap="12.0" mnemonicParsing="false" styleClass="sidebar-item" text="Parts Allocation">
+                                       <graphic>
+                                          <FontIcon iconLiteral="fth-link" iconSize="18" />
+                                       </graphic>
+                                    </Button>
+                                    <Label styleClass="sidebar-section-label" text="Billing">
+                                       <font>
+                                          <Font size="9.0" />
+                                       </font>
+                                    </Label>
+                                    <Button fx:id="invoicesPaymentsBtn" alignment="CENTER_LEFT" graphicTextGap="12.0" mnemonicParsing="false" styleClass="sidebar-item" text="Invoices &amp; Payments">
+                                       <graphic>
+                                          <FontIcon iconLiteral="fth-credit-card" iconSize="18" />
+                                       </graphic>
+                                    </Button>
+                                    <Label styleClass="sidebar-section-label" text="History &amp; Reports">
+                                       <font>
+                                          <Font size="9.0" />
+                                       </font>
+                                    </Label>
+                                    <Button fx:id="repairHistoryBtn" alignment="CENTER_LEFT" graphicTextGap="12.0" mnemonicParsing="false" styleClass="sidebar-item" text="Repair History">
+                                       <graphic>
+                                          <FontIcon iconLiteral="fth-rotate-ccw" iconSize="18" />
+                                       </graphic>
+                                    </Button>
+                                    <Button fx:id="reportsBtn" alignment="CENTER_LEFT" graphicTextGap="12.0" mnemonicParsing="false" styleClass="sidebar-item" text="Reports">
+                                       <graphic>
+                                          <FontIcon iconLiteral="fth-bar-chart-2" iconSize="18" />
+                                       </graphic>
+                                    </Button>
+                                 </children>
+                              </VBox>
+                           </children>
+                        </VBox>
+                     </content>
+                  </ScrollPane>
+                  <VBox prefWidth="100.0" styleClass="sidebar-footer">
+                     <children>
+                         <Button fx:id="userBtn" alignment="CENTER_LEFT" mnemonicParsing="false" styleClass="sidebar-item" text="Admin" />
+                          <Button fx:id="signOutBtn" alignment="CENTER_LEFT" mnemonicParsing="false" styleClass="sidebar-item" text="Sign Out">
+                             <graphic>
+                                <FontIcon iconLiteral="fth-log-out" iconSize="18" />
+                             </graphic>
+                          </Button>
+                     </children>
+                  </VBox>
+               </children>
+            </VBox>
+         </left>
+         <center>
+            <ScrollPane fitToHeight="true" fitToWidth="true" BorderPane.alignment="CENTER">
+               <content>
+                  <BorderPane fx:id="contentArea" prefHeight="200.0" prefWidth="200.0" />
+               </content>
+            </ScrollPane>
+         </center>
+      </BorderPane>
+      <StackPane fx:id="foregroundPane" pickOnBounds="false" prefWidth="452.0" />
    </children>
-</AnchorPane>
+</StackPane>

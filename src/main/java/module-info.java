@@ -19,4 +19,5 @@ module io.github.sachintha_madubashana.retech.retechrepairmanagement {
     exports io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
     exports io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component;
     exports io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result;
+    exports io.github.sachintha_madubashana.retech.retechrepairmanagement.model;
 }
