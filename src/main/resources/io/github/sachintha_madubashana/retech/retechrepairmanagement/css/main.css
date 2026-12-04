@@ -1,5 +1,6 @@
 @import "variables.css";
 @import "typography.css";
+@import "chart.css";
 @import "component/button.css";
 @import "component/progressIndicator.css";
 @import "component/inputField.css";

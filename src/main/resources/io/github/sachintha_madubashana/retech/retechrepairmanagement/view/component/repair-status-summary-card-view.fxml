@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.*?>
+<?import javafx.scene.chart.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<fx:root styleClass="repair-status-summary-card" type="VBox" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1">
+    <children>
+        <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="repair-status-summary-card-header">
+            <children>
+                <Label fx:id="titleLabel" styleClass="repair-status-summary-card-title" />
+                <Region HBox.hgrow="ALWAYS" />
+                <Label fx:id="periodLabel" styleClass="repair-status-summary-card-period" />
+            </children>
+        </HBox>
+        <Separator styleClass="repair-status-summary-card-divider" />
+        <StackPane alignment="CENTER" minHeight="168.0" minWidth="168.0" prefHeight="168.0" prefWidth="168.0">
+            <children>
+                <PieChart fx:id="pieChart"
+                          legendVisible="false"
+                          labelsVisible="false"
+                          animated="true"
+                          startAngle="90.0"
+                          minWidth="168.0"
+                          minHeight="168.0"
+                          prefWidth="168.0"
+                          prefHeight="168.0"
+                          maxWidth="168.0"
+                          maxHeight="168.0"
+                          styleClass="repair-status-summary-card-pie-chart" />
+                <VBox alignment="CENTER" maxHeight="96.0" maxWidth="96.0" minHeight="96.0" minWidth="96.0" prefHeight="96.0" prefWidth="96.0" styleClass="repair-status-summary-card-chart-center">
+                    <children>
+                        <Label fx:id="totalLabel" styleClass="repair-status-summary-card-total" text="0" />
+                        <Label styleClass="repair-status-summary-card-total-description" text="Total active" />
+                    </children>
+                </VBox>
+            </children>
+            <VBox.margin>
+                <Insets bottom="8.0" top="14.0" />
+            </VBox.margin>
+        </StackPane>
+        <VBox fx:id="statusRows" styleClass="repair-status-summary-card-status-list" />
+        <Button fx:id="reportButton" alignment="CENTER" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="repair-status-summary-card-report-button" text="Open detailed report">
+            <VBox.margin>
+                <Insets bottom="20.0" left="20.0" right="20.0" top="14.0" />
+            </VBox.margin>
+        </Button>
+    </children>
+</fx:root>

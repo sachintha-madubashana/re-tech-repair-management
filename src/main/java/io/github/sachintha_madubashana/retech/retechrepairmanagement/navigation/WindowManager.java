@@ -22,6 +22,7 @@ public class WindowManager {
             FXMLLoader loader = new FXMLLoader(Objects.requireNonNull(Launcher.class.getResource(view)));
             Parent root = loader.load();
             Scene scene = new Scene(root, width, height);
+            scene.getStylesheets().add(Objects.requireNonNull(Launcher.class.getResource("css/main.css")).toExternalForm());
 
             Stage stage = new Stage();
             stage.setTitle(title);
@@ -39,6 +40,7 @@ public class WindowManager {
         FXMLLoader fxmlLoader = new FXMLLoader(Launcher.class.getResource(LOGIN_VIEW));
         try {
             Scene scene = new Scene(fxmlLoader.load(), 1069, 600);
+            scene.getStylesheets().add(Objects.requireNonNull(Launcher.class.getResource("css/main.css")).toExternalForm());
             scene.setFill(Color.TRANSPARENT);
             stage.getIcons().add(new Image(Objects.requireNonNull(Launcher.class.getResourceAsStream(APP_ICON))));
             stage.initStyle(StageStyle.TRANSPARENT);

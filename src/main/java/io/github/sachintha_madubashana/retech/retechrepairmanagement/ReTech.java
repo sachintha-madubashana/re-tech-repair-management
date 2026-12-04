@@ -7,7 +7,6 @@ import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
 import java.io.IOException;
-import java.util.Objects;
 
 public class ReTech extends Application {
     private static final String REGULAR = "/io/github/sachintha_madubashana/retech/retechrepairmanagement/font/inter-regular.ttf";
@@ -18,7 +17,7 @@ public class ReTech extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         loadFonts();
-        Application.setUserAgentStylesheet(Objects.requireNonNull(getClass().getResource("css/main.css")).toExternalForm());
+        Application.setUserAgentStylesheet(Application.STYLESHEET_MODENA);
         new WindowManager().openLoginStage(stage);
     }
 
