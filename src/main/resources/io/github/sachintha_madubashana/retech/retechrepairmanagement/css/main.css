@@ -3,7 +3,9 @@
 @import "component/button.css";
 @import "component/inputField.css";
 @import "page/login.css";
+@import "component/alertDialog.css";
 @import "component/alertMessage.css";
+@import "component/sidebar.css";
 
 /* ---------------------------------------------------------
    BASE
