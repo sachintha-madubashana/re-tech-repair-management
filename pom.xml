@@ -79,7 +79,7 @@
                         <id>default-cli</id>
                         <configuration>
                             <mainClass>
-                                io.github.sachintha_madubashana.retech.retechrepairmanagement/io.github.sachintha_madubashana.retech.retechrepairmanagement.HelloApplication
+                                io.github.sachintha_madubashana.retech.retechrepairmanagement/io.github.sachintha_madubashana.retech.retechrepairmanagement.ReTech
                             </mainClass>
                             <launcher>app</launcher>
                             <jlinkZipName>app</jlinkZipName>

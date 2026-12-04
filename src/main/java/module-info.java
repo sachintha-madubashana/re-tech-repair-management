@@ -6,4 +6,6 @@ module io.github.sachintha_madubashana.retech.retechrepairmanagement {
 
     opens io.github.sachintha_madubashana.retech.retechrepairmanagement to javafx.fxml;
     exports io.github.sachintha_madubashana.retech.retechrepairmanagement;
+    exports io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
+    opens io.github.sachintha_madubashana.retech.retechrepairmanagement.controller to javafx.fxml;
 }
