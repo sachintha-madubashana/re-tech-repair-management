@@ -1,0 +1,103 @@
+@import "variables.css";
+@import "typography.css";
+@import "component/button.css";
+@import "component/inputField.css";
+@import "page/login.css";
+@import "component/alertMessage.css";
+
+/* ---------------------------------------------------------
+   BASE
+   --------------------------------------------------------- */
+.bg {
+    -fx-background-color: -fx-background;
+}
+
+.bg-primary {
+    -fx-background-color: -fx-primary;
+}
+
+/* ---------------------------------------------------------
+   CARD
+   --------------------------------------------------------- */
+.card {
+    -fx-background-color: -fx-card;
+    -fx-text-fill: -fx-card-foreground;
+
+    -fx-border-color: -fx-border;
+    -fx-border-width: 1px;
+
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+
+    -fx-padding: 28px;
+    -fx-spacing: 24px;
+}
+
+/* ---------------------------------------------------------
+   SEPARATOR
+   --------------------------------------------------------- */
+.separator:horizontal  .line {
+    -fx-border-color: -fx-border;
+    -fx-border-width: 1px 0 0 0;
+}
+
+.separator-inverted .line {
+    -fx-border-color: -fx-border-inverted;
+    -fx-border-width: 1px 0 0 0;
+}
+
+.separator:vertical  .line {
+    -fx-border-color: -fx-border;
+    -fx-border-width: 0 0 0 1px;
+}
+
+/* ---------------------------------------------------------
+   Close Icon
+   --------------------------------------------------------- */
+.close-icon {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 50%;
+    -fx-fill: -fx-background;
+}
+
+.close-icon:hover {
+    -fx-fill: -fx-muted;
+}
+
+
+/* ---------------------------------------------------------
+   UTILITIES
+   --------------------------------------------------------- */
+.w-full {
+    -fx-max-width: Infinity;
+}
+
+.container-spacing-with-padding{
+    -fx-spacing: 24px;
+    -fx-padding: 24px;
+}
+
+.container-spacing{
+    -fx-spacing: 24px;
+}
+
+.rounded-full {
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+}
+
+.rounded-24 {
+    -fx-background-radius: 24px;
+    -fx-border-radius: 24px;
+}
+
+.rounded-16 {
+    -fx-background-radius: 16px;
+    -fx-border-radius: 16px;
+}
+
+.rounded-8 {
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+}
