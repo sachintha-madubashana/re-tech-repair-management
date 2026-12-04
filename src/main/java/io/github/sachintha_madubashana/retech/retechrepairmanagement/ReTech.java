@@ -2,8 +2,6 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.navigation.WindowManager;
 import javafx.application.Application;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Scene;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
