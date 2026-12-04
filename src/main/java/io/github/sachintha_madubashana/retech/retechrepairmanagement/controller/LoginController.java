@@ -6,7 +6,9 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.navigation.
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.LoadingButton;
 import javafx.application.Platform;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -23,7 +25,7 @@ public class LoginController {
     private Button closeBtn;
 
     @FXML
-    private Button loinBtn;
+    private LoadingButton loginBtn;
 
     @FXML
     private Button clearBtn;
@@ -48,7 +50,7 @@ public class LoginController {
         closeBtn.setGraphic(icon);
 
         closeBtn.setOnAction(event -> onCloseButtonClick());
-        loinBtn.setOnAction(event -> onLoginButtonClick());
+        loginBtn.setOnAction(event -> onLoginButtonClick());
         clearBtn.setOnAction(event -> onClearButtonClick());
 
     }
@@ -58,23 +60,61 @@ public class LoginController {
     }
 
     private void onLoginButtonClick() {
-        User credential = new User(usernameField.getInputValue(), passwordField.getInputValue());
-        Result<User> result = AppServices.getInstance().getAuthenticationService().authenticate(credential);
-        if (result.isSuccess()) {
-            try {
-                Stage stage = (Stage) loinBtn.getScene().getWindow();
-                stage.close();
-                new WindowManager().openMainStage();
-            }catch (Exception e){
-                Alert alert = new Alert(Alert.AlertType.ERROR);
-                alert.setTitle("Error");
-                alert.setHeaderText("Login failed");
-                alert.setContentText(e.getMessage());
-                alert.showAndWait();
-            }
-        } else {
-            showError(result);
+        if (loginBtn.isLoading()) {
+            return;
         }
+
+        User credential = new User(usernameField.getInputValue(), passwordField.getInputValue());
+        loginBtn.setLoading(true);
+
+        Task<Result<User>> authenticationTask = new Task<>() {
+            @Override
+            protected Result<User> call() {
+                return AppServices.getInstance().getAuthenticationService().authenticate(credential);
+            }
+        };
+
+        authenticationTask.setOnSucceeded(event -> {
+            try {
+                Result<User> result = authenticationTask.getValue();
+                if (result.isSuccess()) {
+                    Stage stage = (Stage) loginBtn.getScene().getWindow();
+                    stage.close();
+                    new WindowManager().openMainStage();
+                } else {
+                    showError(result);
+                }
+            } catch (Exception exception) {
+                showLoginFailure(exception);
+            } finally {
+                loginBtn.setLoading(false);
+            }
+        });
+
+        authenticationTask.setOnFailed(event -> {
+            loginBtn.setLoading(false);
+            showLoginFailure(authenticationTask.getException());
+        });
+
+        authenticationTask.setOnCancelled(event -> loginBtn.setLoading(false));
+
+        try {
+            Thread authenticationThread = new Thread(authenticationTask, "login-authentication");
+            authenticationThread.start();
+        } catch (RuntimeException exception) {
+            loginBtn.setLoading(false);
+            showLoginFailure(exception);
+        }
+    }
+
+    private void showLoginFailure(Throwable failure) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Error");
+        alert.setHeaderText("Login failed");
+        alert.setContentText(failure == null || failure.getMessage() == null
+                ? "An unexpected error occurred."
+                : failure.getMessage());
+        alert.showAndWait();
     }
 
     private void focusPasswordField(KeyEvent event) {
@@ -86,7 +126,9 @@ public class LoginController {
 
     private void handleRootKeyPressed(KeyEvent event) {
         if (event.getCode() == KeyCode.ENTER) {
-            onLoginButtonClick();
+            if (!loginBtn.isLoading()) {
+                onLoginButtonClick();
+            }
             event.consume();
         }
     }

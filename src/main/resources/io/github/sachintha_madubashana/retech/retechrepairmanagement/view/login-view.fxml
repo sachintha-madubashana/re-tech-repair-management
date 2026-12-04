@@ -71,7 +71,7 @@
                         <InputField fx:id="passwordField" errorMessage="" iconLiteral="" inputType="PASSWORD" inputValue="admin" labelText="Password" layoutX="10.0" layoutY="401.0" promptText="123456" required="true" />
                         <HBox alignment="CENTER_LEFT" prefHeight="30.0" prefWidth="200.0" spacing="10.0">
                            <children>
-                              <Button fx:id="loinBtn" alignment="CENTER" contentDisplay="CENTER" mnemonicParsing="false" prefHeight="30.0" prefWidth="322.0" styleClass="button-primary" text="Login" HBox.hgrow="ALWAYS" />
+                              <LoadingButton fx:id="loginBtn" alignment="CENTER" contentDisplay="CENTER" mnemonicParsing="false" prefHeight="30.0" prefWidth="322.0" styleClass="button-primary" text="Login" HBox.hgrow="ALWAYS" />
                               <Button fx:id="clearBtn" alignment="CENTER" mnemonicParsing="false" styleClass="button-outline" text="Clear" />
                            </children>
                         </HBox>

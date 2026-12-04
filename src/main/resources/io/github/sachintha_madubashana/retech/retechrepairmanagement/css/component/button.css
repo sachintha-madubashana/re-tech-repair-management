@@ -141,3 +141,9 @@
 .button-full {
     -fx-max-width: Infinity;
 }
+
+/* Loading Button */
+.loading-button:loading {
+    -fx-cursor: wait;
+    -fx-padding: 5px 16px;
+}

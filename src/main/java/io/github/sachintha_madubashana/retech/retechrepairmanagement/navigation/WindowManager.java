@@ -21,10 +21,11 @@ public class WindowManager {
         try {
             FXMLLoader loader = new FXMLLoader(Objects.requireNonNull(Launcher.class.getResource(view)));
             Parent root = loader.load();
+            Scene scene = new Scene(root, width, height);
 
             Stage stage = new Stage();
             stage.setTitle(title);
-            stage.setScene(new Scene(root, width, height));
+            stage.setScene(scene);
             stage.getIcons().add(new Image(Objects.requireNonNull(Launcher.class.getResourceAsStream(APP_ICON))));
 
             stage.show();
