@@ -20,6 +20,7 @@ public class ScrollableList<T> extends VBox {
 
     private final ListView<T> listView;
     private HBox header;
+    private Node columnHeader;
 
     public ScrollableList(ObservableList<T> items, Function<T, Node> itemFactory) {
         getStyleClass().setAll("scrollable-list");
@@ -28,6 +29,14 @@ public class ScrollableList<T> extends VBox {
         listView.getStyleClass().setAll("scrollable-list-view");
 
         listView.setCellFactory(cellListView -> new ListCell<>() {
+            {
+                widthProperty().addListener((observable, oldWidth, newWidth) -> {
+                    if (getGraphic() instanceof Region region) {
+                        region.setPrefWidth(Math.max(0, newWidth.doubleValue() - 2));
+                    }
+                });
+            }
+
             @Override
             protected void updateItem(T item, boolean empty) {
                 super.updateItem(item, empty);
@@ -35,6 +44,10 @@ public class ScrollableList<T> extends VBox {
                     setGraphic(null);
                 } else {
                     Node row = itemFactory.apply(item);
+                    if (row instanceof Region region) {
+                        region.setMaxWidth(Double.MAX_VALUE);
+                        region.setPrefWidth(Math.max(0, getWidth() - 2));
+                    }
                     setGraphic(row);
                     setText(null);
                 }
@@ -77,6 +90,18 @@ public class ScrollableList<T> extends VBox {
         if (header != null) {
             getChildren().remove(header);
             header = null;
+        }
+    }
+
+    public void setColumnHeader(Node columnHeader) {
+        if (this.columnHeader != null) {
+            getChildren().remove(this.columnHeader);
+        }
+
+        this.columnHeader = columnHeader;
+        if (columnHeader != null) {
+            int index = header == null ? 0 : getChildren().indexOf(header) + 1;
+            getChildren().add(index, columnHeader);
         }
     }
 

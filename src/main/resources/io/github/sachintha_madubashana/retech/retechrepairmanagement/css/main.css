@@ -8,6 +8,10 @@
 @import "component/alertMessage.css";
 @import "component/sidebar.css";
 @import "component/pageHeader.css";
+@import "component/statsCard.css";
+@import "component/repairStatusSummaryCard.css";
+@import "component/scrollableList.css";
+@import "component/recentActivityRow.css";
 
 /* ---------------------------------------------------------
    BASE
