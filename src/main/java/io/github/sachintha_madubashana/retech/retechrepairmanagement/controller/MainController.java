@@ -8,6 +8,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.manager.Dia
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.manager.NotificationManager;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.DialogData;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notification;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.navigation.ScenesManager;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.navigation.WindowManager;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertDialog;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
@@ -30,6 +31,8 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import java.util.Objects;
 
 public class MainController {
+    private ScenesManager scenesManager;
+
     private NotificationManager notificationManager;
 
     private DialogManager dialogManager;
@@ -85,6 +88,10 @@ public class MainController {
     @FXML
     private Button signOutBtn;
 
+    public MainController() {
+        this.scenesManager = new ScenesManager();
+    }
+
     @FXML
     private void initialize() {
         logoImage.setImage(new Image(Objects.requireNonNull(
@@ -114,10 +121,19 @@ public class MainController {
         StackPane avatarContainer = new StackPane(userIcon);
         avatarContainer.getStyleClass().add("sidebar-avatar");
         userBtn.setGraphic(avatarContainer);
-        userBtn.setOnAction(actionEvent ->
-                rootPane.fireEvent(new NotificationEvent(new Notification("Hi", "This is test notification", AlertMessage.Type.INFO)))
-        );
+
+        dashboardBtn.setOnAction(actionEvent -> navigate(ScenesManager.DASHBOARD));
+        customersBtn.setOnAction(actionEvent -> navigate(ScenesManager.CUSTOMERS));
+        deviceIntakeBtn.setOnAction(actionEvent -> navigate(ScenesManager.DEVICE_INTAKE));
+        repairManagementBtn.setOnAction(actionEvent -> navigate(ScenesManager.REPAIR_MANAGEMENT));
+        sparePartsBtn.setOnAction(actionEvent -> navigate(ScenesManager.SPARE_PARTS));
+        partsAllocationBtn.setOnAction(actionEvent -> navigate(ScenesManager.PARTS_ALLOCATION));
+        invoicesPaymentsBtn.setOnAction(actionEvent -> navigate(ScenesManager.INVOICES_PAYMENTS));
+        repairHistoryBtn.setOnAction(actionEvent -> navigate(ScenesManager.REPAIR_HISTORY));
+        reportsBtn.setOnAction(actionEvent -> navigate(ScenesManager.REPORTS));
         signOutBtn.setOnAction(event -> signOut());
+
+        navigate(ScenesManager.DASHBOARD);
 
         ForegroundOverlay overlay = new NotificationOverlay();
         StackPane.setAlignment(overlay.getContainer(), Pos.BOTTOM_RIGHT);
@@ -148,7 +164,43 @@ public class MainController {
     }
 
     private void navigate(String sceneName) {
-//        TODO: Implement navigation logic based on the sceneName parameter
+        scenesManager.replaceScene(contentArea, sceneName);
+
+        Button selectedButton = getNavigationButton(sceneName);
+        if (selectedButton == null || contentArea.getCenter() == null
+                || !sceneName.equals(contentArea.getCenter().getProperties().get("viewName"))) {
+            return;
+        }
+
+        for (Button navigationButton : new Button[]{
+                dashboardBtn,
+                customersBtn,
+                deviceIntakeBtn,
+                repairManagementBtn,
+                sparePartsBtn,
+                partsAllocationBtn,
+                invoicesPaymentsBtn,
+                repairHistoryBtn,
+                reportsBtn
+        }) {
+            navigationButton.getStyleClass().remove("active");
+        }
+        selectedButton.getStyleClass().add("active");
+    }
+
+    private Button getNavigationButton(String sceneName) {
+        return switch (sceneName) {
+            case ScenesManager.DASHBOARD -> dashboardBtn;
+            case ScenesManager.CUSTOMERS -> customersBtn;
+            case ScenesManager.DEVICE_INTAKE -> deviceIntakeBtn;
+            case ScenesManager.REPAIR_MANAGEMENT -> repairManagementBtn;
+            case ScenesManager.SPARE_PARTS -> sparePartsBtn;
+            case ScenesManager.PARTS_ALLOCATION -> partsAllocationBtn;
+            case ScenesManager.INVOICES_PAYMENTS -> invoicesPaymentsBtn;
+            case ScenesManager.REPAIR_HISTORY -> repairHistoryBtn;
+            case ScenesManager.REPORTS -> reportsBtn;
+            default -> null;
+        };
     }
 
     private void configureSidebarScroll(ScrollPane scrollPane) {
