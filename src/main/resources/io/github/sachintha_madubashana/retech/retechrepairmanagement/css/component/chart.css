@@ -1,0 +1,72 @@
+/* ---------------------------------------------------------
+   JAVAFX CHART BASE
+   --------------------------------------------------------- */
+
+.chart {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.chart-content {
+    -fx-padding: 0;
+}
+
+.chart-plot-background {
+    -fx-background-color: transparent;
+}
+
+.chart-title {
+    -fx-text-fill: -fx-text-primary;
+}
+
+.chart-legend {
+    -fx-background-color: transparent;
+}
+
+.chart-legend-item {
+    -fx-text-fill: -fx-text-secondary;
+}
+
+/* ---------------------------------------------------------
+   PIE CHART
+   --------------------------------------------------------- */
+
+.chart-pie {
+    -fx-background-color: -fx-pie-color;
+    -fx-background-insets: 1;
+    -fx-border-color: -fx-card;
+    -fx-border-width: 1px;
+}
+
+.chart-pie-label {
+    -fx-fill: -fx-text-secondary;
+}
+
+.chart-pie-label-line {
+    -fx-stroke: -fx-border;
+}
+
+/* ---------------------------------------------------------
+   REPAIR STATUS SUMMARY CARD
+   --------------------------------------------------------- */
+
+.repair-status-summary-card-pie-chart {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.chart-pie.repair-status-summary-card-slice-blue {
+    -fx-pie-color: -fx-info;
+}
+
+.chart-pie.repair-status-summary-card-slice-amber {
+    -fx-pie-color: -fx-warning;
+}
+
+.chart-pie.repair-status-summary-card-slice-yellow {
+    -fx-pie-color: derive(-fx-warning, 45%);
+}
+
+.chart-pie.repair-status-summary-card-slice-green {
+    -fx-pie-color: -fx-success;
+}

@@ -1,0 +1,111 @@
+/* ---------------------------------------------------------
+   RECENT ACTIVITY ROW
+   --------------------------------------------------------- */
+
+.recent-activity-row {
+    -fx-min-height: 72px;
+    -fx-pref-height: 72px;
+
+    -fx-padding: 0 18px;
+
+    -fx-background-color: -fx-card;
+
+    -fx-border-color: transparent transparent -fx-border transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.recent-activity-row:hover {
+    -fx-background-color: -fx-table-row-hover;
+}
+
+.recent-repair-column-header {
+    -fx-min-height: 42px;
+    -fx-pref-height: 42px;
+    -fx-padding: 8px 18px 0 18px;
+    -fx-background-color: -fx-table-header;
+    -fx-border-color: transparent transparent -fx-border transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.recent-repair-column-title {
+    -fx-text-fill: -fx-muted-foreground;
+    -fx-font-family: -fx-font-family;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+/* ---------- Repair Details ---------- */
+
+.recent-activity-title {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-family: -fx-font-family;
+    -fx-font-size: 14px;
+    -fx-font-weight: normal;
+    -fx-wrap-text: true;
+}
+
+.recent-repair-id {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-weight: bold;
+}
+
+/* ---------- Member and Date ---------- */
+
+.recent-activity-details {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-family: -fx-font-family;
+    -fx-font-size: 12px;
+    -fx-wrap-text: true;
+}
+
+/* ---------- Status Badge ---------- */
+
+.recent-activity-status {
+    -fx-font-family: -fx-font-family;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+
+    -fx-padding: 6px 10px;
+
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-border-width: 1px;
+}
+
+/* ---------- In Progress ---------- */
+
+.recent-activity-status.status-info {
+    -fx-background-color: derive(-fx-info, 90%);
+    -fx-border-color: derive(-fx-info, 45%);
+    -fx-text-fill: -fx-info;
+}
+
+/* ---------- Diagnosing and Received ---------- */
+
+.recent-activity-status.status-warning {
+    -fx-background-color: derive(-fx-warning, 85%);
+    -fx-border-color: derive(-fx-warning, 45%);
+    -fx-text-fill: -fx-warning;
+}
+
+/* ---------- Ready and Collected ---------- */
+
+.recent-activity-status.status-success {
+    -fx-background-color: derive(-fx-success, 90%);
+    -fx-border-color: derive(-fx-success, 45%);
+    -fx-text-fill: -fx-success;
+}
+
+.recent-activity-status.status-error {
+    -fx-background-color: -fx-destructive-muted-background;
+    -fx-border-color: derive(-fx-destructive, 45%);
+    -fx-text-fill: -fx-destructive;
+}
+
+/* ---------- Default ---------- */
+
+.recent-activity-status.status-default {
+    -fx-background-color: -fx-secondary;
+    -fx-border-color: -fx-border;
+    -fx-text-fill: -fx-secondary-foreground;
+}
