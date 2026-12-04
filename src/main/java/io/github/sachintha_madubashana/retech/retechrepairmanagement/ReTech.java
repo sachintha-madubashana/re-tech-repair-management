@@ -1,5 +1,6 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement;
 
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.HibernateSessionFactory;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.navigation.WindowManager;
 import javafx.application.Application;
 import javafx.scene.text.Font;
@@ -46,6 +47,6 @@ public class ReTech extends Application {
 
     @Override
     public void stop() {
-
+        HibernateSessionFactory.closeSessionFactory();
     }
 }

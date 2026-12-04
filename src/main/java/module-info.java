@@ -3,9 +3,20 @@ module io.github.sachintha_madubashana.retech.retechrepairmanagement {
     requires javafx.fxml;
 
     requires org.kordamp.ikonli.javafx;
+    requires org.kordamp.ikonli.feather;
+    requires org.hibernate.orm.core;
+    requires jakarta.persistence;
+    requires static lombok;
+    requires password4j;
+    requires java.naming;
 
     opens io.github.sachintha_madubashana.retech.retechrepairmanagement to javafx.fxml;
+    opens io.github.sachintha_madubashana.retech.retechrepairmanagement.controller to javafx.fxml;
+    opens io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component to javafx.fxml;
+    opens io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity to org.hibernate.orm.core;
+
     exports io.github.sachintha_madubashana.retech.retechrepairmanagement;
     exports io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
-    opens io.github.sachintha_madubashana.retech.retechrepairmanagement.controller to javafx.fxml;
+    exports io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component;
+    exports io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result;
 }
