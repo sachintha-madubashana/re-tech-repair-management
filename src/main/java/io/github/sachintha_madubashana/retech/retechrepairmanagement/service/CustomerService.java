@@ -72,4 +72,56 @@ public class CustomerService {
                 customer
         );
     }
+
+    public Result<Customer> update(Customer customer) {
+        if (customer == null) {
+            return Result.error("Invalid customer", "Customer information is required.");
+        }
+
+        if (customer.getId() <= 0) {
+            return Result.error("Invalid customer ID", "A valid customer ID is required.");
+        }
+
+        String validationError = CustomerValidator.validateName(customer.getName());
+        if (validationError != null) {
+            return Result.error("Invalid customer name", validationError);
+        }
+
+        validationError = CustomerValidator.validateEmail(customer.getEmail());
+        if (validationError != null) {
+            return Result.error("Invalid customer email", validationError);
+        }
+
+        validationError = CustomerValidator.validatePhone(customer.getPhone());
+        if (validationError != null) {
+            return Result.error("Invalid customer phone", validationError);
+        }
+
+        validationError = CustomerValidator.validateAddress(customer.getAddress());
+        if (validationError != null) {
+            return Result.error("Invalid customer address", validationError);
+        }
+
+        customer.setName(customer.getName().trim());
+        customer.setEmail(customer.getEmail().trim());
+        customer.setPhone(customer.getPhone().trim());
+        customer.setAddress(customer.getAddress().trim());
+
+        try {
+            if (!customerRepository.existsById(customer.getId())) {
+                return Result.error("Customer not found", "A customer with this ID does not exist.");
+            }
+            if (!customerRepository.update(customer)) {
+                return Result.error("Unable to update customer", "The customer could not be updated.");
+            }
+        } catch (RuntimeException _) {
+            return Result.error("Unable to update customer", "The customer could not be updated.");
+        }
+
+        return Result.success(
+                "Customer updated successfully",
+                "Customer information has been updated.",
+                customer
+        );
+    }
 }

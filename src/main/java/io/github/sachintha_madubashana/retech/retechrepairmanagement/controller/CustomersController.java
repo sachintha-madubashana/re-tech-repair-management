@@ -61,6 +61,9 @@ public class CustomersController {
     @FXML
     private InputField searchField;
 
+    @FXML
+    private Button mainButton;
+
     private ObservableList<Customer> customers;
 
     private Pagination pagination;
@@ -75,10 +78,12 @@ public class CustomersController {
     private void initialize() {
         customers = FXCollections.observableArrayList();
 
-        customerIdField.setInputValue(customerService.formatCustomerId(customerService.getNextId()));
+        refreshCustomerIdPreview();
         searchField.setOnInputChange((observable, oldValue, newValue) -> filterCustomers(newValue));
         generateCustomerTable();
         loadCustomers();
+
+        mainButton.setOnAction(_ -> addCustomer());
     }
 
     private void generateCustomerTable() {
@@ -121,8 +126,21 @@ public class CustomersController {
         filterCustomers(searchField.getInputValue());
     }
 
-    @FXML
     private void addCustomer() {
+        Customer customer = createCustomerFromForm(0);
+        if (customer == null) {
+            return;
+        }
+
+        Result<Customer> result = customerService.register(customer);
+        if (!handleSaveResult(result)) {
+            return;
+        }
+
+        clearCustomerForm();
+    }
+
+    private Customer createCustomerFromForm(int customerId) {
         clearErrors();
 
         String fullName = fullNameField.getInputValue();
@@ -141,19 +159,20 @@ public class CustomersController {
         addressField.setErrorMessage(addressError);
 
         if (nameError != null || emailError != null || phoneError != null || addressError != null) {
-            return;
+            return null;
         }
 
-        Customer customer = new Customer(0, fullName.trim(), email.trim(), mobile.trim(), address.trim());
-        Result<Customer> result = customerService.register(customer);
-        if (result.isError()) {
-            showResult(result);
-            return;
-        }
+        return new Customer(customerId, fullName.trim(), email.trim(), mobile.trim(), address.trim());
+    }
 
+    private boolean handleSaveResult(Result<Customer> result) {
         showResult(result);
+        if (result.isError()) {
+            return false;
+        }
+
         loadCustomers();
-        clearCustomerForm();
+        return true;
     }
 
     private void clearErrors() {
@@ -169,6 +188,10 @@ public class CustomersController {
         emailField.clear();
         mobileField.clear();
         addressField.clear();
+        refreshCustomerIdPreview();
+    }
+
+    private void refreshCustomerIdPreview() {
         customerIdField.setInputValue(customerService.formatCustomerId(customerService.getNextId()));
     }
 
@@ -262,12 +285,50 @@ public class CustomersController {
                 if (empty || item == null) {
                     setGraphic(null);
                 } else {
-                    editButton.setOnAction(event -> System.out.println("Edit customer: " + customerService.formatCustomerId(item.getId())));
-                    deleteButton.setOnAction(event -> System.out.println("Delete customer: " + customerService.formatCustomerId(item.getId())));
+                    editButton.setOnAction(event -> editCustomer(item));
+                    deleteButton.setOnAction(event -> deleteCustomer(item));
 
                     setGraphic(container);
                 }
             }
         };
+    }
+
+    private void editCustomer(Customer customer) {
+        loadDataIntoInputs(customer);
+        mainButton.setText("Update Customer");
+        mainButton.setOnAction(_ -> updateCustomer(customer));
+    }
+
+    private void clearCustomerFormAndResetButton() {
+        clearCustomerForm();
+        mainButton.setText("Add Customer");
+        mainButton.setOnAction(_ -> addCustomer());
+    }
+
+    private void loadDataIntoInputs(Customer customer) {
+        customerIdField.setInputValue(customerService.formatCustomerId(customer.getId()));
+        fullNameField.setInputValue(customer.getName());
+        emailField.setInputValue(customer.getEmail());
+        mobileField.setInputValue(customer.getPhone());
+        addressField.setInputValue(customer.getAddress());
+    }
+
+    private void updateCustomer(Customer customer) {
+        Customer updatedCustomer = createCustomerFromForm(customer.getId());
+        if (updatedCustomer == null) {
+            return;
+        }
+
+        Result<Customer> result = customerService.update(updatedCustomer);
+        if (!handleSaveResult(result)) {
+            return;
+        }
+
+        clearCustomerFormAndResetButton();
+    }
+
+    private void deleteCustomer(Customer customer) {
+        System.out.println("Delete customer: " + customerService.formatCustomerId(customer.getId()));
     }
 }
