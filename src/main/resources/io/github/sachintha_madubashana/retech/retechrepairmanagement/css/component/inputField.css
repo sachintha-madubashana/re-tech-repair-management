@@ -124,8 +124,32 @@
 /* ---------------------------------------------------------
    DATE PICKER
    --------------------------------------------------------- */
+/* Date field */
+.custom-input-field .input-date-picker {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+    -fx-text-fill: -fx-foreground;
+}
+
+.custom-input-field .input-date-picker .text-field {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0;
+    -fx-text-fill: -fx-foreground;
+    -fx-prompt-text-fill: -fx-muted-foreground;
+}
+
 /* Arrow Button */
-.date-picker > .arrow-button {
+.custom-input-field .input-date-picker > .arrow-button {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
     -fx-padding: 0;
     -fx-pref-width: 0;
     -fx-min-width: 0;
@@ -133,16 +157,8 @@
     -fx-opacity: 0;
 }
 
-.date-picker > .arrow-button:hover {
-    -fx-background-color: -fx-accent;
-}
-
-.date-picker > .arrow-button > .arrow {
-    -fx-background-color: -fx-muted-foreground;
-}
-
 /* Disabled */
-.date-picker:disabled {
+.custom-input-field .input-date-picker:disabled {
     -fx-opacity: 0.5;
 }
 
@@ -154,6 +170,7 @@
     -fx-background-color: -fx-popover;
     -fx-border-color: -fx-border;
     -fx-border-width: 1px;
+    -fx-background-insets: 0;
     -fx-background-radius: 8px;
     -fx-border-radius: 8px;
     -fx-padding: 8px;
@@ -212,51 +229,71 @@
 }
 
 /* Calendar Grid */
-.date-picker-popup > * > .calendar-grid {
+.date-picker-popup > .calendar-grid {
     -fx-background-color: -fx-popover;
-    -fx-padding: 8px;
+    -fx-padding: 4px 0 0 0;
 }
 
 /* Day Names */
-.date-picker-popup > * > .day-name-cell {
+.date-picker-popup > .calendar-grid > .day-name-cell {
+    -fx-background-color: transparent;
     -fx-text-fill: -fx-muted-foreground;
     -fx-font-weight: bold;
 }
 
 /* Day Cells */
-.date-picker-popup > * > .day-cell {
+.date-picker-popup > .calendar-grid > .day-cell {
     -fx-background-color: transparent;
     -fx-text-fill: -fx-popover-foreground;
     -fx-background-radius: 6px;
+    -fx-background-insets: 2px;
     -fx-border-color: transparent;
-    -fx-alignment: BASELINE_CENTER;
+    -fx-alignment: CENTER;
 }
 
 /* Hover */
-.date-picker-popup > * > .day-cell:hover {
+.date-picker-popup > .calendar-grid > .day-cell:hover {
     -fx-background-color: -fx-accent;
     -fx-text-fill: -fx-accent-foreground;
 }
 
+/* Focus */
+.date-picker-popup > .calendar-grid > .day-cell:focused {
+    -fx-background-color: transparent;
+    -fx-background-insets: 2px;
+    -fx-border-color: transparent;
+}
+
 /* Today */
-.date-picker-popup > * > .today {
+.date-picker-popup > .calendar-grid > .day-cell.today,
+.date-picker-popup > .calendar-grid > .day-cell.today:focused {
+    -fx-background-color: transparent;
     -fx-border-color: -fx-primary;
+    -fx-border-width: 1px;
+    -fx-border-insets: 1px;
     -fx-border-radius: 6px;
+    -fx-text-fill: -fx-popover-foreground;
 }
 
 /* Selected Date */
-.date-picker-popup > * > .selected {
+.date-picker-popup > .calendar-grid > .selected {
+    -fx-background-color: -fx-primary;
+    -fx-text-fill: -fx-primary-foreground;
+}
+
+.date-picker-popup > .calendar-grid > .day-cell.selected:hover,
+.date-picker-popup > .calendar-grid > .day-cell.selected:focused {
     -fx-background-color: -fx-primary;
     -fx-text-fill: -fx-primary-foreground;
 }
 
 /* Previous / Next Month Days */
-.date-picker-popup > * > .previous-month,
-.date-picker-popup > * > .next-month {
-    -fx-text-fill: -fx-text-muted;
+.date-picker-popup > .calendar-grid > .previous-month,
+.date-picker-popup > .calendar-grid > .next-month {
+    -fx-text-fill: -fx-muted-foreground;
 }
 
 /* Disabled Dates */
-.date-picker-popup > * > .day-cell:disabled {
+.date-picker-popup > .calendar-grid > .day-cell:disabled {
     -fx-opacity: 0.35;
 }
