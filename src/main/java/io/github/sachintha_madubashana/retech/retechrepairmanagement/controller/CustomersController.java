@@ -189,6 +189,8 @@ public class CustomersController {
         mobileField.clear();
         addressField.clear();
         refreshCustomerIdPreview();
+        mainButton.setText("Add Customer");
+        mainButton.setOnAction(_ -> addCustomer());
     }
 
     private void refreshCustomerIdPreview() {
@@ -300,12 +302,6 @@ public class CustomersController {
         mainButton.setOnAction(_ -> updateCustomer(customer));
     }
 
-    private void clearCustomerFormAndResetButton() {
-        clearCustomerForm();
-        mainButton.setText("Add Customer");
-        mainButton.setOnAction(_ -> addCustomer());
-    }
-
     private void loadDataIntoInputs(Customer customer) {
         customerIdField.setInputValue(customerService.formatCustomerId(customer.getId()));
         fullNameField.setInputValue(customer.getName());
@@ -325,7 +321,7 @@ public class CustomersController {
             return;
         }
 
-        clearCustomerFormAndResetButton();
+        clearCustomerForm();
     }
 
     private void deleteCustomer(Customer customer) {
