@@ -12,10 +12,9 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.compon
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.Pagination;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataColumn;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataTable;
-import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
-import javafx.collections.transformation.FilteredList;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -31,6 +30,8 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import java.util.List;
 
 public class CustomersController {
+    private static final int PAGE_SIZE = 10;
+
     private final CustomerService customerService = AppServices.getInstance().getCustomerService();
 
     @FXML
@@ -62,16 +63,22 @@ public class CustomersController {
 
     private ObservableList<Customer> customers;
 
-    private FilteredList<Customer> filteredCustomers;
+    private Pagination pagination;
+
+    private Label paginationLabel;
+
+    private List<String> searchTerms = List.of();
+
+    private boolean loadingCustomers;
 
     @FXML
     private void initialize() {
-        customers = FXCollections.observableArrayList(customerService.find(List.of(), 0, Integer.MAX_VALUE));
-        filteredCustomers = new FilteredList<>(customers, customer -> true);
+        customers = FXCollections.observableArrayList();
 
         customerIdField.setInputValue(customerService.formatCustomerId(customerService.getNextId()));
         searchField.setOnInputChange((observable, oldValue, newValue) -> filterCustomers(newValue));
         generateCustomerTable();
+        loadCustomers();
     }
 
     private void generateCustomerTable() {
@@ -87,12 +94,12 @@ public class CustomersController {
                 DataColumn.actions("ACTION", this::customerActionCell).minWidth(120)
         );
 
-        table.setItems(filteredCustomers);
+        table.setItems(customers);
 
-        Pagination pagination = new Pagination(10);
+        pagination = new Pagination();
+        pagination.currentPageProperty().addListener((observable, oldPage, newPage) -> loadCustomers());
 
-        Label paginationLabel = new Label();
-        paginationLabel.textProperty().bind(Bindings.size(filteredCustomers).asString("%d customers shown"));
+        paginationLabel = new Label();
         paginationLabel.getStyleClass().add("text-caption");
         paginationLabel.setAlignment(Pos.CENTER_LEFT);
         paginationLabel.setMaxWidth(Double.MAX_VALUE);
@@ -145,6 +152,7 @@ public class CustomersController {
         }
 
         showResult(result);
+        loadCustomers();
         clearCustomerForm();
     }
 
@@ -166,9 +174,64 @@ public class CustomersController {
 
     private void filterCustomers(String searchText) {
         String query = searchText == null ? "" : searchText.trim();
-        List<String> searchTerms = query.isEmpty() ? List.of() : List.of(query.split("\\s+"));
-        customers.setAll(customerService.find(searchTerms, 0, Integer.MAX_VALUE));
+        searchTerms = query.isEmpty() ? List.of() : List.of(query.split("\\s+"));
+
+        if (pagination.getCurrentPage() == 1) {
+            loadCustomers();
+        } else {
+            pagination.setCurrentPage(1);
+        }
     }
+
+    private void loadCustomers() {
+        if (loadingCustomers) {
+            return;
+        }
+
+        loadingCustomers = true;
+
+        final List<String> query = searchTerms;
+        final int currentPage = pagination.getCurrentPage();
+        final int pageIndex = currentPage - 1;
+
+        Task<CustomerPageResult> loadTask = new Task<>() {
+            @Override
+            protected CustomerPageResult call() {
+                long total = customerService.count(query);
+                List<Customer> pageItems = customerService.find(query, pageIndex, PAGE_SIZE);
+                return new CustomerPageResult(total, pageItems);
+            }
+        };
+
+        loadTask.setOnSucceeded(event -> {
+            try {
+                CustomerPageResult result = loadTask.getValue();
+                long totalCustomers = result.totalCustomers();
+                List<Customer> pageCustomers = result.customers();
+
+                long pageCount = totalCustomers == 0 ? 1 : (totalCustomers - 1) / PAGE_SIZE + 1;
+                pagination.setPageCount((int) Math.min(pageCount, Integer.MAX_VALUE));
+                customers.setAll(pageCustomers);
+
+                long firstCustomer = pageCustomers.isEmpty() ? 0 : (long) pageIndex * PAGE_SIZE + 1;
+                long lastCustomer = firstCustomer + pageCustomers.size() - 1;
+                paginationLabel.setText("Showing %d-%d of %d customers".formatted(
+                        firstCustomer, lastCustomer, totalCustomers));
+            } finally {
+                loadingCustomers = false;
+            }
+        });
+
+        loadTask.setOnFailed(event -> {
+            loadingCustomers = false;
+            paginationLabel.setText("Failed to load customers.");
+        });
+
+        Thread thread = new Thread(loadTask, "load-customers-task");
+        thread.start();
+    }
+
+    private record CustomerPageResult(long totalCustomers, List<Customer> customers) {}
 
     private void showResult(Result<?> result) {
         AlertMessage.Type type = result.isSuccess() ? AlertMessage.Type.SUCCESS : AlertMessage.Type.ERROR;

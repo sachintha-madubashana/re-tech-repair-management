@@ -18,6 +18,10 @@ public class CustomerService {
         return customerRepository.find(terms, page, pageSize);
     }
 
+    public long count(List<String> terms) {
+        return customerRepository.count(terms);
+    }
+
     public int getNextId() {
         return customerRepository.getNextId();
     }

@@ -61,10 +61,15 @@ public class HibernateCustomerRepository implements CustomerRepository {
     }
 
     @Override
-    public long count() {
+    public long count(List<String> terms) {
+        StringBuilder queryString = new StringBuilder("SELECT COUNT(c.id) FROM CustomerEntity c WHERE 1=1");
+        List<String> searchTerms = normalizeTerms(terms);
+        Map<String, Object> params = appendWhereClause(queryString, searchTerms);
+
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
-            return session.createQuery("SELECT COUNT(c.id) FROM CustomerEntity c", Long.class)
-                    .getSingleResult();
+            var query = session.createQuery(queryString.toString(), Long.class);
+            params.forEach(query::setParameter);
+            return query.getSingleResult();
         }
     }
 
