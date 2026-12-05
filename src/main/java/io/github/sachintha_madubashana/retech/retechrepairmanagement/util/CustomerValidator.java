@@ -31,7 +31,7 @@ public class CustomerValidator {
 
     public static String validateEmail(String email) {
         if (email == null || email.isBlank()) {
-            return "Email address is required.";
+            return null;
         }
 
         email = email.trim();
@@ -63,7 +63,7 @@ public class CustomerValidator {
 
     public static String validateAddress(String address) {
         if (address == null || address.isBlank()) {
-            return "Address is required.";
+            return null;
         }
 
         address = address.trim();

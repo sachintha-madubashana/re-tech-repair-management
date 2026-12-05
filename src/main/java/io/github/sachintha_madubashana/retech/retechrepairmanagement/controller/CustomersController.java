@@ -1,12 +1,15 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.DialogEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Customer;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.DialogData;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notification;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.CustomerService;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CustomerValidator;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertDialog;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.Pagination;
@@ -132,12 +135,25 @@ public class CustomersController {
             return;
         }
 
-        Result<Customer> result = customerService.register(customer);
-        if (!handleSaveResult(result)) {
-            return;
-        }
+        root.fireEvent(new DialogEvent(new DialogData(
+                AlertDialog.Type.PRIMARY,
+                "Are you sure you want to add this customer?",
+                "This action will add the customer to the system.",
+                new FontIcon(Feather.USER_PLUS),
+                "Add",
+                "Cancel",
+                () -> {
+                    Result<Customer> result = customerService.register(customer);
+                    if (!handleSaveResult(result)) {
+                        return;
+                    }
 
-        clearCustomerForm();
+                    clearCustomerForm();
+                },
+                () -> {
+                    root.fireEvent(new NotificationEvent(new Notification("Add canceled", "You have canceled the add process.", AlertMessage.Type.INFO)));
+                })
+        ));
     }
 
     private Customer createCustomerFromForm(int customerId) {
@@ -162,7 +178,7 @@ public class CustomersController {
             return null;
         }
 
-        return new Customer(customerId, fullName.trim(), email.trim(), mobile.trim(), address.trim());
+        return new Customer(customerId, fullName.trim(), email, mobile.trim(), address);
     }
 
     private boolean handleSaveResult(Result<Customer> result) {
@@ -316,12 +332,25 @@ public class CustomersController {
             return;
         }
 
-        Result<Customer> result = customerService.update(updatedCustomer);
-        if (!handleSaveResult(result)) {
-            return;
-        }
+        root.fireEvent(new DialogEvent(new DialogData(
+                AlertDialog.Type.PRIMARY,
+                "Are you sure you want to update this customer?",
+                "This action will update the customer information in the system.",
+                new FontIcon(Feather.EDIT),
+                "Update",
+                "Cancel",
+                () -> {
+                    Result<Customer> result = customerService.update(updatedCustomer);
+                    if (!handleSaveResult(result)) {
+                        return;
+                    }
 
-        clearCustomerForm();
+                    clearCustomerForm();
+                },
+                () -> {
+                    root.fireEvent(new NotificationEvent(new Notification("Update canceled", "You have canceled the update process.", AlertMessage.Type.INFO)));
+                })
+        ));
     }
 
     private void deleteCustomer(Customer customer) {

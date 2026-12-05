@@ -26,9 +26,9 @@
             <Separator prefWidth="200.0" />
                 <InputField fx:id="customerIdField" disable="true" iconEnabled="false" inputType="TEXT" labelText="Customer ID" maxWidth="1.7976931348623157E308" promptText="CUS-001" />
                 <InputField fx:id="fullNameField" iconEnabled="false" inputType="TEXT" labelText="Full Name" maxWidth="1.7976931348623157E308" promptText="Enter full name" required="true" />
-                <InputField fx:id="emailField" iconEnabled="false" inputType="EMAIL" labelText="Email" maxWidth="1.7976931348623157E308" promptText="Enter email address" required="true" />
+                <InputField fx:id="emailField" iconEnabled="false" inputType="EMAIL" labelText="Email" maxWidth="1.7976931348623157E308" promptText="Enter email address" />
                 <InputField fx:id="mobileField" iconEnabled="false" inputType="NUMBER" labelText="Mobile" maxWidth="1.7976931348623157E308" promptText="Enter mobile number" required="true" />
-                <InputField fx:id="addressField" iconEnabled="false" inputType="TEXT_AREA" labelText="Address" maxWidth="1.7976931348623157E308" prefHeight="110.0" promptText="Enter customer address" required="true" />
+                <InputField fx:id="addressField" iconEnabled="false" inputType="TEXT_AREA" labelText="Address" maxWidth="1.7976931348623157E308" prefHeight="110.0" promptText="Enter customer address" />
             <Separator prefWidth="200.0" />
                 <HBox alignment="CENTER" spacing="10.0">
                     <children>

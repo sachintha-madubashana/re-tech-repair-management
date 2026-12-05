@@ -56,9 +56,9 @@ public class CustomerService {
         }
 
         customer.setName(customer.getName().trim());
-        customer.setEmail(customer.getEmail().trim());
+        customer.setEmail(normalizeOptional(customer.getEmail()));
         customer.setPhone(customer.getPhone().trim());
-        customer.setAddress(customer.getAddress().trim());
+        customer.setAddress(normalizeOptional(customer.getAddress()));
 
         try {
             customerRepository.save(customer);
@@ -103,9 +103,9 @@ public class CustomerService {
         }
 
         customer.setName(customer.getName().trim());
-        customer.setEmail(customer.getEmail().trim());
+        customer.setEmail(normalizeOptional(customer.getEmail()));
         customer.setPhone(customer.getPhone().trim());
-        customer.setAddress(customer.getAddress().trim());
+        customer.setAddress(normalizeOptional(customer.getAddress()));
 
         try {
             if (!customerRepository.existsById(customer.getId())) {
@@ -123,5 +123,9 @@ public class CustomerService {
                 "Customer information has been updated.",
                 customer
         );
+    }
+
+    private static String normalizeOptional(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 }
