@@ -1,10 +1,91 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.VBox?>
+<?import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.*?>
+<?import java.lang.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
 
-<VBox alignment="CENTER" spacing="8.0" prefHeight="500.0" prefWidth="800.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.RepairManagementController">
-   <children>
-      <Label text="Repair Management screen placeholder" />
-   </children>
-</VBox>
+<HBox fx:id="root" alignment="TOP_LEFT" spacing="24.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.RepairManagementController">
+    <styleClass>
+        <String fx:value="bg" />
+        <String fx:value="container-spacing-with-padding" />
+    </styleClass>
+    <children>
+        <VBox fx:id="repairQueuePane" alignment="TOP_LEFT" minHeight="0.0" minWidth="0.0" spacing="16.0" styleClass="card" HBox.hgrow="ALWAYS">
+            <children>
+                <HBox alignment="BOTTOM_LEFT" spacing="12.0">
+                    <children>
+                        <Label fx:id="pageTitle" styleClass="text-h4" text="Repair Queue" />
+                        <Region HBox.hgrow="ALWAYS" />
+                        <InputField fx:id="searchField" iconEnabled="true" iconLiteral="fth-search" inputType="TEXT" maxWidth="280.0" prefWidth="250.0" promptText="Search repair, customer, device..." HBox.hgrow="ALWAYS" />
+                  <Button fx:id="allFilterButton1" text="Search">
+                     <styleClass>
+                        <String fx:value="button-primary" />
+                        <String fx:value="button-lg" />
+                     </styleClass>
+                  </Button>
+                    </children>
+                </HBox>
+                <HBox fx:id="statusFilters" alignment="CENTER_LEFT" spacing="8.0" VBox.vgrow="ALWAYS">
+                    <children>
+                        <Button fx:id="allFilterButton" text="All">
+                            <styleClass>
+                                <String fx:value="button" />
+                                <String fx:value="button-primary" />
+                                <String fx:value="button-sm" />
+                            </styleClass>
+                        </Button>
+                        <Button fx:id="receivedFilterButton" text="Received">
+                            <styleClass>
+                                <String fx:value="button" />
+                                <String fx:value="button-outline" />
+                                <String fx:value="button-sm" />
+                            </styleClass>
+                        </Button>
+                        <Button fx:id="diagnosingFilterButton" text="Diagnosing">
+                            <styleClass>
+                                <String fx:value="button" />
+                                <String fx:value="button-outline" />
+                                <String fx:value="button-sm" />
+                            </styleClass>
+                        </Button>
+                        <Button fx:id="inProgressFilterButton" text="In Progress">
+                            <styleClass>
+                                <String fx:value="button" />
+                                <String fx:value="button-outline" />
+                                <String fx:value="button-sm" />
+                            </styleClass>
+                        </Button>
+                        <Button fx:id="readyForCollectionFilterButton" text="Ready for Collection">
+                            <styleClass>
+                                <String fx:value="button" />
+                                <String fx:value="button-outline" />
+                                <String fx:value="button-sm" />
+                            </styleClass>
+                        </Button>
+                        <Button fx:id="collectedFilterButton" text="Collected">
+                            <styleClass>
+                                <String fx:value="button" />
+                                <String fx:value="button-outline" />
+                                <String fx:value="button-sm" />
+                            </styleClass>
+                        </Button>
+                        <Button fx:id="cancelledFilterButton" text="Cancelled">
+                            <styleClass>
+                                <String fx:value="button" />
+                                <String fx:value="button-outline" />
+                                <String fx:value="button-sm" />
+                            </styleClass>
+                        </Button>
+                    </children>
+                </HBox>
+                <VBox fx:id="repairTablePanel" alignment="TOP_LEFT" minHeight="0.0" spacing="16.0" VBox.vgrow="ALWAYS" />
+            </children>
+        </VBox>
+        <VBox fx:id="repairDetailPanel" alignment="TOP_LEFT" managed="false" minHeight="0.0" minWidth="330.0" prefWidth="350.0" visible="false">
+            <children>
+                <RepairDetail fx:id="repairDetail" />
+            </children>
+        </VBox>
+    </children>
+</HBox>
