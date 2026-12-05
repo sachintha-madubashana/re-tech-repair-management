@@ -12,7 +12,7 @@
         <Label fx:id="requiredIndicator" styleClass="required-indicator" text="*" />
     </HBox>
     <StackPane styleClass="dropdown-container">
-        <ComboBox fx:id="comboBox" maxWidth="Infinity" StackPane.alignment="CENTER_LEFT" />
+        <ComboBox fx:id="comboBox" maxWidth="Infinity" prefWidth="253.0" StackPane.alignment="CENTER_LEFT" />
         <FontIcon iconLiteral="fth-chevron-down" mouseTransparent="true" styleClass="dropdown-arrow" translateX="-20.0" StackPane.alignment="CENTER_RIGHT" />
     </StackPane>
     <Label fx:id="errorLabel" managed="false" styleClass="input-error-label" visible="false" wrapText="true" />
