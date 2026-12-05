@@ -79,6 +79,9 @@
                 <configuration>
                     <source>25</source>
                     <target>25</target>
+                    <excludes>
+                        <exclude>**/bin/RepairHistoryController.java</exclude>
+                    </excludes>
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.projectlombok</groupId>
