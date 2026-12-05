@@ -1,4 +1,4 @@
-package io.github.sachintha_madubashana.retech.retechrepairmanagement.utill;
+package io.github.sachintha_madubashana.retech.retechrepairmanagement.util;
 
 import com.password4j.BcryptFunction;
 import com.password4j.Password;

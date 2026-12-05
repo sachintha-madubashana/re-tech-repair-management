@@ -1,0 +1,71 @@
+package io.github.sachintha_madubashana.retech.retechrepairmanagement.service;
+
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Customer;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.CustomerRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CustomerValidator;
+
+import java.util.List;
+
+public class CustomerService {
+    private final CustomerRepository customerRepository;
+
+    public CustomerService(CustomerRepository customerRepository) {
+        this.customerRepository = customerRepository;
+    }
+
+    public List<Customer> find(List<String> terms, int page, int pageSize) {
+        return customerRepository.find(terms, page, pageSize);
+    }
+
+    public int getNextId() {
+        return customerRepository.getNextId();
+    }
+
+    public String formatCustomerId(int id) {
+        return "CUS-%05d".formatted(id);
+    }
+
+    public Result<Customer> register(Customer customer) {
+        if (customer == null) {
+            return Result.error("Invalid customer", "Customer information is required.");
+        }
+
+        String validationError = CustomerValidator.validateName(customer.getName());
+        if (validationError != null) {
+            return Result.error("Invalid customer name", validationError);
+        }
+
+        validationError = CustomerValidator.validateEmail(customer.getEmail());
+        if (validationError != null) {
+            return Result.error("Invalid customer email", validationError);
+        }
+
+        validationError = CustomerValidator.validatePhone(customer.getPhone());
+        if (validationError != null) {
+            return Result.error("Invalid customer phone", validationError);
+        }
+
+        validationError = CustomerValidator.validateAddress(customer.getAddress());
+        if (validationError != null) {
+            return Result.error("Invalid customer address", validationError);
+        }
+
+        customer.setName(customer.getName().trim());
+        customer.setEmail(customer.getEmail().trim());
+        customer.setPhone(customer.getPhone().trim());
+        customer.setAddress(customer.getAddress().trim());
+
+        try {
+            customerRepository.save(customer);
+        } catch (RuntimeException _) {
+            return Result.error("Unable to add customer", "The customer could not be saved.");
+        }
+
+        return Result.success(
+                "Customer added successfully",
+                "The new customer has been added.",
+                customer
+        );
+    }
+}

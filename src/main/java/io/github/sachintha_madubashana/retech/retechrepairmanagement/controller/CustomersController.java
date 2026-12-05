@@ -1,8 +1,12 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Customer;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notification;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.CustomerService;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CustomerValidator;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.Pagination;
@@ -24,9 +28,10 @@ import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
-import java.util.Locale;
+import java.util.List;
 
 public class CustomersController {
+    private final CustomerService customerService = AppServices.getInstance().getCustomerService();
 
     @FXML
     private HBox root;
@@ -36,9 +41,6 @@ public class CustomersController {
 
     @FXML
     private VBox customerTablePanel;
-
-    private ObservableList<Customer> customers;
-    private FilteredList<Customer> filteredCustomers;
 
     @FXML
     private InputField customerIdField;
@@ -58,33 +60,16 @@ public class CustomersController {
     @FXML
     private InputField searchField;
 
+    private ObservableList<Customer> customers;
+
+    private FilteredList<Customer> filteredCustomers;
+
     @FXML
     private void initialize() {
-        customers = FXCollections.observableArrayList(
-                new Customer(1, "John Doe", "john.doe@example.com", "555-0101", "12 Oak Street, Springfield"),
-                new Customer(2, "Jane Smith", "jane.smith@example.com", "555-0102", "48 Pine Avenue, Fairview"),
-                new Customer(3, "Alice Johnson", "alice.johnson@example.com", "555-0103", "9 Lake Road, Madison"),
-                new Customer(4, "Bob Brown", "bob.brown@example.com", "555-0104", "75 Cedar Lane, Riverton"),
-                new Customer(5, "Charlie Davis", "charlie.davis@example.com", "555-0105", "21 Maple Drive, Georgetown"),
-                new Customer(6, "David Evans", "david.evans@example.com", "555-0106", "5 Birch Court, Oakdale"),
-                new Customer(7, "Eve Foster", "eve.foster@example.com", "555-0107", "33 Willow Way, Brookside"),
-                new Customer(8, "Frank Green", "frank.green@example.com", "555-0108", "102 Hillcrest Road, Lakeside"),
-                new Customer(9, "Grace Harris", "grace.harris@example.com", "555-0109", "16 Elm Street, Westfield"),
-                new Customer(10, "Hank Irving", "hank.irving@example.com", "555-0110", "88 River Road, Ashton"),
-                new Customer(11, "Ivy Johnson", "ivy.johnson@example.com", "555-0111", "4 Meadow Lane, Milton"),
-                new Customer(12, "Jack King", "jack.king@example.com", "555-0112", "60 Park Avenue, Kingsley"),
-                new Customer(13, "Karen Lee", "karen.lee@example.com", "555-0113", "17 Forest Drive, Northfield"),
-                new Customer(14, "Leo Martin", "leo.martin@example.com", "555-0114", "29 Sunset Boulevard, Brighton"),
-                new Customer(15, "Mia Nelson", "mia.nelson@example.com", "555-0115", "3 Cherry Street, Elmwood"),
-                new Customer(16, "Nina Owens", "nina.owens@example.com", "555-0116", "51 Highland Avenue, Ashford"),
-                new Customer(17, "Oscar Parker", "oscar.parker@example.com", "555-0117", "70 Valley Road, Cedarville"),
-                new Customer(18, "Paula Quinn", "paula.quinn@example.com", "555-0118", "14 Garden Street, Rosewood"),
-                new Customer(19, "Quinn Roberts", "quinn.roberts@example.com", "555-0119", "6 Coastline Drive, Bayview"),
-                new Customer(20, "Ryan Scott", "ryan.scott@example.com", "555-0120", "39 Mountain Road, Pinecrest")
-        );
+        customers = FXCollections.observableArrayList(customerService.find(List.of(), 0, Integer.MAX_VALUE));
         filteredCustomers = new FilteredList<>(customers, customer -> true);
 
-        customerIdField.setInputValue(formatCustomerId(getNextCustomerId()));
+        customerIdField.setInputValue(customerService.formatCustomerId(customerService.getNextId()));
         searchField.setOnInputChange((observable, oldValue, newValue) -> filterCustomers(newValue));
         generateCustomerTable();
     }
@@ -94,7 +79,7 @@ public class CustomersController {
         table.setMinHeight(360);
 
         table.addColumns(
-                DataColumn.of("CUSTOMER ID", (Customer customer) -> formatCustomerId(customer.getId())).width(120),
+                DataColumn.of("CUSTOMER ID", (Customer customer) -> customerService.formatCustomerId(customer.getId())).width(120),
                 DataColumn.of("FULL NAME", Customer::getName).width(180),
                 DataColumn.of("EMAIL", Customer::getEmail).width(220),
                 DataColumn.of("MOBILE", Customer::getPhone).width(140),
@@ -133,35 +118,33 @@ public class CustomersController {
     private void addCustomer() {
         clearErrors();
 
-        String fullName = fullNameField.getInputValue().trim();
-        String email = emailField.getInputValue().trim();
-        String mobile = mobileField.getInputValue().trim();
-        String address = addressField.getInputValue().trim();
+        String fullName = fullNameField.getInputValue();
+        String email = emailField.getInputValue();
+        String mobile = mobileField.getInputValue();
+        String address = addressField.getInputValue();
 
-        if (fullName.isEmpty()) {
-            fullNameField.setErrorMessage("Full name is required.");
+        String nameError = CustomerValidator.validateName(fullName);
+        String emailError = CustomerValidator.validateEmail(email);
+        String phoneError = CustomerValidator.validatePhone(mobile);
+        String addressError = CustomerValidator.validateAddress(address);
+
+        fullNameField.setErrorMessage(nameError);
+        emailField.setErrorMessage(emailError);
+        mobileField.setErrorMessage(phoneError);
+        addressField.setErrorMessage(addressError);
+
+        if (nameError != null || emailError != null || phoneError != null || addressError != null) {
             return;
         }
 
-        if (email.isEmpty()) {
-            emailField.setErrorMessage("Email is required.");
+        Customer customer = new Customer(0, fullName.trim(), email.trim(), mobile.trim(), address.trim());
+        Result<Customer> result = customerService.register(customer);
+        if (result.isError()) {
+            showResult(result);
             return;
         }
 
-        if (mobile.isEmpty()) {
-            mobileField.setErrorMessage("Mobile number is required.");
-            return;
-        }
-
-        if (address.isEmpty()) {
-            addressField.setErrorMessage("Address is required.");
-            return;
-        }
-
-        Customer customer = new Customer(getNextCustomerId(), fullName, email, mobile, address);
-        customers.add(customer);
-
-        root.fireEvent(new NotificationEvent(new Notification("Customer added", "Customer added successfully", AlertMessage.Type.SUCCESS)));
+        showResult(result);
         clearCustomerForm();
     }
 
@@ -178,32 +161,18 @@ public class CustomersController {
         emailField.clear();
         mobileField.clear();
         addressField.clear();
-        customerIdField.setInputValue(formatCustomerId(getNextCustomerId()));
+        customerIdField.setInputValue(customerService.formatCustomerId(customerService.getNextId()));
     }
 
     private void filterCustomers(String searchText) {
-        String query = searchText == null ? "" : searchText.trim().toLowerCase(Locale.ROOT);
-        filteredCustomers.setPredicate(customer -> query.isEmpty()
-                || formatCustomerId(customer.getId()).toLowerCase(Locale.ROOT).contains(query)
-                || containsIgnoreCase(customer.getName(), query)
-                || containsIgnoreCase(customer.getEmail(), query)
-                || containsIgnoreCase(customer.getPhone(), query)
-                || containsIgnoreCase(customer.getAddress(), query));
+        String query = searchText == null ? "" : searchText.trim();
+        List<String> searchTerms = query.isEmpty() ? List.of() : List.of(query.split("\\s+"));
+        customers.setAll(customerService.find(searchTerms, 0, Integer.MAX_VALUE));
     }
 
-    private boolean containsIgnoreCase(String value, String query) {
-        return value != null && value.toLowerCase(Locale.ROOT).contains(query);
-    }
-
-    private int getNextCustomerId() {
-        return customers.stream()
-                .mapToInt(Customer::getId)
-                .max()
-                .orElse(0) + 1;
-    }
-
-    private String formatCustomerId(int id) {
-        return "CUS-%05d".formatted(id);
+    private void showResult(Result<?> result) {
+        AlertMessage.Type type = result.isSuccess() ? AlertMessage.Type.SUCCESS : AlertMessage.Type.ERROR;
+        root.fireEvent(new NotificationEvent(new Notification(result.message(), result.description(), type)));
     }
 
     private TableCell<Customer, Customer> customerActionCell(TableColumn<Customer, Customer> column) {
@@ -230,8 +199,8 @@ public class CustomersController {
                 if (empty || item == null) {
                     setGraphic(null);
                 } else {
-                    editButton.setOnAction(event -> System.out.println("Edit customer: " + formatCustomerId(item.getId())));
-                    deleteButton.setOnAction(event -> System.out.println("Delete customer: " + formatCustomerId(item.getId())));
+                    editButton.setOnAction(event -> System.out.println("Edit customer: " + customerService.formatCustomerId(item.getId())));
+                    deleteButton.setOnAction(event -> System.out.println("Delete customer: " + customerService.formatCustomerId(item.getId())));
 
                     setGraphic(container);
                 }
