@@ -3,7 +3,7 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.service;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.User;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.UserRepository;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.utill.PasswordUtil;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.PasswordUtil;
 
 import java.util.Optional;
 
