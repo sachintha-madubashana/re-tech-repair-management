@@ -21,6 +21,8 @@
 @import "component/reports.css";
 @import "page/invoicesPayments.css";
 @import "page/partsAllocation.css";
+@import "component/contextMenu.css";
+@import "component/autocomplete.css";
 
 /* ---------------------------------------------------------
    BASE
