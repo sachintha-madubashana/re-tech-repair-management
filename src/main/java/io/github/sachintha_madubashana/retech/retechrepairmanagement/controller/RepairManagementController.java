@@ -6,11 +6,13 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Repai
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatus;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Technician;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.Pagination;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.RepairDetail;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataColumn;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataTable;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
@@ -63,13 +65,14 @@ public class RepairManagementController {
     @FXML
     private Button cancelledFilterButton;
     @FXML
-    private VBox repairTablePanel;
-    @FXML
     private VBox repairDetailPanel;
     @FXML
     private RepairDetail repairDetail;
 
     private DataTable<RepairRecord> repairTable;
+
+    private Pagination pagination;
+    private Label paginationLabel;
 
     @FXML
     private void initialize() {
@@ -89,11 +92,31 @@ public class RepairManagementController {
         );
         repairTable.setItems(FXCollections.observableArrayList(repairs));
         repairTable.setOnRowClick(this::showRepairDetails);
+        repairDetail.setOnClose(this::hideRepairDetails);
+
         repairTable.setMaxHeight(Double.MAX_VALUE);
         VBox.setVgrow(repairTable, Priority.ALWAYS);
-        repairTablePanel.setFillWidth(true);
-        repairTablePanel.getChildren().setAll(repairTable);
-        repairDetail.setOnClose(this::hideRepairDetails);
+        repairQueuePane.setFillWidth(true);
+
+        pagination = new Pagination();
+        pagination.currentPageProperty().addListener((observable, oldPage, newPage) -> loadRepairs());
+
+
+        paginationLabel = new Label();
+        paginationLabel.setText("Showing %d-%d of %d repairs".formatted(1, 6, 6));
+        paginationLabel.getStyleClass().add("text-caption");
+        paginationLabel.setAlignment(Pos.CENTER_LEFT);
+        paginationLabel.setMaxWidth(Double.MAX_VALUE);
+        HBox.setHgrow(paginationLabel, Priority.ALWAYS);
+
+        HBox paginationContainer = new HBox();
+        paginationContainer.setAlignment(Pos.CENTER);
+        paginationContainer.getChildren().addAll(paginationLabel, pagination);
+
+        repairQueuePane.getChildren().addAll(repairTable, paginationContainer);
+    }
+
+    private void loadRepairs() {
     }
 
     private TableCell<RepairRecord, String> repairIdCell(TableColumn<RepairRecord, String> column) {
