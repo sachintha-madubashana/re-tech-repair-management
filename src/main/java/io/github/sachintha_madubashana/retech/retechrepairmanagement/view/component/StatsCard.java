@@ -30,13 +30,16 @@ public class StatsCard extends HBox {
         getStyleClass().add("stats-card");
 
         icon = new FontIcon();
-        if (iconLiteral != null && !iconLiteral.isEmpty()) {
+        boolean hasIcon = iconLiteral != null && !iconLiteral.isBlank();
+        if (hasIcon) {
             icon.setIconLiteral(iconLiteral);
         }
         icon.getStyleClass().add("stats-card-icon");
 
         iconContainer = new StackPane(icon);
         iconContainer.getStyleClass().add("stats-card-icon-container");
+        iconContainer.setVisible(hasIcon);
+        iconContainer.setManaged(hasIcon);
 
         numberLabel = new Label(number);
         numberLabel.getStyleClass().add("stats-card-number");
@@ -101,6 +104,9 @@ public class StatsCard extends HBox {
     }
 
     public void setIcon(String iconLiteral) {
-        icon.setIconLiteral(iconLiteral);
+        boolean hasIcon = iconLiteral != null && !iconLiteral.isBlank();
+        icon.setIconLiteral(hasIcon ? iconLiteral : null);
+        iconContainer.setVisible(hasIcon);
+        iconContainer.setManaged(hasIcon);
     }
 }
