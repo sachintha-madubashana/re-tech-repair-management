@@ -1,0 +1,281 @@
+.invoices-payments-page {
+    -fx-spacing: 20px;
+    -fx-padding: 24px;
+    -fx-alignment: top-left;
+}
+
+.invoice-column {
+    -fx-spacing: 16px;
+}
+
+.invoice-page-card {
+    -fx-background-color: -fx-card;
+    -fx-border-color: -fx-border;
+    -fx-border-width: 1px;
+    -fx-background-radius: 8px;
+    -fx-border-radius: 8px;
+    -fx-padding: 0;
+    -fx-spacing: 0;
+}
+
+.invoice-card-header {
+    -fx-padding: 15px 18px;
+    -fx-min-height: 54px;
+    -fx-alignment: center-left;
+}
+
+.invoice-card-title {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.invoice-number-badge {
+    -fx-background-color: -fx-secondary;
+    -fx-border-color: -fx-border;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-padding: 6px 9px;
+    -fx-text-fill: -fx-info;
+    -fx-font-size: 12px;
+}
+
+.invoice-card-content {
+    -fx-padding: 18px;
+    -fx-spacing: 16px;
+}
+
+.invoice-card-content .dropdown-select .input-label {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 11px;
+    -fx-font-weight: normal;
+}
+
+.invoice-repair-details {
+    -fx-background-color: -fx-background;
+    -fx-border-color: -fx-border;
+    -fx-border-radius: 7px;
+    -fx-background-radius: 7px;
+}
+
+.invoice-info-cell {
+    -fx-padding: 13px 12px;
+    -fx-border-color: transparent -fx-border transparent transparent;
+    -fx-border-width: 0 1px 0 0;
+}
+
+.invoice-info-cell-last {
+    -fx-border-color: transparent;
+}
+
+.invoice-info-label {
+    -fx-text-fill: -fx-text-muted;
+    -fx-font-size: 10px;
+}
+
+.invoice-info-value {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.invoice-info-detail {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 11px;
+}
+
+.invoice-items-card {
+    -fx-min-height: 330px;
+}
+
+.invoice-items-table-container {
+    -fx-padding: 0 0 8px 0;
+}
+
+.invoice-summary {
+    -fx-padding: 13px 18px 17px 18px;
+    -fx-spacing: 9px;
+    -fx-border-color: -fx-border transparent transparent transparent;
+    -fx-border-width: 1px 0 0 0;
+}
+
+.invoice-summary-row {
+    -fx-min-height: 28px;
+    -fx-spacing: 10px;
+}
+
+.invoice-summary-label {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 12px;
+}
+
+.invoice-summary-value {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.service-charge-input {
+    -fx-background-color: -fx-background;
+    -fx-border-color: -fx-border;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+}
+
+.service-charge-currency {
+    -fx-text-fill: -fx-text-muted;
+    -fx-font-size: 11px;
+    -fx-padding: 0 9px;
+    -fx-border-color: transparent -fx-border transparent transparent;
+    -fx-border-width: 0 1px 0 0;
+}
+
+.service-charge-input .custom-input-field {
+    -fx-spacing: 0;
+    -fx-pref-height: 34px;
+    -fx-min-height: 34px;
+    -fx-max-height: 34px;
+}
+
+.service-charge-input .input-box {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-padding: 0 7px;
+    -fx-background-radius: 0 6px 6px 0;
+    -fx-border-radius: 0 6px 6px 0;
+}
+
+.service-charge-input .input-box-single-line {
+    -fx-pref-height: 34px;
+    -fx-min-height: 34px;
+    -fx-max-height: 34px;
+}
+
+.invoice-grand-total-row {
+    -fx-padding: 2px 0 0 0;
+}
+
+.invoice-grand-total {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+}
+
+.payment-card {
+    -fx-max-width: 380px;
+}
+
+.payment-due-summary {
+    -fx-padding: 22px 16px;
+    -fx-background-color: derive(-fx-info, 91%);
+    -fx-border-color: transparent transparent -fx-border transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.payment-due-caption {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+
+.payment-due-amount {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 26px;
+    -fx-font-weight: bold;
+}
+
+.payment-invoice-reference {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 11px;
+}
+
+.payment-form {
+    -fx-padding: 18px;
+    -fx-spacing: 15px;
+}
+
+.payment-form .custom-input-field .input-label {
+    -fx-font-size: 12px;
+}
+
+.payment-field-label {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.payment-method-group {
+    -fx-padding: 4px;
+    -fx-background-color: -fx-background;
+    -fx-border-color: -fx-border;
+    -fx-border-radius: 8px;
+    -fx-background-radius: 8px;
+}
+
+.payment-method-toggle {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 6px;
+    -fx-border-radius: 6px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-padding: 9px 10px;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+    -fx-cursor: hand;
+}
+
+.payment-method-toggle:selected {
+    -fx-background-color: derive(-fx-info, 88%);
+    -fx-border-color: derive(-fx-info, 65%);
+    -fx-text-fill: -fx-text-primary;
+}
+
+.payment-method-icon {
+    -fx-fill: -fx-text-muted;
+}
+
+.payment-method-toggle:selected .payment-method-icon {
+    -fx-fill: -fx-info;
+}
+
+.payment-change-summary {
+    -fx-padding: 12px;
+    -fx-background-color: derive(-fx-success, 92%);
+    -fx-border-color: derive(-fx-success, 55%);
+    -fx-border-radius: 7px;
+    -fx-background-radius: 7px;
+}
+
+.payment-change-title,
+.payment-change-amount {
+    -fx-text-fill: -fx-success;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.payment-change-amount {
+    -fx-font-size: 13px;
+}
+
+.payment-balance-summary {
+    -fx-background-color: derive(-fx-warning, 91%);
+    -fx-border-color: derive(-fx-warning, 55%);
+}
+
+.payment-balance-summary .payment-change-title,
+.payment-balance-summary .payment-change-amount {
+    -fx-text-fill: -fx-warning;
+}
+
+.invoice-save-button {
+    -fx-min-height: 42px;
+    -fx-font-weight: bold;
+}
+
+.payment-note {
+    -fx-text-fill: -fx-text-muted;
+    -fx-font-size: 11px;
+    -fx-text-alignment: center;
+    -fx-alignment: center;
+}
