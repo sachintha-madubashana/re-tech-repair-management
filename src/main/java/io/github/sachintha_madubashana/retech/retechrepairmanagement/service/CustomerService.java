@@ -14,12 +14,14 @@ public class CustomerService {
         this.customerRepository = customerRepository;
     }
 
-    public List<Customer> find(List<String> terms, int page, int pageSize) {
-        return customerRepository.find(terms, page, pageSize);
+    public List<Customer> find(String query, int page, int pageSize) {
+        List<String> searchTerms = query.isEmpty() ? List.of() : List.of(query.split("\\s+"));
+        return customerRepository.find(searchTerms, page, pageSize);
     }
 
-    public long count(List<String> terms) {
-        return customerRepository.count(terms);
+    public long count(String query) {
+        List<String> searchTerms = query.isEmpty() ? List.of() : List.of(query.split("\\s+"));
+        return customerRepository.count(searchTerms);
     }
 
     public int getNextId() {

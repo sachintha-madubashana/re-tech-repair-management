@@ -1,7 +1,12 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.HibernateSessionFactory;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.CustomerEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.DeviceTypeEntity;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairRecordEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairStatusEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.TechnicianEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.UserEntity;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.RepairRepository;
 import org.hibernate.Session;
@@ -82,7 +87,7 @@ public class RepairRepositoryImpl implements RepairRepository {
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Transaction transaction = session.beginTransaction();
             try {
-                RepairRecordEntity repairRecordEntity = toEntity(repairRecord);
+                RepairRecordEntity repairRecordEntity = toEntity(session, repairRecord);
                 session.persist(repairRecordEntity);
 
                 transaction.commit();
@@ -181,7 +186,21 @@ public class RepairRepositoryImpl implements RepairRepository {
         return modelMapper.map(repairRecordEntity, RepairRecord.class);
     }
 
-    private RepairRecordEntity toEntity(RepairRecord repairRecord) {
-        return modelMapper.map(repairRecord, RepairRecordEntity.class);
+    private RepairRecordEntity toEntity(Session session, RepairRecord repairRecord) {
+        RepairRecordEntity repairRecordEntity = modelMapper.map(repairRecord, RepairRecordEntity.class);
+        UserEntity createdBy = session.createQuery(
+                        "FROM UserEntity WHERE username = :username", UserEntity.class)
+                .setParameter("username", repairRecord.getCreatedBy().username())
+                .uniqueResult();
+        if (createdBy == null) {
+            throw new IllegalArgumentException("The registering user does not exist.");
+        }
+
+        repairRecordEntity.setCustomer(session.getReference(CustomerEntity.class, repairRecord.getCustomer().getId()));
+        repairRecordEntity.setCreatedBy(createdBy);
+        repairRecordEntity.setDeviceType(session.getReference(DeviceTypeEntity.class, repairRecord.getDeviceType().getId()));
+        repairRecordEntity.setTechnician(session.getReference(TechnicianEntity.class, repairRecord.getTechnician().getId()));
+        repairRecordEntity.setRepairStatus(session.getReference(RepairStatusEntity.class, repairRecord.getRepairStatusId().getId()));
+        return repairRecordEntity;
     }
 }
