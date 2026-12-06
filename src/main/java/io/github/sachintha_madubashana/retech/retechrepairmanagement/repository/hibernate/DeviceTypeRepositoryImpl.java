@@ -11,13 +11,6 @@ import java.util.List;
 import java.util.Optional;
 
 public class DeviceTypeRepositoryImpl implements DeviceTypeRepository {
-    private final ModelMapper modelMapper = new ModelMapper();
-
-    public DeviceTypeRepositoryImpl() {
-        modelMapper.typeMap(DeviceTypeEntity.class, DeviceType.class)
-                .addMapping(DeviceTypeEntity::getType, DeviceType::setName);
-    }
-
     @Override
     public List<DeviceType> findAll() {
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
@@ -42,6 +35,6 @@ public class DeviceTypeRepositoryImpl implements DeviceTypeRepository {
     }
 
     private DeviceType toDto(DeviceTypeEntity deviceTypeEntity) {
-        return modelMapper.map(deviceTypeEntity, DeviceType.class);
+        return new ModelMapper().map(deviceTypeEntity, DeviceType.class);
     }
 }

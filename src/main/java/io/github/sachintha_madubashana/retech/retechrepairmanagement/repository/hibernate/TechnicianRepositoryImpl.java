@@ -11,8 +11,6 @@ import java.util.List;
 import java.util.Optional;
 
 public class TechnicianRepositoryImpl implements TechnicianRepository {
-    private final ModelMapper modelMapper = new ModelMapper();
-
     @Override
     public List<Technician> findAll() {
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
@@ -37,6 +35,6 @@ public class TechnicianRepositoryImpl implements TechnicianRepository {
     }
 
     private Technician toDto(TechnicianEntity technicianEntity) {
-        return modelMapper.map(technicianEntity, Technician.class);
+        return new ModelMapper().map(technicianEntity, Technician.class);
     }
 }

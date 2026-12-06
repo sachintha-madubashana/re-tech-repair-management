@@ -1,5 +1,8 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.DeviceType;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Technician;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.DropdownSelect;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
 import javafx.fxml.FXML;
@@ -12,7 +15,7 @@ public class DeviceIntakeController {
     @FXML
     private Button searchCustomerButton;
     @FXML
-    private DropdownSelect<String> deviceTypeSelect;
+    private DropdownSelect<DeviceType> deviceTypeSelect;
     @FXML
     private InputField brandField;
     @FXML
@@ -26,7 +29,7 @@ public class DeviceIntakeController {
     @FXML
     private InputField estimatedCompletionField;
     @FXML
-    private DropdownSelect<String> technicianSelect;
+    private DropdownSelect<Technician> technicianSelect;
     @FXML
     private InputField serviceChargeField;
     @FXML
@@ -36,7 +39,7 @@ public class DeviceIntakeController {
 
     @FXML
     private void initialize() {
-        deviceTypeSelect.getItems().addAll("Smartphone", "Tablet", "Laptop", "Desktop", "Other");
-        technicianSelect.getItems().addAll("Alex Morgan", "Jamie Lee", "Taylor Kim");
+        deviceTypeSelect.getItems().addAll(AppServices.getInstance().getDeviceTypeService().findAll());
+        technicianSelect.getItems().addAll(AppServices.getInstance().getTechnicianService().findAll());
     }
 }
