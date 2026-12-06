@@ -5,7 +5,6 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.en
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.DeviceType;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.DeviceTypeRepository;
 import org.hibernate.Session;
-import org.modelmapper.ModelMapper;
 
 import java.util.List;
 import java.util.Optional;
@@ -35,6 +34,6 @@ public class DeviceTypeRepositoryImpl implements DeviceTypeRepository {
     }
 
     private DeviceType toDto(DeviceTypeEntity deviceTypeEntity) {
-        return new ModelMapper().map(deviceTypeEntity, DeviceType.class);
+        return new DeviceType(deviceTypeEntity.getId(), deviceTypeEntity.getType());
     }
 }

@@ -20,7 +20,7 @@
                           <Label styleClass="text-h4" text="Register New Repair" />
                           <Region HBox.hgrow="ALWAYS" />
                           <Label styleClass="text-caption" text="REPAIR ID" />
-                          <Label text="REP-1025">
+                          <Label fx:id="repairId" text="REP-1025">
                               <styleClass>
                                   <String fx:value="button" />
                                   <String fx:value="button-outline" />
@@ -55,17 +55,17 @@
                         <ColumnConstraints hgrow="ALWAYS" minWidth="0.0" percentWidth="33.3334" />
                      </columnConstraints>
                      <children>
-                        <InputField fx:id="brandField11" disable="true" iconEnabled="false" inputType="TEXT" labelText="Customer ID" layoutX="305.0" layoutY="10.0" maxWidth="1.7976931348623157E308" promptText="..." required="true">
+                        <InputField fx:id="customerIdField" disable="true" iconEnabled="false" inputType="TEXT" labelText="Customer ID" layoutX="305.0" layoutY="10.0" maxWidth="1.7976931348623157E308" promptText="..." required="true">
                            <cursor>
                               <Cursor fx:constant="NONE" />
                            </cursor>
                         </InputField>
-                        <InputField fx:id="brandField1" disable="true" iconEnabled="false" inputType="TEXT" labelText="Customer" maxWidth="1.7976931348623157E308" promptText="..." required="true" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                        <InputField fx:id="customerNameField" disable="true" iconEnabled="false" inputType="TEXT" labelText="Customer" maxWidth="1.7976931348623157E308" promptText="..." required="true" GridPane.columnIndex="1" GridPane.rowIndex="0">
                            <cursor>
                               <Cursor fx:constant="NONE" />
                            </cursor>
                         </InputField>
-                        <InputField fx:id="modelField1" disable="true" iconEnabled="false" inputType="NUMBER" labelText="Moble" maxWidth="1.7976931348623157E308" promptText="..." required="true" GridPane.columnIndex="2" GridPane.rowIndex="0">
+                        <InputField fx:id="customerMobileField" disable="true" iconEnabled="false" inputType="NUMBER" labelText="Moble" maxWidth="1.7976931348623157E308" promptText="..." required="true" GridPane.columnIndex="2" GridPane.rowIndex="0">
                            <cursor>
                               <Cursor fx:constant="NONE" />
                            </cursor>
@@ -134,7 +134,7 @@
                   <Separator />
                   <HBox alignment="CENTER_RIGHT" spacing="10.0">
                       <children>
-                          <Button fx:id="clearFormButton" text="Clear Form">
+                          <Button fx:id="clearFormButton" text="Clear">
                               <styleClass>
                                   <String fx:value="button" />
                                   <String fx:value="button-outline" />
