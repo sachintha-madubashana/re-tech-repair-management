@@ -8,6 +8,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.en
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.TechnicianEntity;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.UserEntity;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatus;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.RepairRepository;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
@@ -43,15 +44,18 @@ public class RepairRepositoryImpl implements RepairRepository {
     }
 
     @Override
-    public List<RepairRecord> find(List<String> terms, int page, int pageSize) {
-        if(page <= 0) return List.of();
+    public List<RepairRecord> find(List<String> terms, List<RepairStatus> statuses, int page, int pageSize) {
+        if (page < 0) return List.of();
+        if (pageSize <= 0) {
+            throw new IllegalArgumentException("pageSize must be greater than zero");
+        }
 
         StringBuilder queryString = new StringBuilder("FROM RepairRecordEntity r WHERE 1=1");
 
         List<String> searchTerms = normalizeTerms(terms);
-        Map<String, Object> params = appendWhereClause(queryString, searchTerms);
+        Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses);
 
-        queryString.append(" ORDER BY r.received_date");
+        queryString.append(" ORDER BY r.receivedDate");
 
         try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Query<RepairRecordEntity> query = session.createQuery(queryString.toString(), RepairRecordEntity.class);
@@ -69,10 +73,10 @@ public class RepairRepositoryImpl implements RepairRepository {
     }
 
     @Override
-    public long count(List<String> terms) {
+    public long count(List<String> terms, List<RepairStatus> statuses) {
         StringBuilder queryString = new StringBuilder("SELECT COUNT(r.id) FROM RepairRecordEntity r WHERE 1=1");
         List<String> searchTerms = normalizeTerms(terms);
-        Map<String, Object> params = appendWhereClause(queryString, searchTerms);
+        Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses);
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Query<Long> query = session.createQuery(queryString.toString(), Long.class);
@@ -162,7 +166,7 @@ public class RepairRepositoryImpl implements RepairRepository {
                 .toList();
     }
 
-    private Map<String, Object> appendWhereClause(StringBuilder queryString, List<String> terms) {
+    private Map<String, Object> appendWhereClause(StringBuilder queryString, List<String> terms, List<RepairStatus> statuses) {
         Map<String, Object> params = new HashMap<>();
 
         for (int i = 0; i < terms.size(); i++) {
@@ -172,12 +176,25 @@ public class RepairRepositoryImpl implements RepairRepository {
                     .append(" AND (lower(cast(r.id as String)) LIKE :").append(paramKey)
                     .append(" OR lower(r.brand) LIKE :").append(paramKey).append("_brand")
                     .append(" OR lower(r.model) LIKE :").append(paramKey).append("_model")
-                    .append(" OR lower(r.serial_number) LIKE :").append(paramKey).append("_serial_number")
+                    .append(" OR lower(r.serialNumber) LIKE :").append(paramKey).append("_serial_number")
                     .append(')');
             params.put(paramKey, terms.get(i));
             params.put(paramKey + "_brand", terms.get(i));
             params.put(paramKey + "_model", terms.get(i));
             params.put(paramKey + "_serial_number", terms.get(i));
+
+        }
+        if (statuses != null && !statuses.isEmpty()) {
+            queryString.append(" AND r.repairStatus.status IN (");
+            for(int i = 0; i < statuses.size(); i++) {
+                String paramName = "status" + i;
+                queryString.append(":").append(paramName);
+                if(i < statuses.size() - 1) {
+                    queryString.append(", ");
+                }
+                params.put(paramName, statuses.get(i).getStatus());
+            }
+            queryString.append(")");
         }
         return params;
     }
@@ -200,7 +217,7 @@ public class RepairRepositoryImpl implements RepairRepository {
         repairRecordEntity.setCreatedBy(createdBy);
         repairRecordEntity.setDeviceType(session.getReference(DeviceTypeEntity.class, repairRecord.getDeviceType().getId()));
         repairRecordEntity.setTechnician(session.getReference(TechnicianEntity.class, repairRecord.getTechnician().getId()));
-        repairRecordEntity.setRepairStatus(session.getReference(RepairStatusEntity.class, repairRecord.getRepairStatusId().getId()));
+        repairRecordEntity.setRepairStatus(session.getReference(RepairStatusEntity.class, repairRecord.getRepairStatus().getId()));
         return repairRecordEntity;
     }
 }

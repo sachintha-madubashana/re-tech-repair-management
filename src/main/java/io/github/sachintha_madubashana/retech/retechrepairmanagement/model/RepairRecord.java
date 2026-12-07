@@ -28,5 +28,10 @@ public class RepairRecord {
     private LocalDate estimatedCompletionDate;
     private BigDecimal estimatedServiceCharge;
     private BigDecimal finalServiceCharge;
-    private RepairStatus repairStatusId;
+    private RepairStatus repairStatus;
+
+    @Override
+    public String toString() {
+        return String.format("%s — %s — %s", id, customer.getName(), brand + " " + model);
+    }
 }

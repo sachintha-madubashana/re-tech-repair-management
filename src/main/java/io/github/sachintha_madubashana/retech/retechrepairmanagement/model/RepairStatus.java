@@ -1,9 +1,6 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.model;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -11,5 +8,9 @@ import lombok.Setter;
 @Setter
 public class RepairStatus {
     private Integer id;
-    private String name;
+    private String status;
+
+    public RepairStatus(String status) {
+        this.status = status;
+    }
 }

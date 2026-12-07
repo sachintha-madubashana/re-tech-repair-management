@@ -2,8 +2,11 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.service;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatus;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.RepairRepository;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.RepairRecordValidator;
+
+import java.util.List;
 
 public class RepairRecordService {
     private final RepairRepository repairRepository;
@@ -14,6 +17,16 @@ public class RepairRecordService {
 
     public int getNextId() {
         return repairRepository.getNextId();
+    }
+
+    public Result<List<RepairRecord>> findByStatus(List<RepairStatus> status, int page, int pageSize) {
+        List<RepairRecord> records = repairRepository.find(List.of(), status, page, pageSize);
+
+        if (records == null) {
+            return Result.error("Unable to retrieve Repair Records");
+        }
+
+        return Result.success(" Repair Records retrieved successfully", records);
     }
 
     public Result<RepairRecord> register(RepairRecord repairRecord) {
@@ -37,7 +50,7 @@ public class RepairRecordService {
             return Result.error("Invalid technician", "A valid technician is required.");
         }
 
-        if (repairRecord.getRepairStatusId() == null || repairRecord.getRepairStatusId().getId() == null || repairRecord.getRepairStatusId().getId() <= 0) {
+        if (repairRecord.getRepairStatus() == null || repairRecord.getRepairStatus().getId() == null || repairRecord.getRepairStatus().getId() <= 0) {
             return Result.error("Invalid repair status", "A valid repair status is required.");
         }
 
