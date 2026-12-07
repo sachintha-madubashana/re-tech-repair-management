@@ -6,7 +6,7 @@
 <?import javafx.scene.layout.*?>
 <?import org.kordamp.ikonli.javafx.*?>
 
-<VBox alignment="TOP_LEFT" spacing="16.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.PartsAllocationController">
+<VBox fx:id="root" alignment="TOP_LEFT" spacing="16.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.PartsAllocationController">
     <children>
         <VBox styleClass="allocation-card">
             <children>
@@ -20,12 +20,12 @@
                     <children>
                         <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="allocation-repair-row">
                             <children>
-                                <DropdownSelect fx:id="repairDropdown" labelText="Active Repair" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                                <DropdownSelect fx:id="repairDropdown" labelText="Active Repair" HBox.hgrow="NEVER" />
                                 <VBox alignment="CENTER_LEFT" spacing="5.0" styleClass="allocation-repair-summary" HBox.hgrow="ALWAYS">
                                     <children>
                                         <Label styleClass="allocation-overline" text="CURRENTLY SELECTED" />
-                                        <Label fx:id="repairIssueLabel" styleClass="allocation-repair-issue" text="Cracked display, touch unresponsive" wrapText="true" />
-                                        <Label fx:id="repairMetaLabel" styleClass="allocation-repair-meta" text="Technician: D. Fernando  ·  Status: In Progress" wrapText="true" />
+                                        <Label fx:id="repairIssueLabel" styleClass="allocation-repair-issue" text="..." wrapText="true" />
+                                        <Label fx:id="repairMetaLabel" styleClass="allocation-repair-meta" text="Technician: ...  ·  Status: ..." wrapText="true" />
                                     </children>
                                 </VBox>
                             </children>
@@ -37,17 +37,17 @@
                                 <VBox alignment="CENTER_LEFT" spacing="5.0" styleClass="allocation-metric-card" HBox.hgrow="ALWAYS">
                                     <children>
                                         <Label styleClass="allocation-metric-label" text="Available stock" />
-                                        <Label fx:id="stockValueLabel" styleClass="allocation-metric-value" text="4 units" />
+                                        <Label fx:id="stockValueLabel" styleClass="allocation-metric-value" text="0 units" />
                                     </children>
                                 </VBox>
                                 <VBox alignment="CENTER_LEFT" spacing="5.0" styleClass="allocation-metric-card" HBox.hgrow="ALWAYS">
                                     <children>
                                         <Label styleClass="allocation-metric-label" text="Unit price" />
-                                        <Label fx:id="unitPriceValueLabel" styleClass="allocation-metric-value" text="LKR 42,500" />
+                                        <Label fx:id="unitPriceValueLabel" styleClass="allocation-metric-value" text="LKR 00.00" />
                                     </children>
                                 </VBox>
-                                <InputField fx:id="quantityField" iconEnabled="false" inputType="NUMBER" labelText="Requested Quantity" maxWidth="150.0" minWidth="110.0" prefWidth="145.0" promptText="1" />
-                                <Button onAction="#addPart" text="Add Part">
+                                <InputField fx:id="quantityField" iconEnabled="false" inputType="NUMBER" labelText="Requested Quantity" maxWidth="150.0" minWidth="110.0" prefWidth="145.0" promptText="0" />
+                                <Button fx:id="addPardButton" text="Add Part">
                                     <styleClass>
                                         <String fx:value="button" />
                                         <String fx:value="button-primary" />
@@ -71,7 +71,7 @@
                     <children>
                         <Label styleClass="allocation-card-title" text="Allocated Parts" />
                         <Region HBox.hgrow="ALWAYS" />
-                        <Label fx:id="allocatedCountLabel" styleClass="allocation-count-badge" text="2 line items" />
+                        <Label fx:id="allocatedCountLabel" styleClass="allocation-count-badge" text="0 line items" />
                     </children>
                 </HBox>
                 <Separator />
@@ -79,8 +79,8 @@
                 <HBox alignment="CENTER_RIGHT" spacing="18.0" styleClass="allocation-summary-footer">
                     <children>
                         <Label styleClass="allocation-total-caption" text="Total Spare Parts Cost (LKR)" />
-                        <Label fx:id="totalCostLabel" styleClass="allocation-total-value" text="LKR 44,350.00" />
-                        <Button onAction="#confirmAllocation" text="Confirm Allocation">
+                        <Label fx:id="totalCostLabel" styleClass="allocation-total-value" text="LKR 000.00" />
+                        <Button fx:id="confermActionButton" text="Confirm Allocation">
                             <styleClass>
                                 <String fx:value="button" />
                                 <String fx:value="button-primary" />
@@ -90,6 +90,7 @@
                                 <FontIcon iconLiteral="fth-check" iconSize="16" />
                             </graphic>
                         </Button>
+                  <Button fx:id="clearButton" mnemonicParsing="false" styleClass="button-outline" text="Clear" />
                     </children>
                 </HBox>
             </children>

@@ -19,14 +19,35 @@ public class RepairRecordService {
         return repairRepository.getNextId();
     }
 
-    public Result<List<RepairRecord>> findByStatus(List<RepairStatus> status, int page, int pageSize) {
-        List<RepairRecord> records = repairRepository.find(List.of(), status, page, pageSize);
-
-        if (records == null) {
-            return Result.error("Unable to retrieve Repair Records");
+    public Result<List<RepairRecord>> find(String query, List<RepairStatus> statuses, int page, int pageSize) {
+        if (page < 0 || pageSize <= 0) {
+            return Result.error("Invalid pagination", "Page must be non-negative and page size must be greater than zero.");
         }
 
-        return Result.success(" Repair Records retrieved successfully", records);
+        List<String> searchTerms = query == null || query.isBlank()
+                ? List.of()
+                : List.of(query.trim().split("\\s+"));
+
+        try {
+            List<RepairRecord> records = repairRepository.find(
+                    searchTerms,
+                    statuses == null ? List.of() : statuses,
+                    page,
+                    pageSize
+            );
+
+            if (records == null) {
+                return Result.error("Unable to retrieve repair records", "Repair records could not be retrieved.");
+            }
+
+            return Result.success("Repair records retrieved successfully", records);
+        } catch (RuntimeException _) {
+            return Result.error("Unable to retrieve repair records", "Repair records could not be retrieved.");
+        }
+    }
+
+    public Result<List<RepairRecord>> findByStatus(List<RepairStatus> status, int page, int pageSize) {
+        return find(null, status, page, pageSize);
     }
 
     public Result<RepairRecord> register(RepairRecord repairRecord) {
