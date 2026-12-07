@@ -1,0 +1,127 @@
+package io.github.sachintha_madubashana.retech.retechrepairmanagement.service;
+
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SparePartCategory;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SpareParts;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.SparePartRepository;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
+
+public class SparePartService {
+    private final SparePartRepository sparePartRepository;
+
+    public SparePartService(SparePartRepository sparePartRepository) {
+        this.sparePartRepository = sparePartRepository;
+    }
+
+    public Optional<SpareParts> findById(int id) {
+        return sparePartRepository.findById(id);
+    }
+
+    public List<SpareParts> find(String query, SparePartCategory category, int page, int pageSize) {
+        List<String> searchTerms = query == null || query.isBlank() ? List.of() : List.of(query.trim().split("\\s+"));
+        return sparePartRepository.find(searchTerms, category, page, pageSize);
+    }
+
+    public long count(SparePartCategory category) {
+        return sparePartRepository.count(category);
+    }
+
+    public int getNextId() {
+        return sparePartRepository.getNextId();
+    }
+
+    public Result<SpareParts> register(SpareParts sparePart) {
+        String validationError = validate(sparePart);
+        if (validationError != null) {
+            return Result.error("Invalid spare part", validationError);
+        }
+
+        normalize(sparePart);
+        try {
+            if (!sparePartRepository.save(sparePart)) {
+                return Result.error("Unable to add spare part", "The spare part could not be saved.");
+            }
+        } catch (RuntimeException _) {
+            return Result.error("Unable to add spare part", "The spare part could not be saved.");
+        }
+
+        return Result.success("Spare part added successfully", "The new spare part has been added.", sparePart);
+    }
+
+    public Result<SpareParts> update(SpareParts sparePart) {
+        String validationError = validate(sparePart);
+        if (validationError != null) {
+            return Result.error("Invalid spare part", validationError);
+        }
+        if (sparePart.getId() == null || sparePart.getId() <= 0) {
+            return Result.error("Invalid spare part ID", "A valid spare part ID is required.");
+        }
+
+        normalize(sparePart);
+        try {
+            if (sparePartRepository.findById(sparePart.getId()).isEmpty()) {
+                return Result.error("Spare part not found", "A spare part with this ID does not exist.");
+            }
+            if (!sparePartRepository.update(sparePart)) {
+                return Result.error("Unable to update spare part", "The spare part could not be updated.");
+            }
+        } catch (RuntimeException _) {
+            return Result.error("Unable to update spare part", "The spare part could not be updated.");
+        }
+
+        return Result.success("Spare part updated successfully", "Spare part information has been updated.", sparePart);
+    }
+
+    public Result<Void> deleteById(int id) {
+        if (id <= 0) {
+            return Result.error("Invalid spare part ID", "A valid spare part ID is required.");
+        }
+
+        try {
+            if (!sparePartRepository.deleteById(id)) {
+                return Result.error("Spare part not found", "A spare part with this ID does not exist.");
+            }
+        } catch (RuntimeException _) {
+            return Result.error("Unable to delete spare part", "The spare part could not be deleted.");
+        }
+
+        return Result.success("Spare part deleted successfully", "The spare part has been deleted.");
+    }
+
+    private String validate(SpareParts sparePart) {
+        if (sparePart == null) {
+            return "Spare part information is required.";
+        }
+        if (sparePart.getName() == null || sparePart.getName().isBlank() || sparePart.getName().trim().length() > 100) {
+            return "A spare part name of 1 to 100 characters is required.";
+        }
+        SparePartCategory category = sparePart.getCategory();
+        if (category == null || category.getId() == null || category.getId() <= 0) {
+            return "A valid spare part category is required.";
+        }
+        if (sparePart.getCompatibleDevices() != null && sparePart.getCompatibleDevices().length() > 100) {
+            return "Compatible devices cannot exceed 100 characters.";
+        }
+        BigDecimal unitPrice = sparePart.getUnitPrice();
+        if (unitPrice == null || unitPrice.signum() < 0 || unitPrice.scale() > 2
+                || unitPrice.precision() - unitPrice.scale() > 8) {
+            return "Unit price must be non-negative and fit within 10 digits and 2 decimal places.";
+        }
+        if (sparePart.getStockQuantity() == null || sparePart.getStockQuantity() < 0) {
+            return "Stock quantity must be a non-negative number.";
+        }
+        if (sparePart.getReorderLevel() == null || sparePart.getReorderLevel() < 0) {
+            return "Reorder level must be a non-negative number.";
+        }
+        return null;
+    }
+
+    private void normalize(SpareParts sparePart) {
+        sparePart.setName(sparePart.getName().trim());
+        String compatibleDevices = sparePart.getCompatibleDevices();
+        sparePart.setCompatibleDevices(compatibleDevices == null || compatibleDevices.isBlank() ? null : compatibleDevices.trim());
+    }
+}
