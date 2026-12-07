@@ -1,24 +1,36 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notification;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SparePartCategory;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SpareParts;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.DropdownSelect;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.Pagination;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataColumn;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataTable;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableCell;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.Tooltip;
+import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.util.List;
+
 public class SparePartsController {
+
+    @FXML
+    private HBox root;
+
     @FXML
     private InputField partIdField;
 
@@ -26,7 +38,7 @@ public class SparePartsController {
     private InputField partNameField;
 
     @FXML
-    private InputField categoryField;
+    private DropdownSelect<SparePartCategory> categorySelect;
 
     @FXML
     private InputField compatibleDeviceField;
@@ -43,36 +55,54 @@ public class SparePartsController {
     @FXML
     private VBox sparePartsTablePanel;
 
+    @FXML
+    private InputField searchField;
+
+    @FXML
+    private Button saveButton;
+
+    @FXML
+    private Button clearButton;
+
+    @FXML
+    private Button searchButton;
+
     private Pagination pagination;
 
     private Label paginationLabel;
 
+    private ObservableList<SpareParts> spareParts;
+
     @FXML
     private void initialize() {
+        spareParts = FXCollections.observableArrayList();
+        categorySelect.setItems(FXCollections.observableArrayList(AppServices.getInstance().getSparePartCategoryService().findAll().data()));
+
+        Result<List<SpareParts>> sparePartsResult = AppServices.getInstance().getSparePartService().find("", null, 0, 10);
+        if (sparePartsResult.isError()) {
+            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load spare parts: " + sparePartsResult.message(), AlertMessage.Type.ERROR)));
+            return;
+        }
+        spareParts.addAll(sparePartsResult.isSuccess() ? sparePartsResult.data() : List.of());
+
         generateSparePartsTable();
+        clearButton.setOnAction(event -> clearForm());
     }
 
     private void generateSparePartsTable() {
-        DataTable<SparePart> table = new DataTable<>();
+        DataTable<SpareParts> table = new DataTable<>();
         table.setMinHeight(360);
 
         table.addColumns(
-                DataColumn.of("Part", SparePart::part).width(205),
-                DataColumn.of("Compatible Devices", SparePart::compatibleDevices).width(165),
-                DataColumn.of("Unit Price", SparePart::unitPrice).width(105),
-                DataColumn.of("Stock", SparePart::stock).width(100),
-                DataColumn.of("Status", SparePart::status).width(100),
+                DataColumn.of("Part", SpareParts::getName).width(300).sortable(false).cellFactory(this::partCell),
+                DataColumn.of("Compatible Devices", SpareParts::getCompatibleDevices).width(200),
+                DataColumn.of("Unit Price", SpareParts::getUnitPrice).width(80),
+                DataColumn.of("Stock", SpareParts::getStockQuantity).width(80),
+                DataColumn.of("Status", this::partStatus).width(100),
                 DataColumn.actions("Action", this::sparePartActionCell).minWidth(130)
         );
 
-        table.setItems(FXCollections.observableArrayList(
-                new SparePart("iPhone 13 OLED Display\nPRT-041 · Display", "Apple iPhone 13 / 13 Pro", "LKR 42,500", "4\nReorder at 3", "In Stock"),
-                new SparePart("Samsung EB-BS901 Battery\nPRT-040 · Battery", "Galaxy S22", "LKR 9,800", "2\nReorder at 5", "Low Stock"),
-                new SparePart("USB-C Charging Port\nPRT-039 · Charging", "Universal / Android", "LKR 1,850", "18\nReorder at 8", "In Stock"),
-                new SparePart("Laptop Cooling Fan 5V\nPRT-038 · Cooling", "HP / Dell / Asus", "LKR 4,200", "3\nReorder at 4", "Low Stock"),
-                new SparePart("DDR4 8GB 3200MHz RAM\nPRT-037 · Memory", "Laptop", "LKR 8,900", "11\nReorder at 4", "In Stock"),
-                new SparePart("Laptop Keyboard US Layout\nPRT-036 · Input", "Asus VivoBook 14", "LKR 7,250", "6\nReorder at 3", "In Stock")
-        ));
+        table.setItems(spareParts);
 
         pagination = new Pagination();
 
@@ -93,64 +123,108 @@ public class SparePartsController {
         sparePartsTablePanel.getChildren().setAll(table, paginationContainer);
     }
 
-    private TableCell<SparePart, SparePart> sparePartActionCell(TableColumn<SparePart, SparePart> column) {
+    private TableCell<SpareParts, String> partCell(TableColumn<SpareParts, String> column) {
         return new TableCell<>() {
-            private final Button editButton = new Button();
-            private final Button deleteButton = new Button();
-            private final HBox buttons = new HBox(6.0, editButton, deleteButton);
+            private final VBox content = new VBox(4);
+            private final Label partName = new Label();
+            private final Label partIdAndCategory = new Label();
 
             {
-                editButton.setGraphic(new FontIcon(Feather.EDIT));
-                deleteButton.setGraphic(new FontIcon(Feather.TRASH));
-                editButton.setAccessibleText("Edit spare part");
-                deleteButton.setAccessibleText("Delete spare part");
-                editButton.setTooltip(new Tooltip("Edit spare part"));
-                deleteButton.setTooltip(new Tooltip("Delete spare part"));
-                editButton.getStyleClass().addAll("button", "button-outline", "button-sm");
-                deleteButton.getStyleClass().addAll("button", "button-destructive", "button-sm");
-                buttons.setAlignment(Pos.CENTER);
+                partName.getStyleClass().addAll("text-label-sm", "text-semibold");
+                partIdAndCategory.getStyleClass().add("text-caption");
+                content.getChildren().addAll(partName, partIdAndCategory);
             }
 
             @Override
-            protected void updateItem(SparePart part, boolean empty) {
-                super.updateItem(part, empty);
-
-                if (empty || part == null) {
+            protected void updateItem(String value, boolean empty) {
+                super.updateItem(value, empty);
+                SpareParts sparePart = empty ? null : getTableRow().getItem();
+                if (sparePart == null) {
                     setGraphic(null);
                 } else {
-                    editButton.setOnAction(event -> editPart(part));
-                    deleteButton.setOnAction(event -> deletePart(part));
-                    setGraphic(buttons);
+                    partName.setText(sparePart.getName());
+                    partIdAndCategory.setText(formatPartIdAndCategory(sparePart));
+                    setGraphic(content);
                 }
             }
         };
     }
 
-    @FXML
+    private TableCell<SpareParts, SpareParts> sparePartActionCell(TableColumn<SpareParts, SpareParts> column) {
+        return new TableCell<>() {
+            private final Button editButton = new Button();
+            private final Button deleteButton = new Button();
+
+            private final HBox container = new HBox(6, editButton, deleteButton);
+
+            {
+                editButton.setGraphic(new FontIcon(Feather.EDIT));
+                deleteButton.setGraphic(new FontIcon(Feather.TRASH));
+
+                editButton.getStyleClass().addAll("button", "button-outline", "button-sm");
+                deleteButton.getStyleClass().addAll("button", "button-destructive", "button-sm");
+
+                editButton.setAccessibleText("Edit spare part");
+                deleteButton.setAccessibleText("Delete spare part");
+
+                Tooltip editTooltip = new Tooltip("Edit spare part");
+                editTooltip.setShowDelay(Duration.millis(500));
+                editButton.setTooltip(editTooltip);
+
+                Tooltip deleteTooltip = new Tooltip("Delete spare part");
+                deleteTooltip.setShowDelay(Duration.millis(500));
+                deleteButton.setTooltip(deleteTooltip);
+
+                container.setAlignment(Pos.CENTER);
+            }
+
+            @Override
+            protected void updateItem(SpareParts item, boolean empty) {
+                super.updateItem(item, empty);
+
+                if (empty || item == null) {
+                    setGraphic(null);
+                } else {
+                    editButton.setOnAction(event -> editPart(item));
+                    deleteButton.setOnAction(event -> deletePart(item));
+
+                    setGraphic(container);
+                }
+            }
+        };
+    }
+
     private void clearForm() {
         partIdField.clear();
         partNameField.clear();
-        categoryField.clear();
+        categorySelect.clearSelection();
         compatibleDeviceField.clear();
         unitPriceField.clear();
         stockQuantityField.clear();
         reorderLevelField.clear();
+        searchField.clear();
     }
 
-    @FXML
-    private void savePart() {
+    private void editPart(SpareParts part) {
     }
 
-    @FXML
-    private void searchParts() {
+    private void deletePart(SpareParts part) {
     }
 
-    private void editPart(SparePart part) {
+    private String partStatus(SpareParts part) {
+        if (part == null) {
+            return "—";
+        }
+        if (part.getStockQuantity() == 0) {
+            return "Out of Stock";
+        }
+        return part.getStockQuantity() <= part.getReorderLevel() ? "Low Stock" : "In Stock";
     }
 
-    private void deletePart(SparePart part) {
-    }
-
-    private record SparePart(String part, String compatibleDevices, String unitPrice, String stock, String status) {
+    private String formatPartIdAndCategory(SpareParts part) {
+        if (part == null || part.getId() == null || part.getCategory() == null) {
+            return "—";
+        }
+        return "PRT" + part.getId() + " • " + part.getCategory().getName();
     }
 }

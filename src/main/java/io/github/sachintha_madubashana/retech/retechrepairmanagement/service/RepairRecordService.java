@@ -1,0 +1,111 @@
+package io.github.sachintha_madubashana.retech.retechrepairmanagement.service;
+
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatus;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.RepairRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.RepairRecordValidator;
+
+import java.util.List;
+
+public class RepairRecordService {
+    private final RepairRepository repairRepository;
+
+    public RepairRecordService(RepairRepository repairRepository) {
+        this.repairRepository = repairRepository;
+    }
+
+    public int getNextId() {
+        return repairRepository.getNextId();
+    }
+
+    public Result<List<RepairRecord>> findByStatus(List<RepairStatus> status, int page, int pageSize) {
+        List<RepairRecord> records = repairRepository.find(List.of(), status, page, pageSize);
+
+        if (records == null) {
+            return Result.error("Unable to retrieve Repair Records");
+        }
+
+        return Result.success(" Repair Records retrieved successfully", records);
+    }
+
+    public Result<RepairRecord> register(RepairRecord repairRecord) {
+        if (repairRecord == null) {
+            return Result.error("Invalid repair record", "Repair record information is required.");
+        }
+
+        if (repairRecord.getCustomer() == null || repairRecord.getCustomer().getId() <= 0) {
+            return Result.error("Invalid customer", "A valid customer is required.");
+        }
+
+        if (repairRecord.getCreatedBy() == null || repairRecord.getCreatedBy().username() == null || repairRecord.getCreatedBy().username().isBlank()) {
+            return Result.error("Invalid user", "A valid user is required to register the repair.");
+        }
+
+        if (repairRecord.getDeviceType() == null || repairRecord.getDeviceType().getId() == null || repairRecord.getDeviceType().getId() <= 0) {
+            return Result.error("Invalid device type", "A valid device type is required.");
+        }
+
+        if (repairRecord.getTechnician() == null || repairRecord.getTechnician().getId() == null || repairRecord.getTechnician().getId() <= 0) {
+            return Result.error("Invalid technician", "A valid technician is required.");
+        }
+
+        if (repairRecord.getRepairStatus() == null || repairRecord.getRepairStatus().getId() == null || repairRecord.getRepairStatus().getId() <= 0) {
+            return Result.error("Invalid repair status", "A valid repair status is required.");
+        }
+
+        String validationError = RepairRecordValidator.validateRequiredText(repairRecord.getBrand(), "Brand", 50);
+        if (validationError != null) {
+            return Result.error("Invalid brand", validationError);
+        }
+
+        validationError = RepairRecordValidator.validateRequiredText(repairRecord.getModel(), "Model", 50);
+        if (validationError != null) {
+            return Result.error("Invalid model", validationError);
+        }
+
+        validationError = RepairRecordValidator.validateRequiredText(repairRecord.getReportedFault(), "Reported fault");
+        if (validationError != null) {
+            return Result.error("Invalid reported fault", validationError);
+        }
+
+        validationError = RepairRecordValidator.validateOptionalText(repairRecord.getSerialNumber(), "Serial number", 50);
+        if (validationError != null) {
+            return Result.error("Invalid serial number", validationError);
+        }
+
+        if (repairRecord.getReceivedDate() != null && repairRecord.getEstimatedCompletionDate() != null && repairRecord.getEstimatedCompletionDate().isBefore(repairRecord.getReceivedDate())) {
+            return Result.error("Invalid completion date", "Estimated completion date cannot be before the received date.");
+        }
+
+        if (RepairRecordValidator.isNegative(repairRecord.getEstimatedServiceCharge())
+                || RepairRecordValidator.isNegative(repairRecord.getFinalServiceCharge())) {
+            return Result.error("Invalid service charge", "Service charges cannot be negative.");
+        }
+
+        repairRecord.setBrand(repairRecord.getBrand().trim());
+        repairRecord.setModel(repairRecord.getModel().trim());
+        repairRecord.setSerialNumber(normalizeOptional(repairRecord.getSerialNumber()));
+        repairRecord.setReportedFault(repairRecord.getReportedFault().trim());
+        repairRecord.setDiagnosis(normalizeOptional(repairRecord.getDiagnosis()));
+        repairRecord.setTechnicianNotes(normalizeOptional(repairRecord.getTechnicianNotes()));
+
+        try {
+            if (!repairRepository.save(repairRecord)) {
+                return Result.error("Unable to register repair", "The repair record could not be saved.");
+            }
+        } catch (RuntimeException _) {
+            return Result.error("Unable to register repair", "The repair record could not be saved.");
+        }
+
+        return Result.success(
+                "Repair registered successfully",
+                "The repair record has been registered.",
+                repairRecord
+        );
+    }
+
+    private String normalizeOptional(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+}

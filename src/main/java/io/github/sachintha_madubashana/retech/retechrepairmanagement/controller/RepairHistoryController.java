@@ -181,6 +181,6 @@ public class RepairHistoryController {
     }
 
     private String getStatusName(RepairRecord repair) {
-        return repair.getRepairStatusId() == null ? "—" : Objects.toString(repair.getRepairStatusId().getName(), "—");
+        return repair.getRepairStatus() == null ? "—" : Objects.toString(repair.getRepairStatus().getStatus(), "—");
     }
 }
