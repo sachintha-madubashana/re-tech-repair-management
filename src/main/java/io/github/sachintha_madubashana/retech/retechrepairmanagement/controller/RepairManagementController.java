@@ -222,7 +222,7 @@ public class RepairManagementController {
     }
 
     private String getStatusName(RepairRecord repair) {
-        return repair.getRepairStatus() == null ? "—" : Objects.toString(repair.getRepairStatus().getName(), "—");
+        return repair.getRepairStatus() == null ? "—" : Objects.toString(repair.getRepairStatus().getStatus(), "—");
     }
 
     private String formatEstimatedCompletionDate(RepairRecord repair) {

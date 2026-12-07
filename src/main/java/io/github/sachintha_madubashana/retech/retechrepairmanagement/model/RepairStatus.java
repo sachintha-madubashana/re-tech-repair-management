@@ -8,9 +8,9 @@ import lombok.*;
 @Setter
 public class RepairStatus {
     private Integer id;
-    private String name;
+    private String status;
 
-    public RepairStatus(String name) {
-        this.name = name;
+    public RepairStatus(String status) {
+        this.status = status;
     }
 }

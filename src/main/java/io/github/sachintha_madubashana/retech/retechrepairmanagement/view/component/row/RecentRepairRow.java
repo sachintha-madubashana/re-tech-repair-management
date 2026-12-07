@@ -33,7 +33,7 @@ public class RecentRepairRow extends GridPane {
         Label technicianLabel = new Label(repairRecord.getTechnician() == null ? "—" : valueOrDash(repairRecord.getTechnician().getName()));
         technicianLabel.getStyleClass().add("recent-activity-title");
 
-        String status = repairRecord.getRepairStatus() == null ? "—" : valueOrDash(repairRecord.getRepairStatus().getName());
+        String status = repairRecord.getRepairStatus() == null ? "—" : valueOrDash(repairRecord.getRepairStatus().getStatus());
         Label statusLabel = new Label(status);
         statusLabel.getStyleClass().addAll("recent-activity-status", getStatusStyle(status));
 
