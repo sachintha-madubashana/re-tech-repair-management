@@ -51,6 +51,12 @@ public class HibernateSessionFactory {
             configuration.addAnnotatedClass(RepairRecordEntity.class);
             configuration.addAnnotatedClass(TechnicianEntity.class);
             configuration.addAnnotatedClass(RepairStatusEntity.class);
+            configuration.addAnnotatedClass(InvoiceEntity.class);
+            configuration.addAnnotatedClass(PaymentMethodEntity.class);
+            configuration.addAnnotatedClass(SparePartCategoryEntity.class);
+            configuration.addAnnotatedClass(SparePartEntity.class);
+            configuration.addAnnotatedClass(SparePartAllocationEntity.class);
+
 
             sessionFactory = configuration.buildSessionFactory();
     }
