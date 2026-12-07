@@ -1,5 +1,11 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CurrencyFormater;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.DropdownSelect;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataColumn;
@@ -8,45 +14,24 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
-import javafx.scene.control.Alert;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableCell;
-import javafx.scene.control.TableColumn;
-import javafx.scene.control.Tooltip;
+import javafx.scene.control.*;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.math.BigDecimal;
-import java.text.NumberFormat;
-import java.util.LinkedHashMap;
+import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.Objects;
 
 public class PartsAllocationController {
-
-    private static final NumberFormat CURRENCY_FORMAT = createCurrencyFormat();
-    private final List<RepairOption> repairs = List.of(
-            new RepairOption("REP-1024 — Kasun Perera — iPhone 13 Pro", "REP-1024", "Cracked display, touch unresponsive", "D. Fernando", "In Progress"),
-            new RepairOption("REP-1023 — Nethmi Silva — Dell Inspiron 15", "REP-1023", "Laptop does not power on", "A. Jayasinghe", "Diagnosing"),
-            new RepairOption("REP-1022 — M. Rizwan — Samsung Galaxy S22", "REP-1022", "Battery drains quickly", "D. Fernando", "Ready for Collection")
-    );
-    private final List<SparePart> spareParts = List.of(
-            new SparePart("PRT-041", "iPhone 13 OLED Display", "Apple iPhone 13 / 13 Pro", new BigDecimal("42500"), 4),
-            new SparePart("PRT-039", "USB-C Charging Port", "Universal / Android", new BigDecimal("1850"), 18),
-            new SparePart("PRT-040", "Samsung EB-BS901 Battery", "Samsung Galaxy S22", new BigDecimal("9800"), 2),
-            new SparePart("PRT-038", "Laptop Cooling Fan 5V", "HP / Dell / Asus", new BigDecimal("4200"), 3),
-            new SparePart("PRT-037", "DDR4 8GB 3200MHz RAM", "Laptop", new BigDecimal("8900"), 11)
-    );
-    private final Map<String, ObservableList<AllocatedPart>> allocations = new LinkedHashMap<>();
-
     @FXML
-    private DropdownSelect<RepairOption> repairDropdown;
+    private VBox root;
     @FXML
-    private DropdownSelect<SparePart> sparePartDropdown;
+    private DropdownSelect<RepairRecord> repairDropdown;
+    @FXML
+    private DropdownSelect<SpareParts> sparePartDropdown;
     @FXML
     private InputField quantityField;
     @FXML
@@ -63,33 +48,69 @@ public class PartsAllocationController {
     private Label totalCostLabel;
     @FXML
     private VBox allocatedTableContainer;
+    @FXML
+    private Button addPartButton;
+    @FXML
+    private Button confermActionButton;
+    @FXML
+    private Button clearButton;
 
-    private DataTable<AllocatedPart> allocatedPartsTable;
-    private RepairOption selectedRepair;
+    private DataTable<SparePartAllocation> allocatedPartsTable;
+
+    private RepairRecord selectedRepair;
+
+    private SpareParts selectedPart;
+
+    private ObservableList<SparePartAllocation> allocatedParts;
 
     @FXML
     private void initialize() {
+        allocatedParts = FXCollections.observableArrayList();
+
         configureDropdowns();
         configureAllocatedPartsTable();
         quantityField.setInputValue("1");
-        updateSelectedPartDetails(sparePartDropdown.getValue());
-        showAllocationsForSelectedRepair();
+
+        addPartButton.setOnAction(event -> addPart());
+        clearButton.setOnAction(event -> clear());
     }
 
     private void configureDropdowns() {
-        repairDropdown.getItems().setAll(repairs);
-        repairDropdown.setValue(repairs.getFirst());
+        repairDropdown.getItems().setAll(getRepairRecords());
         repairDropdown.setOnSelectionChanged(event -> {
             selectedRepair = repairDropdown.getValue();
             updateRepairDetails(selectedRepair);
             showAllocationsForSelectedRepair();
         });
-        selectedRepair = repairDropdown.getValue();
-        updateRepairDetails(selectedRepair);
 
-        sparePartDropdown.getItems().setAll(spareParts);
-        sparePartDropdown.setValue(spareParts.getFirst());
-        sparePartDropdown.setOnSelectionChanged(event -> updateSelectedPartDetails(sparePartDropdown.getValue()));
+        sparePartDropdown.getItems().setAll(getSpareParts());
+        sparePartDropdown.setOnSelectionChanged(event -> {
+            selectedPart = sparePartDropdown.getValue();
+            updateSelectedPartDetails(selectedPart);
+        });
+    }
+
+    private List<RepairRecord> getRepairRecords() {
+        Result<List<RepairRecord>> result = AppServices.getInstance().getRepairRecordService().findByStatus(
+                List.of(new RepairStatus("Received"),
+                        new RepairStatus("Diagnosing"),
+                        new RepairStatus("In Progress")), 0, 10);
+        if (result.isSuccess()) {
+            return result.data();
+        } else {
+            root.fireEvent(new NotificationEvent(new Notification("Error", "Unable to retrieve repair records.", AlertMessage.Type.ERROR)));
+            return Collections.emptyList();
+        }
+    }
+
+    private List<SpareParts> getSpareParts() {
+        Result<List<SpareParts>> result = AppServices.getInstance().getSparePartService().find(null, null, 0, 10);
+        if (result.isSuccess()) {
+            return result.data();
+        } else {
+            root.fireEvent(new NotificationEvent(new Notification("Error", "Unable to retrieve spare parts.", AlertMessage.Type.ERROR)));
+            return Collections.emptyList();
+        }
     }
 
     private void configureAllocatedPartsTable() {
@@ -97,25 +118,27 @@ public class PartsAllocationController {
         allocatedPartsTable.setMinHeight(170.0);
         allocatedPartsTable.setPrefHeight(225.0);
         allocatedPartsTable.addColumns(
-                DataColumn.<AllocatedPart, String>of("PART ID", item -> item.part().id())
+                DataColumn.<SparePartAllocation, String>of("PART ID", item -> "PRT" + item.getId())
                         .width(125).minWidth(100).sortable(false),
-                DataColumn.<AllocatedPart, String>of("PART NAME", item -> item.part().name())
+                DataColumn.<SparePartAllocation, String>of("PART NAME", item -> item.getSparePart().getName())
                         .width(250).minWidth(170).sortable(false).cellFactory(this::partNameCell),
-                DataColumn.<AllocatedPart, String>of("UNIT PRICE (LKR)", item -> formatNumber(item.part().unitPrice()))
+                DataColumn.<SparePartAllocation, String>of("UNIT PRICE (LKR)", item -> CurrencyFormater.formatAmount(item.getSparePart().getUnitPrice()))
                         .width(160).minWidth(120).sortable(false),
-                DataColumn.<AllocatedPart, Integer>of("QUANTITY", AllocatedPart::quantity)
+                DataColumn.of("QUANTITY", SparePartAllocation::getQuantity)
                         .width(110).minWidth(85).alignment(Pos.CENTER).sortable(false),
-                DataColumn.<AllocatedPart, String>of("LINE TOTAL (LKR)", item -> formatNumber(item.lineTotal()))
+                DataColumn.<SparePartAllocation, String>of("LINE TOTAL (LKR)", item -> CurrencyFormater.formatAmount(item.getLineTotalPrice()))
                         .width(170).minWidth(130).sortable(false),
                 DataColumn.actions("", this::deleteActionCell).width(64).minWidth(58)
         );
         allocatedPartsTable.setEmptyMessage("No parts allocated to this repair yet.");
         allocatedPartsTable.setMaxHeight(Double.MAX_VALUE);
         VBox.setVgrow(allocatedPartsTable, Priority.ALWAYS);
+        allocatedPartsTable.setItems(allocatedParts);
+
         allocatedTableContainer.getChildren().setAll(allocatedPartsTable);
     }
 
-    private TableCell<AllocatedPart, String> partNameCell(TableColumn<AllocatedPart, String> column) {
+    private TableCell<SparePartAllocation, String> partNameCell(TableColumn<SparePartAllocation, String> column) {
         return new TableCell<>() {
             private final Label nameLabel = new Label();
             private final Label compatibleDevicesLabel = new Label();
@@ -129,19 +152,19 @@ public class PartsAllocationController {
             @Override
             protected void updateItem(String value, boolean empty) {
                 super.updateItem(value, empty);
-                AllocatedPart item = empty ? null : getTableRow().getItem();
+                SparePartAllocation item = empty ? null : getTableRow().getItem();
                 if (item == null) {
                     setGraphic(null);
                 } else {
-                    nameLabel.setText(item.part().name());
-                    compatibleDevicesLabel.setText(item.part().compatibleDevices());
+                    nameLabel.setText(item.getSparePart().getName());
+                    compatibleDevicesLabel.setText(item.getSparePart().getCompatibleDevices());
                     setGraphic(content);
                 }
             }
         };
     }
 
-    private TableCell<AllocatedPart, AllocatedPart> deleteActionCell(TableColumn<AllocatedPart, AllocatedPart> column) {
+    private TableCell<SparePartAllocation, SparePartAllocation> deleteActionCell(TableColumn<SparePartAllocation, SparePartAllocation> column) {
         return new TableCell<>() {
             private final Button deleteButton = new Button();
 
@@ -154,7 +177,7 @@ public class PartsAllocationController {
             }
 
             @Override
-            protected void updateItem(AllocatedPart item, boolean empty) {
+            protected void updateItem(SparePartAllocation item, boolean empty) {
                 super.updateItem(item, empty);
                 if (empty || item == null) {
                     setGraphic(null);
@@ -166,48 +189,44 @@ public class PartsAllocationController {
         };
     }
 
-    private void updateRepairDetails(RepairOption repair) {
+    private void updateRepairDetails(RepairRecord repair) {
         if (repair == null) {
             repairIssueLabel.setText("Select a repair to view its details.");
             repairMetaLabel.setText("");
             return;
         }
-        repairIssueLabel.setText(repair.issue());
-        repairMetaLabel.setText("Technician: %s  ·  Status: %s".formatted(repair.technician(), repair.status()));
+        repairIssueLabel.setText(repair.getReportedFault());
+        repairMetaLabel.setText("Technician: %s  ·  Status: %s".formatted(repair.getTechnician().getName(), repair.getRepairStatus().getStatus()));
     }
 
-    private void updateSelectedPartDetails(SparePart part) {
+    private void updateSelectedPartDetails(SpareParts part) {
         if (part == null) {
             stockValueLabel.setText("—");
             unitPriceValueLabel.setText("—");
             return;
         }
-        stockValueLabel.setText("%d units".formatted(part.stockQuantity()));
-        unitPriceValueLabel.setText("LKR " + formatNumber(part.unitPrice()));
+        stockValueLabel.setText("%d units".formatted(part.getStockQuantity()));
+        unitPriceValueLabel.setText(CurrencyFormater.formatAmount(part.getUnitPrice()));
     }
 
     private void showAllocationsForSelectedRepair() {
         if (selectedRepair == null || allocatedPartsTable == null) {
             return;
         }
-        if (!allocations.containsKey(selectedRepair.repairId())) {
-            ObservableList<AllocatedPart> initialAllocation = FXCollections.observableArrayList();
-            if ("REP-1024".equals(selectedRepair.repairId())) {
-                initialAllocation.addAll(
-                        new AllocatedPart(spareParts.get(1), 1),
-                        new AllocatedPart(spareParts.getFirst(), 1)
-                );
-            }
-            allocations.put(selectedRepair.repairId(), initialAllocation);
+
+        Result<List<SparePartAllocation>> result = AppServices.getInstance().getSparePartAllocationService().findByRepairID(selectedRepair.getId());
+        if (result.isError()) {
+            root.fireEvent(new NotificationEvent(new Notification("Error", "Unable to retrieve allocated parts for the selected repair.", AlertMessage.Type.ERROR)));
+            allocatedParts.clear();
+            return;
         }
-        ObservableList<AllocatedPart> repairAllocations = allocations.get(selectedRepair.repairId());
-        allocatedPartsTable.setItems(repairAllocations);
-        updateAllocationSummary(repairAllocations);
+
+        allocatedParts.setAll(result.data());
+        updateAllocationSummary(allocatedParts);
     }
 
-    @FXML
     private void addPart() {
-        SparePart part = sparePartDropdown.getValue();
+        SpareParts part = sparePartDropdown.getValue();
         if (part == null) {
             quantityField.setErrorMessage("Select a spare part first.");
             return;
@@ -216,7 +235,7 @@ public class PartsAllocationController {
         int quantity;
         try {
             quantity = Integer.parseInt(quantityField.getInputValue());
-        } catch (NumberFormatException exception) {
+        } catch (NumberFormatException _) {
             quantityField.setErrorMessage("Enter a valid quantity.");
             return;
         }
@@ -225,83 +244,50 @@ public class PartsAllocationController {
             return;
         }
 
-        ObservableList<AllocatedPart> repairAllocations = allocations.computeIfAbsent(
-                selectedRepair.repairId(), ignored -> FXCollections.observableArrayList());
-        int alreadyAllocated = repairAllocations.stream()
-                .filter(item -> item.part().id().equals(part.id()))
-                .mapToInt(AllocatedPart::quantity)
-                .sum();
-        int availableQuantity = part.stockQuantity() - alreadyAllocated;
-        if (quantity > availableQuantity) {
-            quantityField.setErrorMessage("Only %d unit(s) are available.".formatted(Math.max(availableQuantity, 0)));
+        if(part.getStockQuantity() < quantity) {
+            quantityField.setErrorMessage("Requested quantity exceeds available stock.");
             return;
         }
 
-        AllocatedPart existing = repairAllocations.stream()
-                .filter(item -> item.part().id().equals(part.id()))
-                .findFirst()
-                .orElse(null);
-        if (existing == null) {
-            repairAllocations.add(new AllocatedPart(part, quantity));
+        SparePartAllocation foundAllocation = allocatedParts.stream().filter(a -> Objects.equals(a.getSparePart().getId(), part.getId())).findFirst().orElse(null);
+
+        if (foundAllocation != null) {
+            foundAllocation.setQuantity(foundAllocation.getQuantity() + quantity);
+            foundAllocation.setLineTotalPrice(foundAllocation.getRecordedUnitPrice().multiply(BigDecimal.valueOf(foundAllocation.getQuantity())));
+            allocatedParts.set(allocatedParts.indexOf(foundAllocation), foundAllocation);
         } else {
-            repairAllocations.set(repairAllocations.indexOf(existing),
-                    new AllocatedPart(part, existing.quantity() + quantity));
+            SparePartAllocation allocation = new SparePartAllocation(0, new RepairRecord(), part, quantity, part.getUnitPrice(), part.getUnitPrice().multiply(BigDecimal.valueOf(quantity)));
+            allocatedParts.add(allocation);
         }
+
+        part.setStockQuantity(part.getStockQuantity() - quantity);
         quantityField.clearError();
         quantityField.setInputValue("1");
-        updateAllocationSummary(repairAllocations);
+        updateAllocationSummary(allocatedParts);
+        updateSelectedPartDetails(part);
     }
 
-    private void removeAllocatedPart(AllocatedPart item) {
-        ObservableList<AllocatedPart> repairAllocations = allocations.get(selectedRepair.repairId());
-        if (repairAllocations != null) {
-            repairAllocations.remove(item);
-            updateAllocationSummary(repairAllocations);
-        }
+    private void removeAllocatedPart(SparePartAllocation item) {
+        allocatedParts.remove(item);
+        updateAllocationSummary(allocatedParts);
     }
 
-    private void updateAllocationSummary(ObservableList<AllocatedPart> repairAllocations) {
-        BigDecimal total = repairAllocations.stream()
-                .map(AllocatedPart::lineTotal)
+    private void updateAllocationSummary(ObservableList<SparePartAllocation> allocatedParts) {
+        BigDecimal total = allocatedParts.stream()
+                .map(SparePartAllocation::getLineTotalPrice)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        allocatedCountLabel.setText("%d line item%s".formatted(
-                repairAllocations.size(), repairAllocations.size() == 1 ? "" : "s"));
-        totalCostLabel.setText("LKR " + CURRENCY_FORMAT.format(total));
+        allocatedCountLabel.setText("%d line item%s".formatted(allocatedParts.size(), allocatedParts.size() == 1 ? "" : "s"));
+        totalCostLabel.setText(CurrencyFormater.formatAmount(total));
     }
 
-    @FXML
-    private void confirmAllocation() {
-
-    }
-
-    private String formatNumber(BigDecimal amount) {
-        return NumberFormat.getNumberInstance(Locale.US).format(amount);
-    }
-
-    private static NumberFormat createCurrencyFormat() {
-        NumberFormat format = NumberFormat.getNumberInstance(Locale.US);
-        format.setMinimumFractionDigits(2);
-        format.setMaximumFractionDigits(2);
-        return format;
-    }
-
-    private record RepairOption(String displayName, String repairId, String issue, String technician, String status) {
-        @Override
-        public String toString() {
-            return displayName;
-        }
-    }
-
-    private record SparePart(String id, String name, String compatibleDevices, BigDecimal unitPrice, int stockQuantity) {
-        @Override
-        public String toString() {
-            return "%s (%s)".formatted(name, id);
-        }
-    }
-
-    private record AllocatedPart(SparePart part, int quantity) {
-        private BigDecimal lineTotal() {
-            return part.unitPrice().multiply(BigDecimal.valueOf(quantity));
-        }
+    private void clear() {
+        quantityField.clearError();
+        repairDropdown.clearSelection();
+        sparePartDropdown.clearSelection();
+        quantityField.setInputValue("1");
+        allocatedParts.clear();
+        updateRepairDetails(null);
+        updateSelectedPartDetails(null);
+        updateAllocationSummary(allocatedParts);
     }
 }

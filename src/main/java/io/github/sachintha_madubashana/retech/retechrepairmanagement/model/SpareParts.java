@@ -19,4 +19,9 @@ public class SpareParts {
     private BigDecimal unitPrice;
     private Integer stockQuantity;
     private Integer reorderLevel;
+
+    @Override
+    public String toString() {
+        return name;
+    }
 }

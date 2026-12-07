@@ -1,0 +1,222 @@
+package io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate;
+
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.HibernateSessionFactory;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.SparePartCategoryEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.SparePartEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SparePartCategory;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SpareParts;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.SparePartRepository;
+import org.hibernate.Session;
+import org.hibernate.Transaction;
+import org.hibernate.query.Query;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+
+public class SparePartRepositoryImpl implements SparePartRepository {
+    @Override
+    public Optional<SpareParts> findById(int id) {
+        if (id <= 0) return Optional.empty();
+
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            SparePartEntity sparePartEntity = session.createQuery(
+                            "FROM SparePartEntity s JOIN FETCH s.category WHERE s.id = :id", SparePartEntity.class)
+                    .setParameter("id", id)
+                    .uniqueResult();
+            if (sparePartEntity != null) return Optional.of(toDto(sparePartEntity));
+        }
+
+        return Optional.empty();
+    }
+
+    @Override
+    public List<SpareParts> find(List<String> terms, SparePartCategory category, int page, int pageSize) {
+        if (page < 0) return List.of();
+        if (pageSize <= 0) {
+            throw new IllegalArgumentException("pageSize must be greater than zero");
+        }
+
+        StringBuilder queryString = new StringBuilder("FROM SparePartEntity s JOIN FETCH s.category WHERE 1=1");
+        List<String> searchTerms = normalizeTerms(terms);
+
+        Map<String, Object> params = appendWhereClause(queryString, searchTerms, category);
+        queryString.append(" ORDER BY s.id ASC");
+
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            Query<SparePartEntity> query = session.createQuery(queryString.toString(), SparePartEntity.class);
+            params.forEach(query::setParameter);
+
+            return query.setFirstResult(Math.multiplyExact(page, pageSize))
+                    .setMaxResults(pageSize)
+                    .getResultList()
+                    .stream()
+                    .map(this::toDto)
+                    .toList();
+        }
+    }
+
+    @Override
+    public long count(SparePartCategory category) {
+        StringBuilder queryString = new StringBuilder("SELECT COUNT(s.id) FROM SparePartEntity s WHERE 1=1");
+        Map<String, Object> params = appendWhereClause(queryString, List.of(), category);
+
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            Query<Long> query = session.createQuery(queryString.toString(), Long.class);
+            params.forEach(query::setParameter);
+            return query.getSingleResult();
+        }
+    }
+
+    @Override
+    public boolean save(SpareParts sparePart) {
+        Objects.requireNonNull(sparePart, "sparePart must not be null");
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            Transaction transaction = session.beginTransaction();
+            try {
+                SparePartEntity sparePartEntity = toEntity(session, sparePart);
+                session.persist(sparePartEntity);
+                transaction.commit();
+                sparePart.setId(sparePartEntity.getId());
+                return true;
+            } catch (RuntimeException exception) {
+                if (transaction.isActive()) transaction.rollback();
+                throw new RuntimeException("Failed to save spare part.", exception);
+            }
+        }
+    }
+
+    @Override
+    public boolean update(SpareParts sparePart) {
+        Objects.requireNonNull(sparePart, "sparePart must not be null");
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            Transaction transaction = session.beginTransaction();
+            try {
+                SparePartEntity sparePartEntity = session.find(SparePartEntity.class, sparePart.getId());
+                if (sparePartEntity == null) {
+                    throw new IllegalArgumentException("Spare part does not exist: " + sparePart.getId());
+                }
+
+                mapToEntity(session, sparePart, sparePartEntity);
+                transaction.commit();
+                return true;
+            } catch (RuntimeException exception) {
+                if (transaction.isActive()) transaction.rollback();
+                throw new RuntimeException("Failed to update spare part.", exception);
+            }
+        }
+    }
+
+    @Override
+    public boolean deleteById(int id) {
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            Transaction transaction = session.beginTransaction();
+            try {
+                SparePartEntity sparePartEntity = session.find(SparePartEntity.class, id);
+                if (sparePartEntity == null) return false;
+
+                session.remove(sparePartEntity);
+                transaction.commit();
+                return true;
+            } catch (RuntimeException exception) {
+                if (transaction.isActive()) transaction.rollback();
+                throw new RuntimeException("Failed to delete spare part.", exception);
+            }
+        }
+    }
+
+    @Override
+    public int getNextId() {
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            int lastId = session.createQuery(
+                            "SELECT COALESCE(MAX(s.id), 0) FROM SparePartEntity s", Integer.class)
+                    .getSingleResult();
+            return Math.addExact(lastId, 1);
+        }
+    }
+
+    private List<String> normalizeTerms(List<String> terms) {
+        if (terms == null) {
+            return List.of();
+        }
+        return terms.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(term -> !term.isEmpty())
+                .map(term -> term.toLowerCase(Locale.ROOT)
+                        .replace("\\", "\\\\")
+                        .replace("%", "\\%")
+                        .replace("_", "\\_"))
+                .map(escaped -> "%" + escaped + "%")
+                .distinct()
+                .limit(10)
+                .toList();
+    }
+
+    private Map<String, Object> appendWhereClause(StringBuilder queryString, List<String> terms, SparePartCategory category) {
+        Map<String, Object> params = new HashMap<>();
+
+        for (int i = 0; i < terms.size(); i++) {
+            String paramKey = "term" + i;
+            queryString
+                    .append(" AND (lower(cast(s.id as String)) LIKE :").append(paramKey)
+                    .append(" OR lower(s.name) LIKE :").append(paramKey)
+                    .append(" OR lower(s.compatibleDevices) LIKE :").append(paramKey)
+                    .append(" OR lower(s.category.name) LIKE :").append(paramKey)
+                    .append(')');
+            params.put(paramKey, terms.get(i));
+        }
+
+        if (category != null) {
+            if (category.getId() == null || category.getId() <= 0) {
+                throw new IllegalArgumentException("A valid spare part category is required");
+            }
+            queryString.append(" AND s.category.id = :categoryId");
+            params.put("categoryId", category.getId());
+        }
+
+        return params;
+    }
+
+    private SpareParts toDto(SparePartEntity sparePartEntity) {
+        SparePartCategoryEntity categoryEntity = sparePartEntity.getCategory();
+        SparePartCategory category = new SparePartCategory(categoryEntity.getId(), categoryEntity.getName());
+        return new SpareParts(
+                sparePartEntity.getId(),
+                sparePartEntity.getName(),
+                category,
+                sparePartEntity.getCompatibleDevices(),
+                sparePartEntity.getUnitPrice(),
+                sparePartEntity.getStockQuantity(),
+                sparePartEntity.getReorderLevel()
+        );
+    }
+
+    private SparePartEntity toEntity(Session session, SpareParts sparePart) {
+        SparePartEntity sparePartEntity = new SparePartEntity();
+        mapToEntity(session, sparePart, sparePartEntity);
+        return sparePartEntity;
+    }
+
+    private void mapToEntity(Session session, SpareParts sparePart, SparePartEntity sparePartEntity) {
+        SparePartCategory category = sparePart.getCategory();
+        if (category == null || category.getId() == null || category.getId() <= 0) {
+            throw new IllegalArgumentException("A valid spare part category is required");
+        }
+
+        SparePartCategoryEntity categoryEntity = session.find(SparePartCategoryEntity.class, category.getId());
+        if (categoryEntity == null) {
+            throw new IllegalArgumentException("Spare part category does not exist: " + category.getId());
+        }
+
+        sparePartEntity.setName(sparePart.getName());
+        sparePartEntity.setCategory(categoryEntity);
+        sparePartEntity.setCompatibleDevices(sparePart.getCompatibleDevices());
+        sparePartEntity.setUnitPrice(sparePart.getUnitPrice());
+        sparePartEntity.setStockQuantity(sparePart.getStockQuantity());
+        sparePartEntity.setReorderLevel(sparePart.getReorderLevel());
+    }
+}
