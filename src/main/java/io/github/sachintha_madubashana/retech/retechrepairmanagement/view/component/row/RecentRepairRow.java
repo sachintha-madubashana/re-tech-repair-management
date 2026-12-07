@@ -13,27 +13,29 @@ public class RecentRepairRow extends GridPane {
         configureColumns(this);
         getStyleClass().add("recent-activity-row");
 
-        Label repairCodeLabel = new Label(repairRecord.getRepairCode().replaceFirst("-", "-\\n"));
+        String repairCode = repairRecord.getId() == null ? "—" : "REP-" + repairRecord.getId();
+        Label repairCodeLabel = new Label(repairCode.replaceFirst("-", "-\\n"));
         repairCodeLabel.setWrapText(true);
         repairCodeLabel.getStyleClass().addAll("recent-activity-title", "recent-repair-id");
 
-        Label customerLabel = new Label(repairRecord.getCustomerName());
+        Label customerLabel = new Label(repairRecord.getCustomer() == null ? "—" : valueOrDash(repairRecord.getCustomer().getName()));
         customerLabel.getStyleClass().add("recent-activity-title");
-        Label contactLabel = new Label(repairRecord.getCustomerContact());
+        Label contactLabel = new Label(repairRecord.getCustomer() == null ? "—" : valueOrDash(repairRecord.getCustomer().getPhone()));
         contactLabel.getStyleClass().add("recent-activity-details");
         VBox customerDetails = createDetails(customerLabel, contactLabel);
 
-        Label deviceLabel = new Label(repairRecord.getDevice());
+        Label deviceLabel = new Label((valueOrDash(repairRecord.getBrand()) + " " + valueOrDash(repairRecord.getModel())).trim());
         deviceLabel.getStyleClass().add("recent-activity-title");
-        Label faultLabel = new Label(repairRecord.getFaultDescription());
+        Label faultLabel = new Label(valueOrDash(repairRecord.getReportedFault()));
         faultLabel.getStyleClass().add("recent-activity-details");
         VBox deviceDetails = createDetails(deviceLabel, faultLabel);
 
-        Label technicianLabel = new Label(repairRecord.getTechnician());
+        Label technicianLabel = new Label(repairRecord.getTechnician() == null ? "—" : valueOrDash(repairRecord.getTechnician().getName()));
         technicianLabel.getStyleClass().add("recent-activity-title");
 
-        Label statusLabel = new Label(repairRecord.getRepairStatus());
-        statusLabel.getStyleClass().addAll("recent-activity-status", getStatusStyle(repairRecord.getRepairStatus()));
+        String status = repairRecord.getRepairStatus() == null ? "—" : valueOrDash(repairRecord.getRepairStatus().getStatus());
+        Label statusLabel = new Label(status);
+        statusLabel.getStyleClass().addAll("recent-activity-status", getStatusStyle(status));
 
         add(repairCodeLabel, 0, 0);
         add(customerDetails, 1, 0);
@@ -82,5 +84,9 @@ public class RecentRepairRow extends GridPane {
             case "REJECTED" -> "status-error";
             default -> "status-default";
         };
+    }
+
+    private static String valueOrDash(String value) {
+        return value == null || value.isBlank() ? "—" : value;
     }
 }

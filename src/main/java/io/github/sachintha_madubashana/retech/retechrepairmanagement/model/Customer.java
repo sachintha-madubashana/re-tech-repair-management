@@ -15,4 +15,9 @@ public class Customer {
     String email;
     String phone;
     String address;
+
+    @Override
+    public String toString() {
+        return String.format("%s - %s - %s", id, name, phone);
+    }
 }
