@@ -1,0 +1,206 @@
+package io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate;
+
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.HibernateSessionFactory;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.CustomerEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.DeviceTypeEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairRecordEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairStatusEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.TechnicianEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.UserEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.RepairRepository;
+import org.hibernate.Session;
+import org.hibernate.Transaction;
+import org.hibernate.query.Query;
+import org.modelmapper.ModelMapper;
+
+import java.util.*;
+
+public class RepairRepositoryImpl implements RepairRepository {
+    private final ModelMapper modelMapper = new ModelMapper();
+
+    public RepairRepositoryImpl() {
+        modelMapper.typeMap(RepairRecord.class, RepairRecordEntity.class);
+    }
+
+    @Override
+    public Optional<RepairRecord> findById(int id) {
+        if (id <= 0) return Optional.empty();
+
+        try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            RepairRecordEntity repairRecordEntity = session.find(RepairRecordEntity.class, id);
+            if (repairRecordEntity != null) return Optional.of(toDto(repairRecordEntity));
+        }
+
+        return Optional.empty();
+    }
+
+    @Override
+    public boolean existsById(int id) {
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            return session.find(RepairRecordEntity.class, id) != null;
+        }
+    }
+
+    @Override
+    public List<RepairRecord> find(List<String> terms, int page, int pageSize) {
+        if(page <= 0) return List.of();
+
+        StringBuilder queryString = new StringBuilder("FROM RepairRecordEntity r WHERE 1=1");
+
+        List<String> searchTerms = normalizeTerms(terms);
+        Map<String, Object> params = appendWhereClause(queryString, searchTerms);
+
+        queryString.append(" ORDER BY r.received_date");
+
+        try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            Query<RepairRecordEntity> query = session.createQuery(queryString.toString(), RepairRecordEntity.class);
+            params.forEach(query::setParameter);
+
+            return query.setFirstResult(Math.multiplyExact(page, pageSize))
+                    .setMaxResults(pageSize)
+                    .getResultList()
+                    .stream()
+                    .map(this::toDto)
+                    .toList();
+        }
+
+
+    }
+
+    @Override
+    public long count(List<String> terms) {
+        StringBuilder queryString = new StringBuilder("SELECT COUNT(r.id) FROM RepairRecordEntity r WHERE 1=1");
+        List<String> searchTerms = normalizeTerms(terms);
+        Map<String, Object> params = appendWhereClause(queryString, searchTerms);
+
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            Query<Long> query = session.createQuery(queryString.toString(), Long.class);
+            params.forEach(query::setParameter);
+            return query.getSingleResult();
+        }
+    }
+
+    @Override
+    public boolean save(RepairRecord repairRecord) {
+        Objects.requireNonNull(repairRecord, "Repair Recode must not be null");
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            Transaction transaction = session.beginTransaction();
+            try {
+                RepairRecordEntity repairRecordEntity = toEntity(session, repairRecord);
+                session.persist(repairRecordEntity);
+
+                transaction.commit();
+                repairRecord.setId(repairRecordEntity.getId());
+                return true;
+            } catch (RuntimeException e) {
+                if (transaction != null && transaction.isActive()) transaction.rollback();
+                throw new RuntimeException("Failed to save repair record.", e);
+            }
+        }
+    }
+
+    @Override
+    public boolean update(RepairRecord repairRecord) {
+        Objects.requireNonNull(repairRecord, "Repair Recode must not be null");
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            Transaction transaction = session.beginTransaction();
+            try {
+                RepairRecordEntity repairRecordEntity = session.find(RepairRecordEntity.class, repairRecord.getId());
+                if (repairRecordEntity == null) {
+                    throw new IllegalArgumentException("Repair record does not exist: " + repairRecord.getId());
+                }
+
+                modelMapper.map(repairRecord, repairRecordEntity);
+
+                session.merge(repairRecordEntity);
+                transaction.commit();
+                return true;
+            } catch (RuntimeException e) {
+                if (transaction != null && transaction.isActive()) transaction.rollback();
+                throw new RuntimeException("Failed to update repair record.", e);
+            }
+        }
+    }
+
+    @Override
+    public boolean deleteById(int id) {
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            Transaction transaction = session.beginTransaction();
+            try {
+                RepairRecordEntity repairRecordEntity = session.find(RepairRecordEntity.class, id);
+
+                if (repairRecordEntity == null) return false;
+
+                session.remove(repairRecordEntity);
+                transaction.commit();
+                return true;
+            } catch (RuntimeException e) {
+                if (transaction != null && transaction.isActive()) transaction.rollback();
+                throw new RuntimeException("Failed to delete repair record.", e);
+            }
+        }
+    }
+
+    @Override
+    public int getNextId() {
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            int lastId = session.createQuery("SELECT COALESCE(MAX(r.id), 0) FROM RepairRecordEntity r", Integer.class).getSingleResult();
+            return Math.addExact(lastId, 1);
+        }
+    }
+
+    private List<String> normalizeTerms(List<String> terms) {
+        if (terms == null) {
+            return List.of();
+        }
+        return terms.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(term -> !term.isEmpty())
+                .map(term -> "%" + term.toLowerCase(Locale.ROOT) + "%")
+                .toList();
+    }
+
+    private Map<String, Object> appendWhereClause(StringBuilder queryString, List<String> terms) {
+        Map<String, Object> params = new HashMap<>();
+
+        for (int i = 0; i < terms.size(); i++) {
+            if (terms.get(i) == null || terms.get(i).isBlank()) continue;
+            String paramKey = "term" + i;
+            queryString
+                    .append(" AND (lower(cast(r.id as String)) LIKE :").append(paramKey)
+                    .append(" OR lower(r.brand) LIKE :").append(paramKey).append("_brand")
+                    .append(" OR lower(r.model) LIKE :").append(paramKey).append("_model")
+                    .append(" OR lower(r.serial_number) LIKE :").append(paramKey).append("_serial_number")
+                    .append(')');
+            params.put(paramKey, terms.get(i));
+            params.put(paramKey + "_brand", terms.get(i));
+            params.put(paramKey + "_model", terms.get(i));
+            params.put(paramKey + "_serial_number", terms.get(i));
+        }
+        return params;
+    }
+
+    private RepairRecord toDto(RepairRecordEntity repairRecordEntity) {
+        return modelMapper.map(repairRecordEntity, RepairRecord.class);
+    }
+
+    private RepairRecordEntity toEntity(Session session, RepairRecord repairRecord) {
+        RepairRecordEntity repairRecordEntity = modelMapper.map(repairRecord, RepairRecordEntity.class);
+        UserEntity createdBy = session.createQuery(
+                        "FROM UserEntity WHERE username = :username", UserEntity.class)
+                .setParameter("username", repairRecord.getCreatedBy().username())
+                .uniqueResult();
+        if (createdBy == null) {
+            throw new IllegalArgumentException("The registering user does not exist.");
+        }
+
+        repairRecordEntity.setCustomer(session.getReference(CustomerEntity.class, repairRecord.getCustomer().getId()));
+        repairRecordEntity.setCreatedBy(createdBy);
+        repairRecordEntity.setDeviceType(session.getReference(DeviceTypeEntity.class, repairRecord.getDeviceType().getId()));
+        repairRecordEntity.setTechnician(session.getReference(TechnicianEntity.class, repairRecord.getTechnician().getId()));
+        repairRecordEntity.setRepairStatus(session.getReference(RepairStatusEntity.class, repairRecord.getRepairStatusId().getId()));
+        return repairRecordEntity;
+    }
+}
