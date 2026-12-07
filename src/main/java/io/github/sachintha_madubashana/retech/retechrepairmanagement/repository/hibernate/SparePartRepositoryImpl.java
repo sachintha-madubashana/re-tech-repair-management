@@ -42,8 +42,9 @@ public class SparePartRepositoryImpl implements SparePartRepository {
 
         StringBuilder queryString = new StringBuilder("FROM SparePartEntity s JOIN FETCH s.category WHERE 1=1");
         List<String> searchTerms = normalizeTerms(terms);
+
         Map<String, Object> params = appendWhereClause(queryString, searchTerms, category);
-        queryString.append(" ORDER BY s.id");
+        queryString.append(" ORDER BY s.id ASC");
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Query<SparePartEntity> query = session.createQuery(queryString.toString(), SparePartEntity.class);
@@ -145,7 +146,13 @@ public class SparePartRepositoryImpl implements SparePartRepository {
                 .filter(Objects::nonNull)
                 .map(String::trim)
                 .filter(term -> !term.isEmpty())
-                .map(term -> "%" + term.toLowerCase(Locale.ROOT) + "%")
+                .map(term -> term.toLowerCase(Locale.ROOT)
+                        .replace("\\", "\\\\")
+                        .replace("%", "\\%")
+                        .replace("_", "\\_"))
+                .map(escaped -> "%" + escaped + "%")
+                .distinct()
+                .limit(10)
                 .toList();
     }
 
@@ -155,15 +162,12 @@ public class SparePartRepositoryImpl implements SparePartRepository {
         for (int i = 0; i < terms.size(); i++) {
             String paramKey = "term" + i;
             queryString
-                    .append(" AND (lower(cast(s.id as String)) LIKE :").append(paramKey).append("_id")
-                    .append(" OR lower(s.name) LIKE :").append(paramKey).append("_name")
-                    .append(" OR lower(s.compatibleDevices) LIKE :").append(paramKey).append("_compatible")
-                    .append(" OR lower(s.category.name) LIKE :").append(paramKey).append("_category")
+                    .append(" AND (lower(cast(s.id as String)) LIKE :").append(paramKey)
+                    .append(" OR lower(s.name) LIKE :").append(paramKey)
+                    .append(" OR lower(s.compatibleDevices) LIKE :").append(paramKey)
+                    .append(" OR lower(s.category.name) LIKE :").append(paramKey)
                     .append(')');
-            params.put(paramKey + "_id", terms.get(i));
-            params.put(paramKey + "_name", terms.get(i));
-            params.put(paramKey + "_compatible", terms.get(i));
-            params.put(paramKey + "_category", terms.get(i));
+            params.put(paramKey, terms.get(i));
         }
 
         if (category != null) {
