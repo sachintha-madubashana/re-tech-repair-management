@@ -1,0 +1,74 @@
+package io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate;
+
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.HibernateSessionFactory;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.InvoiceEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.PaymentMethodEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairRecordEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.UserEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Invoice;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.InvoiceRepository;
+import org.hibernate.Session;
+import org.hibernate.Transaction;
+
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Objects;
+
+public class InvoiceRepositoryImpl implements InvoiceRepository {
+    @Override
+    public boolean add(Invoice invoice) {
+        Objects.requireNonNull(invoice, "invoice must not be null");
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            Transaction transaction = session.beginTransaction();
+            try {
+                InvoiceEntity invoiceEntity = new InvoiceEntity();
+                mapToEntity(session, invoice, invoiceEntity);
+                invoiceEntity.setInvoiceDate(LocalDateTime.now(ZoneId.systemDefault()));
+                session.persist(invoiceEntity);
+                transaction.commit();
+                invoice.setId(invoiceEntity.getId());
+                invoice.setInvoiceDate(invoiceEntity.getInvoiceDate());
+                return true;
+            } catch (RuntimeException exception) {
+                if (transaction.isActive()) transaction.rollback();
+                throw new RuntimeException("Failed to add invoice.", exception);
+            }
+        }
+    }
+
+    private void mapToEntity(Session session, Invoice invoice, InvoiceEntity invoiceEntity) {
+        if (invoice.getRepairRecord() == null || invoice.getRepairRecord().getId() == null
+                || invoice.getRepairRecord().getId() <= 0) {
+            throw new IllegalArgumentException("A valid repair record is required.");
+        }
+        if (invoice.getProcessedBy() == null || invoice.getProcessedBy().username() == null
+                || invoice.getProcessedBy().username().isBlank()) {
+            throw new IllegalArgumentException("A valid processing user is required.");
+        }
+        if (invoice.getPaymentMethod() == null || invoice.getPaymentMethod().getId() == null
+                || invoice.getPaymentMethod().getId() <= 0) {
+            throw new IllegalArgumentException("A valid payment method is required.");
+        }
+
+        RepairRecordEntity repairRecord = session.find(RepairRecordEntity.class, invoice.getRepairRecord().getId());
+        if (repairRecord == null) throw new IllegalArgumentException("The repair record does not exist.");
+
+        UserEntity processedBy = session.createQuery(
+                        "FROM UserEntity WHERE username = :username", UserEntity.class)
+                .setParameter("username", invoice.getProcessedBy().username())
+                .uniqueResult();
+        if (processedBy == null) throw new IllegalArgumentException("The processing user does not exist.");
+
+        PaymentMethodEntity paymentMethod = session.find(PaymentMethodEntity.class, invoice.getPaymentMethod().getId());
+        if (paymentMethod == null) throw new IllegalArgumentException("The payment method does not exist.");
+
+        invoiceEntity.setRepairRecord(repairRecord);
+        invoiceEntity.setProcessedBy(processedBy);
+        invoiceEntity.setPartsTotal(invoice.getPartsTotal());
+        invoiceEntity.setServiceCharge(invoice.getServiceCharge());
+        invoiceEntity.setGrandTotal(invoice.getGrandTotal());
+        invoiceEntity.setPaidAmount(invoice.getAmountPaid());
+        invoiceEntity.setBalance(invoice.getBalance());
+        invoiceEntity.setPaymentMethod(paymentMethod);
+    }
+}
