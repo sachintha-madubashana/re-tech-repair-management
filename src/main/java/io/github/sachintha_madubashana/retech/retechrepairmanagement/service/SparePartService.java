@@ -7,7 +7,6 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Optional;
 
 public class SparePartService {
     private final SparePartRepository sparePartRepository;
@@ -16,21 +15,43 @@ public class SparePartService {
         this.sparePartRepository = sparePartRepository;
     }
 
-    public Optional<SpareParts> findById(int id) {
-        return sparePartRepository.findById(id);
+    public Result<SpareParts> findById(int id) {
+        if (id <= 0) {
+            return Result.error("Invalid spare part ID", "A valid spare part ID is required.");
+        }
+
+        try {
+            return sparePartRepository.findById(id)
+                    .map(sparePart -> Result.success("Spare part retrieved successfully", sparePart))
+                    .orElseGet(() -> Result.error("Spare part not found", "A spare part with this ID does not exist."));
+        } catch (RuntimeException _) {
+            return Result.error("Unable to retrieve spare part", "The spare part could not be retrieved.");
+        }
     }
 
-    public List<SpareParts> find(String query, SparePartCategory category, int page, int pageSize) {
+    public Result<List<SpareParts>> find(String query, SparePartCategory category, int page, int pageSize) {
         List<String> searchTerms = query == null || query.isBlank() ? List.of() : List.of(query.trim().split("\\s+"));
-        return sparePartRepository.find(searchTerms, category, page, pageSize);
+        try {
+            return Result.success("Spare parts retrieved successfully", sparePartRepository.find(searchTerms, category, page, pageSize));
+        } catch (RuntimeException _) {
+            return Result.error("Unable to retrieve spare parts", "Spare parts could not be retrieved.");
+        }
     }
 
-    public long count(SparePartCategory category) {
-        return sparePartRepository.count(category);
+    public Result<Long> count(SparePartCategory category) {
+        try {
+            return Result.success("Spare part count retrieved successfully", sparePartRepository.count(category));
+        } catch (RuntimeException _) {
+            return Result.error("Unable to retrieve spare part count", "The spare part count could not be retrieved.");
+        }
     }
 
-    public int getNextId() {
-        return sparePartRepository.getNextId();
+    public Result<Integer> getNextId() {
+        try {
+            return Result.success("Next spare part ID retrieved successfully", sparePartRepository.getNextId());
+        } catch (RuntimeException _) {
+            return Result.error("Unable to retrieve next spare part ID", "The next spare part ID could not be retrieved.");
+        }
     }
 
     public Result<SpareParts> register(SpareParts sparePart) {

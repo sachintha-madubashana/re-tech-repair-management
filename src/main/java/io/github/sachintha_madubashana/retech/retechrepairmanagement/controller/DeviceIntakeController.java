@@ -81,7 +81,10 @@ public class DeviceIntakeController {
         customerPopup = new AutocompletePopup<>();
 
         deviceTypeSelect.getItems().addAll(AppServices.getInstance().getDeviceTypeService().findAll());
-        technicianSelect.getItems().addAll(AppServices.getInstance().getTechnicianService().findAll());
+        Result<List<Technician>> technicianResult = AppServices.getInstance().getTechnicianService().findAll();
+        if (technicianResult.isSuccess()) {
+            technicianSelect.getItems().addAll(technicianResult.data());
+        }
 
         refreshRepairId();
 
