@@ -26,7 +26,7 @@
                             <children>
                                 <Label styleClass="invoice-card-title" text="Create Invoice" />
                                 <Region HBox.hgrow="ALWAYS" />
-                                <Label fx:id="invoiceNumberLabel" styleClass="invoice-number-badge" text="INV-2025-0068" />
+                                <Label fx:id="invoiceNumberLabel" styleClass="invoice-number-badge" text="DRAFT" textAlignment="RIGHT" />
                             </children>
                         </HBox>
                         <Separator />
@@ -38,15 +38,15 @@
                                         <VBox spacing="5.0" styleClass="invoice-info-cell" HBox.hgrow="ALWAYS">
                                             <children>
                                                 <Label styleClass="invoice-info-label" text="CUSTOMER" />
-                                                <Label fx:id="customerNameLabel" styleClass="invoice-info-value" text="M. Rizwan" />
-                                                <Label fx:id="customerPhoneLabel" styleClass="invoice-info-detail" text="+94 76 552 1890" />
+                                                <Label fx:id="customerNameLabel" styleClass="invoice-info-value" text="—" />
+                                                <Label fx:id="customerPhoneLabel" styleClass="invoice-info-detail" />
                                             </children>
                                         </VBox>
                                         <VBox spacing="5.0" styleClass="invoice-info-cell" HBox.hgrow="ALWAYS">
                                             <children>
                                                 <Label styleClass="invoice-info-label" text="DEVICE" />
-                                                <Label fx:id="deviceNameLabel" styleClass="invoice-info-value" text="Samsung Galaxy S22" />
-                                                <Label fx:id="deviceIssueLabel" styleClass="invoice-info-detail" text="Battery drains quickly" />
+                                                <Label fx:id="deviceNameLabel" styleClass="invoice-info-value" text="—" />
+                                                <Label fx:id="deviceIssueLabel" styleClass="invoice-info-detail" />
                                             </children>
                                         </VBox>
                                         <VBox spacing="5.0" HBox.hgrow="ALWAYS">
@@ -56,8 +56,8 @@
                                             </styleClass>
                                             <children>
                                                 <Label styleClass="invoice-info-label" text="REPAIR" />
-                                                <Label fx:id="repairIdLabel" styleClass="invoice-info-value" text="REP-1022" />
-                                                <Label fx:id="repairStatusLabel" styleClass="invoice-info-detail" text="Ready for Collection" />
+                                                <Label fx:id="repairIdLabel" styleClass="invoice-info-value" text="—" />
+                                                <Label fx:id="repairStatusLabel" styleClass="invoice-info-detail" />
                                             </children>
                                         </VBox>
                                     </children>
@@ -86,7 +86,7 @@
                                     <children>
                                         <Label styleClass="invoice-summary-label" text="Parts Subtotal" />
                                         <Region HBox.hgrow="ALWAYS" />
-                                        <Label fx:id="partsSubtotalLabel" styleClass="invoice-summary-value" text="LKR 44,350.00" />
+                                        <Label fx:id="partsSubtotalLabel" styleClass="invoice-summary-value" text="LKR 0.00" textAlignment="RIGHT" />
                                     </children>
                                 </HBox>
                                 <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="invoice-summary-row">
@@ -96,7 +96,7 @@
                                         <HBox alignment="CENTER_LEFT" styleClass="service-charge-input">
                                             <children>
                                                 <Label styleClass="service-charge-currency" text="LKR" />
-                                                <InputField fx:id="serviceChargeField" iconEnabled="false" inputType="NUMBER" maxWidth="125.0" minWidth="90.0" prefWidth="120.0" promptText="0" />
+                                                <InputField fx:id="serviceChargeField" iconEnabled="false" inputType="TEXT" maxWidth="125.0" minWidth="90.0" prefWidth="120.0" promptText="0.00" />
                                             </children>
                                         </HBox>
                                     </children>
@@ -110,7 +110,7 @@
                                     <children>
                                         <Label styleClass="invoice-summary-label" text="Grand Total" />
                                         <Region HBox.hgrow="ALWAYS" />
-                                        <Label fx:id="grandTotalLabel" styleClass="invoice-grand-total" text="LKR 50,850.00" />
+                                        <Label fx:id="grandTotalLabel" styleClass="invoice-grand-total" text="LKR 0.00" textAlignment="RIGHT" />
                                     </children>
                                 </HBox>
                             </children>
@@ -130,8 +130,8 @@
                   <VBox alignment="CENTER" spacing="8.0" styleClass="payment-due-summary">
                       <children>
                           <Label styleClass="payment-due-caption" text="AMOUNT DUE" />
-                          <Label fx:id="amountDueLabel" styleClass="payment-due-amount" text="LKR 50,850.00" />
-                          <Label fx:id="paymentInvoiceNumberLabel" styleClass="payment-invoice-reference" text="Invoice INV-2025-0068" />
+                          <Label fx:id="amountDueLabel" styleClass="payment-due-amount" text="LKR 0.00" />
+                          <Label fx:id="paymentInvoiceNumberLabel" styleClass="payment-invoice-reference" text="Invoice DRAFT" />
                       </children>
                   </VBox>
                   <VBox spacing="16.0" styleClass="payment-form">
@@ -141,13 +141,10 @@
                                   <Label styleClass="payment-field-label" text="Payment Method" />
                                   <HBox alignment="CENTER" spacing="4.0" styleClass="payment-method-group">
                                       <children>
-                                          <ToggleButton fx:id="cashMethodButton" maxWidth="Infinity" selected="true" styleClass="payment-method-toggle" text="Cash" HBox.hgrow="ALWAYS">
+                                          <ToggleButton fx:id="cashMethodButton" maxWidth="Infinity" selected="true" styleClass="payment-method-toggle" text="Cash" toggleGroup="$paymentMethodGroup" HBox.hgrow="ALWAYS">
                                               <graphic>
                                                   <FontIcon iconLiteral="fth-dollar-sign" iconSize="16" styleClass="payment-method-icon" />
                                               </graphic>
-                                 <toggleGroup>
-                                    <ToggleGroup fx:id="paymentMethodGroup" />
-                                 </toggleGroup>
                                           </ToggleButton>
                                           <ToggleButton fx:id="cardMethodButton" maxWidth="Infinity" styleClass="payment-method-toggle" text="Card" toggleGroup="$paymentMethodGroup" HBox.hgrow="ALWAYS">
                                               <graphic>
@@ -158,15 +155,15 @@
                                   </HBox>
                               </children>
                           </VBox>
-                          <InputField fx:id="amountPaidField" iconEnabled="false" inputType="NUMBER" labelText="Amount Paid (LKR)" promptText="Enter amount paid" />
+                          <InputField fx:id="amountPaidField" iconEnabled="false" inputType="TEXT" labelText="Amount Paid (LKR)" promptText="Enter amount paid" />
                           <HBox fx:id="cashChangeSummary" alignment="CENTER_LEFT" spacing="8.0" styleClass="payment-change-summary">
                               <children>
                                   <Label fx:id="cashChangeTitleLabel" styleClass="payment-change-title" text="Change to Customer" />
                                   <Region HBox.hgrow="ALWAYS" />
-                                  <Label fx:id="cashChangeAmountLabel" styleClass="payment-change-amount" text="LKR 9,150.00" />
+                                  <Label fx:id="cashChangeAmountLabel" styleClass="payment-change-amount" text="LKR 0.00" textAlignment="RIGHT" />
                               </children>
                           </HBox>
-                          <Button maxWidth="Infinity" onAction="#handleGenerateInvoice" text="Save Payment &amp; Generate Invoice">
+                          <Button fx:id="generateInvoiceButton" maxWidth="Infinity" onAction="#handleGenerateInvoice" text="Save Invoice">
                               <styleClass>
                                   <String fx:value="button" />
                                   <String fx:value="button-primary" />
@@ -175,9 +172,17 @@
                                   <String fx:value="invoice-save-button" />
                               </styleClass>
                               <graphic>
-                                  <FontIcon iconLiteral="fth-printer" iconSize="17" />
+                                  <FontIcon iconLiteral="fth-save" iconSize="17" />
                               </graphic>
                           </Button>
+                  <Button fx:id="clearButton" maxWidth="Infinity" mnemonicParsing="false" onAction="#handleClear" text="Clear">
+                        <styleClass>
+                            <String fx:value="button" />
+                            <String fx:value="button-outline" />
+                            <String fx:value="button-md" />
+                            <String fx:value="button-full" />
+                          </styleClass>
+                  </Button>
                           <Label styleClass="payment-note" text="Recording payment here will mark this repair as collected." wrapText="true" />
                       </children>
                   </VBox>
