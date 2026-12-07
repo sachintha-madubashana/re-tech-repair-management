@@ -4,6 +4,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.Hi
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.InvoiceEntity;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.PaymentMethodEntity;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairRecordEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairStatusEntity;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.UserEntity;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Invoice;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.InvoiceRepository;
@@ -23,14 +24,38 @@ public class InvoiceRepositoryImpl implements InvoiceRepository {
             try {
                 InvoiceEntity invoiceEntity = new InvoiceEntity();
                 mapToEntity(session, invoice, invoiceEntity);
+                RepairRecordEntity repairRecord = session.find(RepairRecordEntity.class, invoice.getRepairRecord().getId());
+                if (repairRecord == null || repairRecord.getRepairStatus() == null
+                        || !"Ready for Collection".equalsIgnoreCase(repairRecord.getRepairStatus().getStatus())) {
+                    throw new IllegalArgumentException("Only repairs ready for collection can be invoiced.");
+                }
+
+                Long existingInvoices = session.createQuery(
+                                "SELECT COUNT(i.id) FROM InvoiceEntity i WHERE i.repairRecord.id = :repairId", Long.class)
+                        .setParameter("repairId", repairRecord.getId())
+                        .getSingleResult();
+                if (existingInvoices > 0) {
+                    throw new IllegalArgumentException("An invoice already exists for this repair.");
+                }
+
+                RepairStatusEntity collectedStatus = session.createQuery(
+                                "FROM RepairStatusEntity s WHERE lower(s.status) = :status", RepairStatusEntity.class)
+                        .setParameter("status", "collected")
+                        .uniqueResult();
+                if (collectedStatus == null) {
+                    throw new IllegalStateException("The Collected repair status is not configured.");
+                }
+
                 invoiceEntity.setInvoiceDate(LocalDateTime.now(ZoneId.systemDefault()));
                 session.persist(invoiceEntity);
+                repairRecord.setRepairStatus(collectedStatus);
                 transaction.commit();
                 invoice.setId(invoiceEntity.getId());
                 invoice.setInvoiceDate(invoiceEntity.getInvoiceDate());
                 return true;
             } catch (RuntimeException exception) {
                 if (transaction.isActive()) transaction.rollback();
+                exception.printStackTrace();
                 throw new RuntimeException("Failed to add invoice.", exception);
             }
         }

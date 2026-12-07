@@ -2,6 +2,7 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.service;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Invoice;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.PaymentMethod;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.InvoiceRepository;
 
 import java.math.BigDecimal;
@@ -23,8 +24,10 @@ public class InvoiceService {
             if (!invoiceRepository.add(invoice)) {
                 return Result.error("Unable to add invoice", "The invoice could not be saved.");
             }
-        } catch (RuntimeException _) {
+        } catch (RuntimeException e) {
+            e.printStackTrace();
             return Result.error("Unable to add invoice", "The invoice could not be saved.");
+
         }
 
         return Result.success("Invoice added successfully", "The invoice has been added.", invoice);
@@ -58,8 +61,14 @@ public class InvoiceService {
         if (!isValidAmount(invoice.getAmountPaid())) {
             return "Amount paid must be non-negative and fit within 10 digits and 2 decimal places.";
         }
-        if (!isValidAmount(invoice.getBalance())) {
-            return "Balance must be non-negative and fit within 10 digits and 2 decimal places.";
+//        if (!isValidAmount(invoice.getBalance())) {
+//            return "Balance must be non-negative and fit within 10 digits and 2 decimal places.";
+//        }
+        if (invoice.getPartsTotal().add(invoice.getServiceCharge()).compareTo(invoice.getGrandTotal()) != 0) {
+            return "Grand total must equal the parts total plus the service charge.";
+        }
+        if (invoice.getBalance().compareTo(invoice.getGrandTotal().subtract(invoice.getAmountPaid())) != 0) {
+            return "Balance must equal the grand total minus the amount paid.";
         }
         return null;
     }

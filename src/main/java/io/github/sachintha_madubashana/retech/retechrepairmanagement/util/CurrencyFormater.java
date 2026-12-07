@@ -17,7 +17,7 @@ public class CurrencyFormater {
         return "LKR " + format.format(amount);
     }
 
-    private static String formatNumber(BigDecimal number) {
+    public static String formatNumber(BigDecimal number) {
         return NumberFormat.getNumberInstance(Locale.US).format(number);
     }
 }
