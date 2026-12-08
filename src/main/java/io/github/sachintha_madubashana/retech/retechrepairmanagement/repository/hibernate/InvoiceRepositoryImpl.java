@@ -11,11 +11,25 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Objects;
 
 public class InvoiceRepositoryImpl implements InvoiceRepository {
+    @Override
+    public BigDecimal sumPaidAmountBetween(LocalDateTime from, LocalDateTime to) {
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            BigDecimal paidAmount = session.createQuery(
+                            "SELECT SUM(i.paidAmount) FROM InvoiceEntity i WHERE i.invoiceDate >= :from AND i.invoiceDate < :to",
+                            BigDecimal.class)
+                    .setParameter("from", from)
+                    .setParameter("to", to)
+                    .uniqueResult();
+            return paidAmount == null ? BigDecimal.ZERO : paidAmount;
+        }
+    }
+
     @Override
     public boolean add(Invoice invoice) {
         Objects.requireNonNull(invoice, "invoice must not be null");
