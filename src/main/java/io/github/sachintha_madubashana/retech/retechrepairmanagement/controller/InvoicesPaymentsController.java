@@ -144,8 +144,6 @@ public class InvoicesPaymentsController {
     }
 
     private void setInitialValues() {
-        serviceChargeField.setInputValue("0");
-        amountPaidField.setInputValue("0");
         invoiceNumberLabel.setText("DRAFT");
         paymentInvoiceNumberLabel.setText("Invoice DRAFT");
         updateInvoiceTotals();
@@ -205,8 +203,8 @@ public class InvoicesPaymentsController {
             deviceIssueLabel.setText("—");
             repairIdLabel.setText("—");
             repairStatusLabel.setText("—");
-            serviceChargeField.setInputValue("0");
-            amountPaidField.setInputValue("0");
+            serviceChargeField.clear();
+            amountPaidField.clear();
             updateInvoiceTotals();
             return;
         }
@@ -220,7 +218,7 @@ public class InvoicesPaymentsController {
         serviceChargeField.setInputValue(repair.getFinalServiceCharge() == null
                 ? "0"
                 : repair.getFinalServiceCharge().stripTrailingZeros().toPlainString());
-        amountPaidField.setInputValue("0");
+        amountPaidField.clear();
 
         if (repair.getId() != null) {
             Result<List<SparePartAllocation>> result = AppServices.getInstance().getSparePartAllocationService()
@@ -351,7 +349,7 @@ public class InvoicesPaymentsController {
         invoice.setServiceCharge(serviceCharge);
         invoice.setGrandTotal(grandTotal);
         invoice.setAmountPaid(amountPaid);
-        invoice.setBalance(grandTotal.subtract(amountPaid));
+        invoice.setBalance(grandTotal.subtract(amountPaid).abs());
         invoice.setPaymentMethod(paymentMethod);
 
         Result<Invoice> result = AppServices.getInstance().getInvoiceService().add(invoice);
@@ -366,7 +364,8 @@ public class InvoicesPaymentsController {
         updateRepairDetails(null);
         invoiceNumberLabel.setText(invoiceNumber);
         paymentInvoiceNumberLabel.setText("Invoice " + invoiceNumber);
-        showInformation("Invoice saved", "Invoice %s was saved and the repair was marked as collected. Invoice reporting can be added later.".formatted(invoiceNumber));
+        showInformation("Invoice saved", "Invoice %s was saved and the repair was marked as collected. %s"
+                .formatted(invoiceNumber, result.description()));
     }
 
     private BigDecimal readAmount(InputField field) {
