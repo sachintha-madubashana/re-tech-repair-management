@@ -18,6 +18,8 @@
         <hibernate.version>7.4.15.Final</hibernate.version>
         <password4j.version>1.8.4</password4j.version>
         <lombok.version>1.18.48</lombok.version>
+        <modelmapper.version>3.2.8</modelmapper.version>
+        <jasperreports.version>7.1.1</jasperreports.version>
     </properties>
 
     <dependencies>
@@ -63,6 +65,16 @@
             <version>${lombok.version}</version>
             <scope>provided</scope>
         </dependency>
+        <dependency>
+            <groupId>org.modelmapper</groupId>
+            <artifactId>modelmapper</artifactId>
+            <version>${modelmapper.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>net.sf.jasperreports</groupId>
+            <artifactId>jasperreports</artifactId>
+            <version>${jasperreports.version}</version>
+        </dependency>
     </dependencies>
 
     <build>
@@ -74,6 +86,9 @@
                 <configuration>
                     <source>25</source>
                     <target>25</target>
+                    <excludes>
+                        <exclude>**/bin/RepairHistoryController.java</exclude>
+                    </excludes>
                     <annotationProcessorPaths>
                         <path>
                             <groupId>org.projectlombok</groupId>

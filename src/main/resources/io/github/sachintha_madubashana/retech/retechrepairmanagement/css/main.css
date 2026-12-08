@@ -8,11 +8,21 @@
 @import "component/alertDialog.css";
 @import "component/alertMessage.css";
 @import "component/sidebar.css";
+@import "scrollbar.css";
 @import "component/pageHeader.css";
 @import "component/statsCard.css";
 @import "component/repairStatusSummaryCard.css";
 @import "component/scrollableList.css";
 @import "component/recentActivityRow.css";
+@import "component/pagination.css";
+@import "component/table.css";
+@import "component/dropdown.css";
+@import "component/repairDetail.css";
+@import "component/reports.css";
+@import "page/invoicesPayments.css";
+@import "page/partsAllocation.css";
+@import "component/contextMenu.css";
+@import "component/autocomplete.css";
 
 /* ---------------------------------------------------------
    BASE

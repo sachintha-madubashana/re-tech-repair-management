@@ -8,12 +8,16 @@ module io.github.sachintha_madubashana.retech.retechrepairmanagement {
     requires jakarta.persistence;
     requires static lombok;
     requires password4j;
+    requires modelmapper;
     requires java.naming;
+    requires mysql.connector.j;
+    requires java.desktop;
+    requires net.sf.jasperreports.core;
 
     opens io.github.sachintha_madubashana.retech.retechrepairmanagement to javafx.fxml;
     opens io.github.sachintha_madubashana.retech.retechrepairmanagement.controller to javafx.fxml;
     opens io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component to javafx.fxml;
-    opens io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity to org.hibernate.orm.core;
+    opens io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity to org.hibernate.orm.core, modelmapper;
 
     exports io.github.sachintha_madubashana.retech.retechrepairmanagement;
     exports io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;

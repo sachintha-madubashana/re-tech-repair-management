@@ -1,6 +1,6 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.database;
 
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.UserEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.*;
 import org.hibernate.SessionFactory;
 import org.hibernate.cfg.Configuration;
 
@@ -46,6 +46,17 @@ public class HibernateSessionFactory {
             configuration.setProperty("hibernate.hbm2ddl.auto", prop.getProperty("hibernate.ddl-auto", "validate"));
 
             configuration.addAnnotatedClass(UserEntity.class);
+            configuration.addAnnotatedClass(CustomerEntity.class);
+            configuration.addAnnotatedClass(DeviceTypeEntity.class);
+            configuration.addAnnotatedClass(RepairRecordEntity.class);
+            configuration.addAnnotatedClass(TechnicianEntity.class);
+            configuration.addAnnotatedClass(RepairStatusEntity.class);
+            configuration.addAnnotatedClass(InvoiceEntity.class);
+            configuration.addAnnotatedClass(PaymentMethodEntity.class);
+            configuration.addAnnotatedClass(SparePartCategoryEntity.class);
+            configuration.addAnnotatedClass(SparePartEntity.class);
+            configuration.addAnnotatedClass(SparePartAllocationEntity.class);
+
 
             sessionFactory = configuration.buildSessionFactory();
     }

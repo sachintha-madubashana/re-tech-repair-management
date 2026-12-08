@@ -1,10 +1,157 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.scene.control.Label?>
-<?import javafx.scene.layout.VBox?>
+<?import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.*?>
+<?import java.lang.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.kordamp.ikonli.javafx.*?>
 
-<VBox alignment="CENTER" spacing="8.0" prefHeight="500.0" prefWidth="800.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.DeviceIntakeController">
-   <children>
-      <Label text="Device Intake screen placeholder" />
-   </children>
+<VBox fx:id="rootPane" fillWidth="true" spacing="16.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.DeviceIntakeController">
+    <styleClass>
+        <String fx:value="bg" />
+        <String fx:value="container-spacing-with-padding" />
+    </styleClass>
+    <children>
+        <VBox maxWidth="1.7976931348623157E308" spacing="16.0" styleClass="card" VBox.vgrow="ALWAYS">
+            <children>
+                  <HBox alignment="CENTER_LEFT" spacing="12.0">
+                      <children>
+                          <Label styleClass="text-h4" text="Register New Repair" />
+                          <Region HBox.hgrow="ALWAYS" />
+                          <Label styleClass="text-caption" text="REPAIR ID" />
+                          <Label fx:id="repairId" text="REP-1025">
+                              <styleClass>
+                                  <String fx:value="button" />
+                                  <String fx:value="button-outline" />
+                              </styleClass>
+                          </Label>
+                      </children>
+                  </HBox>
+                  <VBox spacing="12.0" styleClass="container-spacing">
+                      <children>
+                          <Label text="CUSTOMER INFORMATION">
+                              <styleClass>
+                                  <String fx:value="text-caption" />
+                                   <String fx:value="text-semibold" />
+                              </styleClass>
+                          </Label>
+                          <Separator />
+                          <HBox alignment="BOTTOM_LEFT" spacing="12.0">
+                              <children>
+                                  <InputField fx:id="customerSearchField" iconEnabled="false" inputType="TEXT" labelText="Customer Search" maxWidth="1.7976931348623157E308" promptText="Search customer by name, email or phone" required="true" HBox.hgrow="ALWAYS" />
+                                  <Button fx:id="searchCustomerButton" minHeight="40.0" text="Search">
+                                      <styleClass>
+                                          <String fx:value="button" />
+                                          <String fx:value="button-primary" />
+                                      </styleClass>
+                                  </Button>
+                              </children>
+                     <VBox.margin>
+                        <Insets />
+                     </VBox.margin>
+                          </HBox>
+                  <GridPane hgap="12.0" layoutX="10.0" layoutY="169.0" vgap="12.0">
+                     <columnConstraints>
+                        <ColumnConstraints hgrow="ALWAYS" minWidth="0.0" percentWidth="33.3333" />
+                        <ColumnConstraints hgrow="ALWAYS" minWidth="0.0" percentWidth="33.3333" />
+                        <ColumnConstraints hgrow="ALWAYS" minWidth="0.0" percentWidth="33.3334" />
+                     </columnConstraints>
+                     <children>
+                        <InputField fx:id="customerIdField" disable="true" iconEnabled="false" inputType="TEXT" labelText="Customer ID" layoutX="305.0" layoutY="10.0" maxWidth="1.7976931348623157E308" promptText="..." required="true">
+                           <cursor>
+                              <Cursor fx:constant="NONE" />
+                           </cursor>
+                        </InputField>
+                        <InputField fx:id="customerNameField" disable="true" iconEnabled="false" inputType="TEXT" labelText="Customer" maxWidth="1.7976931348623157E308" promptText="..." required="true" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                           <cursor>
+                              <Cursor fx:constant="NONE" />
+                           </cursor>
+                        </InputField>
+                        <InputField fx:id="customerMobileField" disable="true" iconEnabled="false" inputType="NUMBER" labelText="Moble" maxWidth="1.7976931348623157E308" promptText="..." required="true" GridPane.columnIndex="2" GridPane.rowIndex="0">
+                           <cursor>
+                              <Cursor fx:constant="NONE" />
+                           </cursor>
+                        </InputField>
+                     </children>
+                     <rowConstraints>
+                        <RowConstraints />
+                        <RowConstraints />
+                     </rowConstraints>
+                  </GridPane>
+                  <Label layoutX="10.0" layoutY="10.0" text="DEVICE INFORMATION">
+                     <styleClass>
+                        <String fx:value="text-caption" />
+                        <String fx:value="text-semibold" />
+                     </styleClass>
+                  </Label>
+                  <Separator layoutX="10.0" layoutY="40.0" />
+                          <GridPane hgap="12.0" vgap="12.0">
+                              <columnConstraints>
+                                  <ColumnConstraints hgrow="ALWAYS" minWidth="0.0" percentWidth="33.3333" />
+                                  <ColumnConstraints hgrow="ALWAYS" minWidth="0.0" percentWidth="33.3333" />
+                                  <ColumnConstraints hgrow="ALWAYS" minWidth="0.0" percentWidth="33.3334" />
+                              </columnConstraints>
+                              <children>
+                                  <DropdownSelect fx:id="deviceTypeSelect" labelText="Device Type" maxWidth="1.7976931348623157E308" required="true" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                                  <InputField fx:id="brandField" iconEnabled="false" inputType="TEXT" labelText="Brand" maxWidth="1.7976931348623157E308" promptText="e.g. Apple" required="true" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                  <InputField fx:id="modelField" iconEnabled="false" inputType="TEXT" labelText="Model" maxWidth="1.7976931348623157E308" promptText="e.g. iPhone 14 Pro" required="true" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+                                  <InputField fx:id="serialNumberField" iconEnabled="false" inputType="TEXT" labelText="Serial / IMEI Number" maxWidth="1.7976931348623157E308" promptText="Enter device identifier" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                              </children>
+                     <rowConstraints>
+                        <RowConstraints />
+                        <RowConstraints />
+                     </rowConstraints>
+                          </GridPane>
+                          <InputField fx:id="reportedFaultField" iconEnabled="false" inputType="TEXT_AREA" labelText="Reported Fault" maxWidth="1.7976931348623157E308" prefHeight="100.0" promptText="Describe the issue as reported by the customer..." required="true" />
+                      </children>
+                  </VBox>
+                  <VBox spacing="12.0" styleClass="container-spacing">
+                      <children>
+                          <Label text="REPAIR SCHEDULE &amp; ASSIGNMENT">
+                              <styleClass>
+                                  <String fx:value="text-caption" />
+                                  <String fx:value="text-semibold" />
+                              </styleClass>
+                          </Label>
+                          <Separator />
+                          <GridPane hgap="12.0" vgap="12.0">
+                              <columnConstraints>
+                                  <ColumnConstraints hgrow="ALWAYS" minWidth="0.0" percentWidth="33.3333" />
+                                  <ColumnConstraints hgrow="ALWAYS" minWidth="0.0" percentWidth="33.3333" />
+                                  <ColumnConstraints hgrow="ALWAYS" minWidth="0.0" percentWidth="33.3334" />
+                              </columnConstraints>
+                              <children>
+                                  <InputField fx:id="receivedDateField" iconEnabled="false" inputType="DATE" labelText="Received Date" maxWidth="1.7976931348623157E308" promptText="Select received date" GridPane.columnIndex="0" GridPane.rowIndex="0" />
+                                  <InputField fx:id="estimatedCompletionField" iconEnabled="false" inputType="DATE" labelText="Estimated Completion" maxWidth="1.7976931348623157E308" promptText="Select completion date" GridPane.columnIndex="1" GridPane.rowIndex="0" />
+                                  <DropdownSelect fx:id="technicianSelect" labelText="Assigned Technician" maxWidth="1.7976931348623157E308" required="true" GridPane.columnIndex="2" GridPane.rowIndex="0" />
+                                  <InputField fx:id="serviceChargeField" iconEnabled="false" inputType="NUMBER" labelText="Estimated Service Charge (LKR)" maxWidth="1.7976931348623157E308" promptText="0.00" GridPane.columnIndex="0" GridPane.rowIndex="1" />
+                              </children>
+                     <rowConstraints>
+                        <RowConstraints />
+                        <RowConstraints />
+                     </rowConstraints>
+                          </GridPane>
+                      </children>
+                  </VBox>
+                  <Separator />
+                  <HBox alignment="CENTER_RIGHT" spacing="10.0">
+                      <children>
+                          <Button fx:id="clearFormButton" text="Clear">
+                              <styleClass>
+                                  <String fx:value="button" />
+                                  <String fx:value="button-outline" />
+                              </styleClass>
+                          </Button>
+                          <Button fx:id="registerRepairButton" styleClass="button-primary" text="Register Repair">
+                              <graphic>
+                                  <FontIcon iconLiteral="fth-plus" iconSize="16" />
+                              </graphic>
+                          </Button>
+                      </children>
+                  </HBox>
+            </children>
+        </VBox>
+    </children>
 </VBox>

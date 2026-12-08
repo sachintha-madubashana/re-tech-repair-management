@@ -3,18 +3,23 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.service;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.User;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.UserRepository;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.utill.PasswordUtil;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.PasswordUtil;
+import lombok.Getter;
 
 import java.util.Optional;
 
 public class AuthenticationService {
     private final UserRepository userRepository;
+    @Getter
+    private User authenticatedUser;
 
     public AuthenticationService(UserRepository userRepository) {
         this.userRepository = userRepository;
     }
 
     public Result<User> authenticate(User credential) {
+        authenticatedUser = null;
+
         if (credential == null) {
             return Result.error("Credentials are Empty");
         }
@@ -44,6 +49,8 @@ public class AuthenticationService {
             return Result.error("Invalid Credentials");
         }
 
-        return Result.success("User Authenticated", user.get());
+        User authenticated = user.get();
+        authenticatedUser = new User(authenticated.username(), null);
+        return Result.success("User Authenticated", authenticated);
     }
 }

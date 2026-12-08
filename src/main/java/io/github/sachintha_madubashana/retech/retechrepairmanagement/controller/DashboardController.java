@@ -1,7 +1,7 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NavigationEvent;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.navigation.ScenesManager;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.RepairStatusSummaryCard;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.ScrollableList;
@@ -14,6 +14,7 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import org.kordamp.ikonli.feather.Feather;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public class DashboardController {
@@ -35,7 +36,7 @@ public class DashboardController {
         rejectedRepairsCard.setDestructive(true);
         HBox.setHgrow(rejectedRepairsCard, Priority.ALWAYS);
 
-        HBox statsCardsContainer = new HBox(20,totalCustomersCard, totalRepairsCard, pendingRepairsCard, lowStockParts, rejectedRepairsCard);
+        HBox statsCardsContainer = new HBox(20, totalCustomersCard, totalRepairsCard, pendingRepairsCard, lowStockParts, rejectedRepairsCard);
         HBox.setHgrow(statsCardsContainer, Priority.ALWAYS);
 
         RepairStatusSummaryCard repairStatusSummaryCard = createSummaryCard();
@@ -75,13 +76,34 @@ public class DashboardController {
         recentRepairs.setColumnHeader(RecentRepairRow.createColumnHeader());
 
         List.of(
-                new RepairRecord("REP-1024", "In Progress", "Kasun Perera", "+94 77 234 5678", "D. Fernando", "iPhone 13 Pro", "Cracked display, touch unresponsive"),
-                new RepairRecord("REP-1023", "Diagnosing", "Nethmi Silva", "+94 71 849 2021", "A. Jayasinghe", "Dell Inspiron 15", "Not powering on"),
-                new RepairRecord("REP-1022", "Ready for Collection", "M. Rizwan", "+94 76 552 1890", "D. Fernando", "Samsung Galaxy S22", "Battery drains quickly"),
-                new RepairRecord("REP-1021", "Received", "Tharushi Jayawardena", "+94 75 124 7856", "S. Wijekoon", "Asus VivoBook 14", "Keyboard keys not working"),
-                new RepairRecord("REP-1020", "Collected", "Anura Bandara", "+94 77 883 2241", "A. Jayasinghe", "Apple iPad Air", "Charging port damaged")
+                createRepairRecord(1024, "In Progress", "Kasun Perera", "+94 77 234 5678", "D. Fernando", "Phone", "Apple", "iPhone 13 Pro", "Cracked display, touch unresponsive"),
+                createRepairRecord(1023, "Diagnosing", "Nethmi Silva", "+94 71 849 2021", "A. Jayasinghe", "Laptop", "Dell", "Inspiron 15", "Not powering on"),
+                createRepairRecord(1022, "Ready for Collection", "M. Rizwan", "+94 76 552 1890", "D. Fernando", "Phone", "Samsung", "Galaxy S22", "Battery drains quickly"),
+                createRepairRecord(1021, "Received", "Tharushi Jayawardena", "+94 75 124 7856", "S. Wijekoon", "Laptop", "Asus", "VivoBook 14", "Keyboard keys not working"),
+                createRepairRecord(1020, "Collected", "Anura Bandara", "+94 77 883 2241", "A. Jayasinghe", "Tablet", "Apple", "iPad Air", "Charging port damaged")
         ).forEach(recentRepairs::addItem);
 
         return recentRepairs;
+    }
+
+    private RepairRecord createRepairRecord(int id, String status, String customerName, String customerPhone, String technicianName, String deviceType, String brand, String model, String reportedFault) {
+        return new RepairRecord(
+                id,
+                new Customer(id, customerName, null, customerPhone, null),
+                null,
+                new DeviceType(1, deviceType),
+                brand,
+                model,
+                null,
+                reportedFault,
+                null,
+                null,
+                new Technician(1, technicianName),
+                LocalDate.now(),
+                null,
+                null,
+                null,
+                new RepairStatus(1, status)
+        );
     }
 }
