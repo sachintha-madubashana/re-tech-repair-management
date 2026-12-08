@@ -1,12 +1,18 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NavigationEvent;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.navigation.ScenesManager;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.RepairStatusSummaryCard;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.ScrollableList;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.StatsCard;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.row.RecentRepairRow;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.layout.HBox;
@@ -22,8 +28,13 @@ public class DashboardController {
     @FXML
     private VBox root;
 
+    private ObservableList<RepairRecord> recentRepairsList;
+
     @FXML
     public void initialize() {
+        recentRepairsList = FXCollections.observableArrayList();
+        getRecentRepairs();
+
         StatsCard totalCustomersCard = new StatsCard(Feather.USERS, "1,284", "Total Customers", "+8.2% this month");
         HBox.setHgrow(totalCustomersCard, Priority.ALWAYS);
         StatsCard pendingRepairsCard = new StatsCard(Feather.CLOCK, "38", "Active Repairs", "12 due this week");
@@ -74,36 +85,16 @@ public class DashboardController {
 
         recentRepairs.setHeaderText("Recent Repair Requests", viewAllRepairsButton);
         recentRepairs.setColumnHeader(RecentRepairRow.createColumnHeader());
-
-        List.of(
-                createRepairRecord(1024, "In Progress", "Kasun Perera", "+94 77 234 5678", "D. Fernando", "Phone", "Apple", "iPhone 13 Pro", "Cracked display, touch unresponsive"),
-                createRepairRecord(1023, "Diagnosing", "Nethmi Silva", "+94 71 849 2021", "A. Jayasinghe", "Laptop", "Dell", "Inspiron 15", "Not powering on"),
-                createRepairRecord(1022, "Ready for Collection", "M. Rizwan", "+94 76 552 1890", "D. Fernando", "Phone", "Samsung", "Galaxy S22", "Battery drains quickly"),
-                createRepairRecord(1021, "Received", "Tharushi Jayawardena", "+94 75 124 7856", "S. Wijekoon", "Laptop", "Asus", "VivoBook 14", "Keyboard keys not working"),
-                createRepairRecord(1020, "Collected", "Anura Bandara", "+94 77 883 2241", "A. Jayasinghe", "Tablet", "Apple", "iPad Air", "Charging port damaged")
-        ).forEach(recentRepairs::addItem);
+        recentRepairs.setItems(recentRepairsList);
 
         return recentRepairs;
     }
 
-    private RepairRecord createRepairRecord(int id, String status, String customerName, String customerPhone, String technicianName, String deviceType, String brand, String model, String reportedFault) {
-        return new RepairRecord(
-                id,
-                new Customer(id, customerName, null, customerPhone, null),
-                null,
-                new DeviceType(1, deviceType),
-                brand,
-                model,
-                null,
-                reportedFault,
-                null,
-                null,
-                new Technician(1, technicianName),
-                LocalDate.now(),
-                null,
-                null,
-                null,
-                new RepairStatus(1, status)
-        );
+    private void getRecentRepairs() {
+        Result<List<RepairRecord>> result = AppServices.getInstance().getRepairRecordService().find(null, List.of(), 0, 20);
+        if (result.isError()) {
+            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to fetch recent repairs: " + result.message(), AlertMessage.Type.ERROR)));
+        }
+        recentRepairsList.setAll(result.data());
     }
 }
