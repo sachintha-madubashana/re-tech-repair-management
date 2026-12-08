@@ -10,14 +10,11 @@ public class CurrencyFormater {
 
     public static String formatAmount(BigDecimal amount) {
         Objects.requireNonNull(amount, "amount must not be null");
-
-        NumberFormat format = NumberFormat.getNumberInstance(Locale.US);
-        format.setMinimumFractionDigits(2);
-        format.setMaximumFractionDigits(2);
-        return "LKR " + format.format(amount);
+        return String.format(Locale.ROOT, "LKR %,.2f", amount);
     }
 
     public static String formatNumber(BigDecimal number) {
-        return NumberFormat.getNumberInstance(Locale.US).format(number);
+        Objects.requireNonNull(number, "number must not be null");
+        return String.format(Locale.ROOT, "%,.2f", number);
     }
 }
