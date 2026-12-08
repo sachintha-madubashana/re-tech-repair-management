@@ -76,7 +76,7 @@ public class AppServices {
         sparePartService = new SparePartService(sparePartRepository);
         sparePartCategoryService = new SparePartCategoryService(sparePartCategoryRepository);
         sparePartAllocationService = new SparePartAllocationService(sparePartAllocationRepository);
-        invoiceService = new InvoiceService(invoiceRepository);
+        invoiceService = new InvoiceService(invoiceRepository, sparePartAllocationService);
         paymentMethodService = new PaymentMethodService(paymentMethodRepository);
     }
 }
