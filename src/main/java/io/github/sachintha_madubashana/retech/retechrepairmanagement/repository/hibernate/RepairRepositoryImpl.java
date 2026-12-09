@@ -55,7 +55,7 @@ public class RepairRepositoryImpl implements RepairRepository {
         List<String> searchTerms = normalizeTerms(terms);
         Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses);
 
-        queryString.append(" ORDER BY r.receivedDate");
+        queryString.append(" ORDER BY r.receivedDate ASC");
 
         try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Query<RepairRecordEntity> query = session.createQuery(queryString.toString(), RepairRecordEntity.class);
@@ -174,15 +174,11 @@ public class RepairRepositoryImpl implements RepairRepository {
             String paramKey = "term" + i;
             queryString
                     .append(" AND (lower(cast(r.id as String)) LIKE :").append(paramKey)
-                    .append(" OR lower(r.brand) LIKE :").append(paramKey).append("_brand")
-                    .append(" OR lower(r.model) LIKE :").append(paramKey).append("_model")
-                    .append(" OR lower(r.serialNumber) LIKE :").append(paramKey).append("_serial_number")
+                    .append(" OR lower(r.brand) LIKE :").append(paramKey)
+                    .append(" OR lower(r.model) LIKE :").append(paramKey)
+                    .append(" OR lower(r.serialNumber) LIKE :").append(paramKey)
                     .append(')');
             params.put(paramKey, terms.get(i));
-            params.put(paramKey + "_brand", terms.get(i));
-            params.put(paramKey + "_model", terms.get(i));
-            params.put(paramKey + "_serial_number", terms.get(i));
-
         }
         if (statuses != null && !statuses.isEmpty()) {
             queryString.append(" AND r.repairStatus.status IN (");
