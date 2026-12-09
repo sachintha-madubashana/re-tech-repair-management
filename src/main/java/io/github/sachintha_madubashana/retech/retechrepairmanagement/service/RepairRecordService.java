@@ -24,9 +24,7 @@ public class RepairRecordService {
             return Result.error("Invalid pagination", "Page must be non-negative and page size must be greater than zero.");
         }
 
-        List<String> searchTerms = query == null || query.isBlank()
-                ? List.of()
-                : List.of(query.trim().split("\\s+"));
+        List<String> searchTerms = getSearchTerms(query);
 
         try {
             List<RepairRecord> records = repairRepository.find(
@@ -124,6 +122,23 @@ public class RepairRecordService {
                 "The repair record has been registered.",
                 repairRecord
         );
+    }
+
+    public Result<Long> getTotalCount(String query, List<RepairStatus> statuses) {
+        List<String> searchTerms = getSearchTerms(query);
+
+        try {
+            long count = repairRepository.count(searchTerms, statuses == null ? List.of() : statuses);
+            return Result.success("Total count retrieved successfully", count);
+        } catch (RuntimeException _) {
+            return Result.error("Unable to retrieve total count", "The total count of repair records could not be retrieved.");
+        }
+    }
+
+    private List<String> getSearchTerms(String query) {
+        return query == null || query.isBlank()
+                ? List.of()
+                : List.of(query.trim().split("\\s+"));
     }
 
     private String normalizeOptional(String value) {
