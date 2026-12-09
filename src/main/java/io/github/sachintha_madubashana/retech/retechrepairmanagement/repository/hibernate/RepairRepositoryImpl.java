@@ -115,9 +115,20 @@ public class RepairRepositoryImpl implements RepairRepository {
                     throw new IllegalArgumentException("Repair record does not exist: " + repairRecord.getId());
                 }
 
-                modelMapper.map(repairRecord, repairRecordEntity);
+                String statusName = repairRecord.getRepairStatus().getStatus().trim();
+                RepairStatusEntity repairStatusEntity = session.createQuery(
+                                "FROM RepairStatusEntity WHERE status = :status", RepairStatusEntity.class)
+                        .setParameter("status", statusName)
+                        .uniqueResult();
+                if (repairStatusEntity == null) {
+                    throw new IllegalArgumentException("Repair status does not exist: " + statusName);
+                }
 
-                session.merge(repairRecordEntity);
+                repairRecordEntity.setDiagnosis(repairRecord.getDiagnosis());
+                repairRecordEntity.setTechnicianNotes(repairRecord.getTechnicianNotes());
+                repairRecordEntity.setFinalServiceCharge(repairRecord.getFinalServiceCharge());
+                repairRecordEntity.setRepairStatus(repairStatusEntity);
+                repairRecord.getRepairStatus().setId(repairStatusEntity.getId());
                 transaction.commit();
                 return true;
             } catch (RuntimeException e) {
@@ -177,6 +188,7 @@ public class RepairRepositoryImpl implements RepairRepository {
                     .append(" OR lower(r.brand) LIKE :").append(paramKey)
                     .append(" OR lower(r.model) LIKE :").append(paramKey)
                     .append(" OR lower(r.serialNumber) LIKE :").append(paramKey)
+                    .append(" OR lower(r.customer.name) LIKE :").append(paramKey)
                     .append(')');
             params.put(paramKey, terms.get(i));
         }

@@ -21,6 +21,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -76,6 +77,8 @@ public class RepairManagementController {
 
     private RepairStatus selectedRepairStatus;
 
+    private RepairRecord selectedRepair;
+
     @FXML
     private void initialize() {
         repairRecords = FXCollections.observableArrayList();
@@ -124,7 +127,7 @@ public class RepairManagementController {
 
         readyForCollectionFilterButton.setOnAction(event -> {
             searchField.clear();
-            selectedRepairStatus = new RepairStatus("Ready For Collection");
+            selectedRepairStatus = new RepairStatus("Ready for Collection");
             loadRepairs();
         });
 
@@ -159,6 +162,7 @@ public class RepairManagementController {
 
         final int pageIndex = pagination.getCurrentPage() - 1;
         buttonSelectorByStatus(selectedRepairStatus != null ? selectedRepairStatus : new RepairStatus("All"));
+        hideRepairDetails();
         Task<RepairPagerResult> loadRepairsTask = getLoadRepairsTask(pageIndex);
 
         loadRepairsTask.setOnSucceeded(event -> {
@@ -231,6 +235,7 @@ public class RepairManagementController {
         );
         repairTable.setItems(repairRecords);
         repairTable.setOnRowClick(this::showRepairDetails);
+        repairDetail.setOnSave(this::updateRepairDetails);
         repairDetail.setOnClose(this::hideRepairDetails);
 
         repairTable.setMaxHeight(Double.MAX_VALUE);
@@ -329,13 +334,78 @@ public class RepairManagementController {
     }
 
     private void showRepairDetails(RepairRecord repair) {
+        selectedRepair = repair;
         repairDetail.setRepairNumber(formatRepairId(repair));
         repairDetail.setDeviceName(getDeviceName(repair));
         repairDetail.setCustomerDetails(getCustomerName(repair));
         repairDetail.setReportedFault(repair.getReportedFault());
-        repairDetail.setStatus(getStatusName(repair));
+        repairDetail.setEditableDetails(
+                repair.getDiagnosis(),
+                repair.getTechnicianNotes(),
+                Objects.toString(repair.getFinalServiceCharge(), ""),
+                getStatusName(repair)
+        );
         repairDetailPanel.setVisible(true);
         repairDetailPanel.setManaged(true);
+    }
+
+    private void updateRepairDetails() {
+        if (selectedRepair == null) {
+            return;
+        }
+
+        BigDecimal finalServiceCharge;
+        String chargeText = repairDetail.getServiceCharge().trim();
+        try {
+            finalServiceCharge = chargeText.isEmpty() ? null : new BigDecimal(chargeText);
+        } catch (NumberFormatException _) {
+            showRepairUpdateNotification("Invalid service charge", AlertMessage.Type.ERROR);
+            return;
+        }
+
+        String status = repairDetail.getSelectedStatus();
+        if (status == null || status.isBlank()) {
+            showRepairUpdateNotification("A repair status is required.", AlertMessage.Type.ERROR);
+            return;
+        }
+
+        RepairRecord repairToUpdate = new RepairRecord(
+                selectedRepair.getId(),
+                selectedRepair.getCustomer(),
+                selectedRepair.getCreatedBy(),
+                selectedRepair.getDeviceType(),
+                selectedRepair.getBrand(),
+                selectedRepair.getModel(),
+                selectedRepair.getSerialNumber(),
+                selectedRepair.getReportedFault(),
+                repairDetail.getDiagnosis(),
+                repairDetail.getTechnicianNotes(),
+                selectedRepair.getTechnician(),
+                selectedRepair.getReceivedDate(),
+                selectedRepair.getEstimatedCompletionDate(),
+                selectedRepair.getEstimatedServiceCharge(),
+                finalServiceCharge,
+                new RepairStatus(status)
+        );
+
+        Result<RepairRecord> result = repairService.update(repairToUpdate);
+        if (result.isError()) {
+            showRepairUpdateNotification(result.message(), AlertMessage.Type.ERROR);
+            return;
+        }
+
+        int selectedIndex = repairRecords.indexOf(selectedRepair);
+        selectedRepair = result.data();
+        if (selectedIndex >= 0) {
+            repairRecords.set(selectedIndex, selectedRepair);
+        }
+        repairDetail.setStatus(getStatusName(selectedRepair));
+        showRepairUpdateNotification(result.message(), AlertMessage.Type.SUCCESS);
+    }
+
+    private void showRepairUpdateNotification(String message, AlertMessage.Type type) {
+        root.fireEvent(new NotificationEvent(new Notification("Repair Update", message, type)));
+        hideRepairDetails();
     }
 
     private String formatRepairId(RepairRecord repair) {
@@ -370,6 +440,7 @@ public class RepairManagementController {
     }
 
     private void hideRepairDetails() {
+        selectedRepair = null;
         repairTable.clearSelection();
         repairDetailPanel.setVisible(false);
         repairDetailPanel.setManaged(false);

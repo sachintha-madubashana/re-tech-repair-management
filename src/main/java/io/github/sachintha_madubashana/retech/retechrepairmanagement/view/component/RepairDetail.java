@@ -154,6 +154,13 @@ public class RepairDetail extends VBox {
         statusSelect.setItems(FXCollections.observableArrayList(Objects.requireNonNull(options)));
     }
 
+    public void setEditableDetails(String diagnosis, String technicianNotes, String serviceCharge, String selectedStatus) {
+        setDiagnosis(diagnosis);
+        setTechnicianNotes(technicianNotes);
+        setServiceCharge(serviceCharge);
+        setStatus(selectedStatus);
+    }
+
     public String getDiagnosis() {
         return diagnosisField.getInputValue();
     }
