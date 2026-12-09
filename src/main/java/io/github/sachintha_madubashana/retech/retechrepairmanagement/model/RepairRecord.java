@@ -2,12 +2,14 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.model;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
+import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @AllArgsConstructor
+@NoArgsConstructor
 @Getter
 @Setter
 public class RepairRecord {
@@ -26,5 +28,10 @@ public class RepairRecord {
     private LocalDate estimatedCompletionDate;
     private BigDecimal estimatedServiceCharge;
     private BigDecimal finalServiceCharge;
-    private RepairStatus repairStatusId;
+    private RepairStatus repairStatus;
+
+    @Override
+    public String toString() {
+        return String.format("%s — %s — %s", id, customer.getName(), brand + " " + model);
+    }
 }
