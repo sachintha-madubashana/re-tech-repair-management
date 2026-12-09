@@ -5,7 +5,7 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<HBox fx:id="root" alignment="TOP_LEFT" spacing="24.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.RepairManagementController">
+<HBox fx:id="root" alignment="TOP_LEFT" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.RepairManagementController">
     <styleClass>
         <String fx:value="bg" />
         <String fx:value="container-spacing-with-padding" />
@@ -13,13 +13,6 @@
     <children>
         <VBox fx:id="repairQueuePane" alignment="TOP_LEFT" spacing="16.0" HBox.hgrow="ALWAYS">
             <children>
-                <HBox alignment="BOTTOM_LEFT" spacing="12.0">
-                    <children>
-                        <Label fx:id="pageTitle" styleClass="text-h4" text="Repair Queue" />
-                        <Region HBox.hgrow="ALWAYS" />
-                    </children>
-                </HBox>
-            <Separator prefWidth="200.0" />
             <HBox alignment="CENTER_LEFT" spacing="12.0">
                <children>
                   <FlowPane alignment="CENTER_LEFT" hgap="8.0" vgap="8.0" HBox.hgrow="ALWAYS">
