@@ -126,6 +126,19 @@ public class RepairRecordService {
         );
     }
 
+    public Result<Long> count(String query, List<RepairStatus> statuses) {
+        List<String> searchTerms = query == null || query.isBlank()
+                ? List.of()
+                : List.of(query.trim().split("\\s+"));
+
+        try{
+            long count = repairRepository.count(searchTerms, statuses);
+            return Result.success("Count retrieved successfully", "The count has been retrieved.", count);
+        } catch (RuntimeException _) {
+            return Result.error("Unable to retrieve count", "The count could not be retrieved.");
+        }
+    }
+
     private String normalizeOptional(String value) {
         return value == null || value.isBlank() ? null : value.trim();
     }
