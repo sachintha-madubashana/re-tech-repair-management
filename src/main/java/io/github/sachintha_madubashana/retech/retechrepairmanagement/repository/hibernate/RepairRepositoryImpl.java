@@ -15,6 +15,7 @@ import org.hibernate.Transaction;
 import org.hibernate.query.Query;
 import org.modelmapper.ModelMapper;
 
+import java.time.LocalDate;
 import java.util.*;
 
 public class RepairRepositoryImpl implements RepairRepository {
@@ -44,7 +45,7 @@ public class RepairRepositoryImpl implements RepairRepository {
     }
 
     @Override
-    public List<RepairRecord> find(List<String> terms, List<RepairStatus> statuses, int page, int pageSize) {
+    public List<RepairRecord> find(List<String> terms, List<RepairStatus> statuses, LocalDate from, LocalDate to, int page, int pageSize) {
         if (page < 0) return List.of();
         if (pageSize <= 0) {
             throw new IllegalArgumentException("pageSize must be greater than zero");
@@ -53,7 +54,7 @@ public class RepairRepositoryImpl implements RepairRepository {
         StringBuilder queryString = new StringBuilder("FROM RepairRecordEntity r WHERE 1=1");
 
         List<String> searchTerms = normalizeTerms(terms);
-        Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses);
+        Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses, from, to);
 
         queryString.append(" ORDER BY r.receivedDate ASC");
 
@@ -73,10 +74,10 @@ public class RepairRepositoryImpl implements RepairRepository {
     }
 
     @Override
-    public long count(List<String> terms, List<RepairStatus> statuses) {
+    public long count(List<String> terms, List<RepairStatus> statuses, LocalDate from, LocalDate to) {
         StringBuilder queryString = new StringBuilder("SELECT COUNT(r.id) FROM RepairRecordEntity r WHERE 1=1");
         List<String> searchTerms = normalizeTerms(terms);
-        Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses);
+        Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses, from, to);
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Query<Long> query = session.createQuery(queryString.toString(), Long.class);
@@ -177,7 +178,7 @@ public class RepairRepositoryImpl implements RepairRepository {
                 .toList();
     }
 
-    private Map<String, Object> appendWhereClause(StringBuilder queryString, List<String> terms, List<RepairStatus> statuses) {
+    private Map<String, Object> appendWhereClause(StringBuilder queryString, List<String> terms, List<RepairStatus> statuses, LocalDate from, LocalDate to) {
         Map<String, Object> params = new HashMap<>();
 
         for (int i = 0; i < terms.size(); i++) {
@@ -204,6 +205,18 @@ public class RepairRepositoryImpl implements RepairRepository {
             }
             queryString.append(")");
         }
+        if(from != null && to != null) {
+            queryString.append(" AND r.receivedDate BETWEEN :from AND :to");
+            params.put("from", from);
+            params.put("to", to);
+        } else if (from != null) {
+            queryString.append(" AND r.receivedDate >= :from");
+            params.put("from", from);
+        } else if (to != null) {
+            queryString.append(" AND r.receivedDate <= :to");
+            params.put("to", to);
+        }
+
         return params;
     }
 

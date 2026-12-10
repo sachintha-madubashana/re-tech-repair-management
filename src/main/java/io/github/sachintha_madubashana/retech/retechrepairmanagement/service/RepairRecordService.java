@@ -6,6 +6,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Repai
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.RepairRepository;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.RepairRecordValidator;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public class RepairRecordService {
@@ -30,6 +31,39 @@ public class RepairRecordService {
             List<RepairRecord> records = repairRepository.find(
                     searchTerms,
                     statuses == null ? List.of() : statuses,
+                    null,
+                    null,
+                    page,
+                    pageSize
+            );
+
+            if (records == null) {
+                return Result.error("Unable to retrieve repair records", "Repair records could not be retrieved.");
+            }
+
+            return Result.success("Repair records retrieved successfully", records);
+        } catch (RuntimeException _) {
+            return Result.error("Unable to retrieve repair records", "Repair records could not be retrieved.");
+        }
+    }
+
+    public Result<List<RepairRecord>> find(String query, List<RepairStatus> statuses, LocalDate from, LocalDate to, int page, int pageSize) {
+        if (page < 0 || pageSize <= 0) {
+            return Result.error("Invalid pagination", "Page must be non-negative and page size must be greater than zero.");
+        }
+
+        if(from != null && to != null && to.isBefore(from)) {
+            return Result.error("Invalid date range", "The 'to' date cannot be before the 'from' date.");
+        }
+
+        List<String> searchTerms = getSearchTerms(query);
+
+        try {
+            List<RepairRecord> records = repairRepository.find(
+                    searchTerms,
+                    statuses == null ? List.of() : statuses,
+                    from,
+                    to,
                     page,
                     pageSize
             );
@@ -171,7 +205,22 @@ public class RepairRecordService {
         List<String> searchTerms = getSearchTerms(query);
 
         try {
-            long count = repairRepository.count(searchTerms, statuses == null ? List.of() : statuses);
+            long count = repairRepository.count(searchTerms, statuses == null ? List.of() : statuses, null, null);
+            return Result.success("Total count retrieved successfully", count);
+        } catch (RuntimeException _) {
+            return Result.error("Unable to retrieve total count", "The total count of repair records could not be retrieved.");
+        }
+    }
+
+    public Result<Long> getTotalCount(String query, List<RepairStatus> statuses, LocalDate from, LocalDate to) {
+        if(from != null && to != null && to.isBefore(from)) {
+            return Result.error("Invalid date range", "The 'to' date cannot be before the 'from' date.");
+        }
+
+        List<String> searchTerms = getSearchTerms(query);
+
+        try {
+            long count = repairRepository.count(searchTerms, statuses == null ? List.of() : statuses, from, to);
             return Result.success("Total count retrieved successfully", count);
         } catch (RuntimeException _) {
             return Result.error("Unable to retrieve total count", "The total count of repair records could not be retrieved.");
