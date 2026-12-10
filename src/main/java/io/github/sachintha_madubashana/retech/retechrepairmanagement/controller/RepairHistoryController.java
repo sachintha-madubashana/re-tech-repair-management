@@ -1,6 +1,7 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.ContentDialogEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notification;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
@@ -11,6 +12,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.compon
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.DropdownSelect;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.Pagination;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.RepairDetail;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataColumn;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataTable;
 import javafx.collections.FXCollections;
@@ -238,7 +240,36 @@ public class RepairHistoryController {
     }
 
     private void showRepairDetails(RepairRecord repair) {
-        System.out.println("Showing details for repair ID: " + repair.getId());
+        RepairDetail repairDetail = new RepairDetail();
+        repairDetail.setRepairNumber(repair.getId() == null ? "—" : "REP" + repair.getId());
+        repairDetail.setDeviceName(String.join(" ",
+                Objects.toString(repair.getBrand(), ""),
+                Objects.toString(repair.getModel(), "")
+        ).trim());
+
+        String customerName = repair.getCustomer() == null
+                ? "—"
+                : Objects.toString(repair.getCustomer().getName(), "—");
+        String customerPhone = repair.getCustomer() == null
+                ? ""
+                : Objects.toString(repair.getCustomer().getPhone(), "");
+        repairDetail.setCustomerDetails(customerPhone.isBlank()
+                ? customerName
+                : customerName + " • " + customerPhone);
+        repairDetail.setReportedFault(repair.getReportedFault());
+
+        String status = repair.getRepairStatus() == null
+                ? "—"
+                : Objects.toString(repair.getRepairStatus().getStatus(), "—");
+        repairDetail.setEditableDetails(
+                repair.getDiagnosis(),
+                repair.getTechnicianNotes(),
+                Objects.toString(repair.getFinalServiceCharge(), ""),
+                status
+        );
+        repairDetail.setReadOnly(true);
+
+        root.fireEvent(new ContentDialogEvent(repairDetail));
     }
 
     private String formatDate(LocalDate date) {

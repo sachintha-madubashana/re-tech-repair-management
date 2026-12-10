@@ -218,6 +218,18 @@ public class RepairDetail extends VBox {
         closeButton.setOnAction(action == null ? null : event -> action.run());
     }
 
+    public void setReadOnly(boolean readOnly) {
+        diagnosisField.setDisable(readOnly);
+        technicianNotesField.setDisable(readOnly);
+        serviceChargeField.setDisable(readOnly);
+        statusSelect.setDisable(readOnly);
+
+        closeButton.setVisible(!readOnly);
+        closeButton.setManaged(!readOnly);
+        saveButton.setVisible(!readOnly);
+        saveButton.setManaged(!readOnly);
+    }
+
     private String normalize(String value) {
         return value == null ? "" : value;
     }
