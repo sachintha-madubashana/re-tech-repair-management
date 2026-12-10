@@ -334,7 +334,13 @@ public class RepairManagementController {
     }
 
     private void showRepairDetails(RepairRecord repair) {
+        RepairRecord previousSelectedRepair = selectedRepair;
         selectedRepair = repair;
+
+        if (previousSelectedRepair != null && previousSelectedRepair.equals(repair)) {
+            hideRepairDetails();
+            return;
+        }
         repairDetail.setRepairNumber(formatRepairId(repair));
         repairDetail.setDeviceName(getDeviceName(repair));
         repairDetail.setCustomerDetails(getCustomerName(repair));

@@ -18,28 +18,10 @@
     -fx-font-weight: bold;
 }
 
-.repair-detail .repair-detail-close-button {
-    -fx-background-color: -fx-secondary;
-    -fx-border-color: -fx-border;
-    -fx-background-radius: 6px;
-    -fx-border-radius: 6px;
-    -fx-padding: 5px;
-    -fx-cursor: hand;
-}
-
-.repair-detail .repair-detail-close-button .ikonli-font-icon {
-    -fx-fill: -fx-muted-foreground;
-}
-
 .repair-detail .repair-detail-summary {
     -fx-padding: 14px 16px;
 }
 
-.repair-detail .repair-detail-number {
-    -fx-text-fill: -fx-info;
-    -fx-font-size: 10px;
-    -fx-font-weight: bold;
-}
 
 .repair-detail .repair-detail-device {
     -fx-text-fill: -fx-foreground;
@@ -53,15 +35,12 @@
 }
 
 .repair-detail .repair-detail-status-badge {
-    -fx-background-color: derive(-fx-info, 90%);
-    -fx-border-color: derive(-fx-info, 65%);
     -fx-border-radius: 18px;
     -fx-background-radius: 18px;
     -fx-padding: 8px 10px;
 }
 
 .repair-detail .repair-detail-status-dot {
-    -fx-background-color: -fx-info;
     -fx-min-width: 5px;
     -fx-min-height: 5px;
     -fx-max-width: 5px;
@@ -69,10 +48,87 @@
     -fx-background-radius: 50%;
 }
 
+.repair-detail .repair-detail-status-badge.received {
+    -fx-background-color: derive(-fx-warning, 90%);
+    -fx-border-color: derive(-fx-warning, 65%);
+}
+
+.repair-detail .repair-detail-status-dot.received {
+    -fx-background-color: -fx-warning;
+}
+
+.repair-detail .repair-detail-status-badge.in-progress {
+    -fx-background-color: derive(-fx-info, 90%);
+    -fx-border-color: derive(-fx-info, 65%);
+}
+
+.repair-detail .repair-detail-status-dot.in-progress {
+    -fx-background-color: -fx-info;
+}
+
+.repair-detail .repair-detail-status-badge.diagnosing {
+    -fx-background-color: derive(-fx-info, 90%);
+    -fx-border-color: derive(-fx-info, 65%);
+}
+
+.repair-detail .repair-detail-status-dot.diagnosing {
+    -fx-background-color: -fx-info;
+}
+
+.repair-detail .repair-detail-status-badge.ready-for-collection {
+    -fx-background-color: derive(-fx-success, 90%);
+    -fx-border-color: derive(-fx-success, 65%);
+}
+
+.repair-detail .repair-detail-status-dot.ready-for-collection {
+    -fx-background-color: -fx-success;
+}
+
+.repair-detail .repair-detail-status-badge.collected {
+    -fx-background-color: derive(-fx-success, 80%);
+    -fx-border-color: derive(-fx-success, 55%);
+}
+
+.repair-detail .repair-detail-status-dot.collected {
+    -fx-background-color: -fx-success;
+}
+
+.repair-detail .repair-detail-status-badge.cancelled {
+    -fx-background-color: derive(-fx-destructive, 90%);
+    -fx-border-color: derive(-fx-destructive, 65%);
+}
+
+.repair-detail .repair-detail-status-dot.cancelled {
+    -fx-background-color: -fx-destructive;
+}
+
 .repair-detail .repair-detail-status-text {
-    -fx-text-fill: -fx-info;
     -fx-font-size: 10px;
     -fx-font-weight: bold;
+}
+
+.repair-detail .repair-detail-status-text.received {
+    -fx-text-fill: -fx-warning;
+}
+
+.repair-detail .repair-detail-status-text.in-progress {
+    -fx-text-fill: -fx-info;
+}
+
+.repair-detail .repair-detail-status-text.diagnosing {
+    -fx-text-fill: -fx-info;
+}
+
+.repair-detail .repair-detail-status-text.ready-for-collection {
+    -fx-text-fill: -fx-success;
+}
+
+.repair-detail .repair-detail-status-text.collected {
+    -fx-text-fill: -fx-success;
+}
+
+.repair-detail .repair-detail-status-text.cancelled {
+    -fx-text-fill: -fx-destructive;
 }
 
 .repair-detail .repair-detail-fault {
@@ -143,20 +199,3 @@
     -fx-font-size: 11px;
     -fx-font-weight: normal;
 }
-
-/*.repair-detail .repair-detail-save-button {*/
-/*    -fx-background-color: -fx-info;*/
-/*    -fx-text-fill: -fx-primary-foreground;*/
-/*    -fx-font-weight: bold;*/
-/*    -fx-background-radius: 6px;*/
-/*    -fx-padding: 10px 12px;*/
-/*    -fx-cursor: hand;*/
-/*}*/
-
-/*.repair-detail .repair-detail-save-button:hover {*/
-/*    -fx-background-color: derive(-fx-info, -10%);*/
-/*}*/
-
-/*.repair-detail .repair-detail-save-button .ikonli-font-icon {*/
-/*    -fx-fill: -fx-primary-foreground;*/
-/*}*/

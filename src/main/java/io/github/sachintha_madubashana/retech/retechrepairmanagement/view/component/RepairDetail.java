@@ -8,6 +8,8 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.io.IOException;
@@ -27,6 +29,10 @@ public class RepairDetail extends VBox {
     private Label deviceNameLabel;
     @FXML
     private Label customerDetailsLabel;
+    @FXML
+    private HBox statusBadge;
+    @FXML
+    private Region statusDot;
     @FXML
     private Label statusLabel;
     @FXML
@@ -64,6 +70,9 @@ public class RepairDetail extends VBox {
         reportedFaultLabel.textProperty().bind(reportedFault);
         statusLabel.textProperty().bind(status);
 
+        updateStatusStyle(status.get());
+        status.addListener((observable, oldValue, newValue) -> updateStatusStyle(newValue));
+
         diagnosisField.setLabelText("Diagnosis");
         diagnosisField.setInputType(InputField.InputType.TEXT_AREA);
         diagnosisField.setPromptText("Enter diagnosis");
@@ -88,6 +97,18 @@ public class RepairDetail extends VBox {
             }
         });
         statusSelect.setValue(status.get());
+    }
+
+    private void updateStatusStyle(String status) {
+        statusLabel.getStyleClass().removeAll("received", "diagnosing", "in-progress", "ready-for-collection", "collected", "cancelled");
+        statusDot.getStyleClass().removeAll("received", "diagnosing", "in-progress", "ready-for-collection", "collected", "cancelled");
+        statusBadge.getStyleClass().removeAll("received", "diagnosing", "in-progress", "ready-for-collection", "collected", "cancelled");
+        if (status != null) {
+            String normalizedStatus = status.toLowerCase().replace(" ", "-");
+            statusBadge.getStyleClass().add(normalizedStatus);
+            statusLabel.getStyleClass().add(normalizedStatus);
+            statusDot.getStyleClass().add(normalizedStatus);
+        }
     }
 
     public String getRepairNumber() {
