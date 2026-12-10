@@ -138,11 +138,7 @@ public class DataTable<T> extends VBox {
         tableView.setRowFactory(tv -> {
             TableRow<T> row = new TableRow<>();
             row.setOnMouseClicked(event -> {
-                if (event.getClickCount() == 2
-                        && !row.isEmpty()) {
-
                     handler.accept(row.getItem());
-                }
             });
 
             return row;
