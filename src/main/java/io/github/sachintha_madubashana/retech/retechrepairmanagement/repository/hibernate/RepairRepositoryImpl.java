@@ -55,7 +55,7 @@ public class RepairRepositoryImpl implements RepairRepository {
         List<String> searchTerms = normalizeTerms(terms);
         Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses);
 
-        queryString.append(" ORDER BY r.receivedDate");
+        queryString.append(" ORDER BY r.receivedDate ASC");
 
         try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Query<RepairRecordEntity> query = session.createQuery(queryString.toString(), RepairRecordEntity.class);
@@ -115,9 +115,20 @@ public class RepairRepositoryImpl implements RepairRepository {
                     throw new IllegalArgumentException("Repair record does not exist: " + repairRecord.getId());
                 }
 
-                modelMapper.map(repairRecord, repairRecordEntity);
+                String statusName = repairRecord.getRepairStatus().getStatus().trim();
+                RepairStatusEntity repairStatusEntity = session.createQuery(
+                                "FROM RepairStatusEntity WHERE status = :status", RepairStatusEntity.class)
+                        .setParameter("status", statusName)
+                        .uniqueResult();
+                if (repairStatusEntity == null) {
+                    throw new IllegalArgumentException("Repair status does not exist: " + statusName);
+                }
 
-                session.merge(repairRecordEntity);
+                repairRecordEntity.setDiagnosis(repairRecord.getDiagnosis());
+                repairRecordEntity.setTechnicianNotes(repairRecord.getTechnicianNotes());
+                repairRecordEntity.setFinalServiceCharge(repairRecord.getFinalServiceCharge());
+                repairRecordEntity.setRepairStatus(repairStatusEntity);
+                repairRecord.getRepairStatus().setId(repairStatusEntity.getId());
                 transaction.commit();
                 return true;
             } catch (RuntimeException e) {
@@ -174,15 +185,12 @@ public class RepairRepositoryImpl implements RepairRepository {
             String paramKey = "term" + i;
             queryString
                     .append(" AND (lower(cast(r.id as String)) LIKE :").append(paramKey)
-                    .append(" OR lower(r.brand) LIKE :").append(paramKey).append("_brand")
-                    .append(" OR lower(r.model) LIKE :").append(paramKey).append("_model")
-                    .append(" OR lower(r.serialNumber) LIKE :").append(paramKey).append("_serial_number")
+                    .append(" OR lower(r.brand) LIKE :").append(paramKey)
+                    .append(" OR lower(r.model) LIKE :").append(paramKey)
+                    .append(" OR lower(r.serialNumber) LIKE :").append(paramKey)
+                    .append(" OR lower(r.customer.name) LIKE :").append(paramKey)
                     .append(')');
             params.put(paramKey, terms.get(i));
-            params.put(paramKey + "_brand", terms.get(i));
-            params.put(paramKey + "_model", terms.get(i));
-            params.put(paramKey + "_serial_number", terms.get(i));
-
         }
         if (statuses != null && !statuses.isEmpty()) {
             queryString.append(" AND r.repairStatus.status IN (");
