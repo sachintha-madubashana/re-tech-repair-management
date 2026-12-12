@@ -73,7 +73,7 @@ public class CustomersController {
 
     private Label paginationLabel;
 
-    private List<String> searchTerms = List.of();
+    private String searchTerms = "";
 
     private boolean loadingCustomers;
 
@@ -214,8 +214,7 @@ public class CustomersController {
     }
 
     private void filterCustomers(String searchText) {
-        String query = searchText == null ? "" : searchText.trim();
-        searchTerms = query.isEmpty() ? List.of() : List.of(query.split("\\s+"));
+        searchTerms = searchText;
 
         if (pagination.getCurrentPage() == 1) {
             loadCustomers();
@@ -231,15 +230,14 @@ public class CustomersController {
 
         loadingCustomers = true;
 
-        final List<String> query = searchTerms;
         final int currentPage = pagination.getCurrentPage();
         final int pageIndex = currentPage - 1;
 
         Task<CustomerPageResult> loadTask = new Task<>() {
             @Override
             protected CustomerPageResult call() {
-                long total = customerService.count(query);
-                List<Customer> pageItems = customerService.find(query, pageIndex, PAGE_SIZE);
+                long total = customerService.count(searchTerms);
+                List<Customer> pageItems = customerService.find(searchTerms, pageIndex, PAGE_SIZE);
                 return new CustomerPageResult(total, pageItems);
             }
         };

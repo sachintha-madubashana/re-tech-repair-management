@@ -1,25 +1,33 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Customer;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.DeviceType;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.ContentDialogEvent;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notification;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatus;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.RepairRecordService;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.DropdownSelect;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.Pagination;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.RepairDetail;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataColumn;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataTable;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -28,17 +36,18 @@ import java.util.Objects;
 
 public class RepairHistoryController {
 
-    private static final int PAGE_SIZE = 5;
+    private static final int PAGE_SIZE = 10;
+
     private static final String ALL_STATUSES = "All final statuses";
+
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
 
-    private final List<RepairRecord> repairHistory = List.of(
-            createRepairRecord(1020, "Tablet", "Apple", "iPad Air", "Anura Bandara", LocalDate.of(2025, 6, 9), LocalDate.of(2025, 6, 12), "Collected", "15850"),
-            createRepairRecord(1018, "Laptop", "Lenovo", "IdeaPad 3", "Sachini Dias", LocalDate.of(2025, 6, 5), LocalDate.of(2025, 6, 10), "Collected", "22400"),
-            createRepairRecord(1017, "Phone", "Google", "Pixel 7", "Ruwan Wickrama", LocalDate.of(2025, 6, 4), LocalDate.of(2025, 6, 8), "Cancelled", null),
-            createRepairRecord(1016, "Laptop", "Apple", "MacBook Air M1", "Fathima Nuzra", LocalDate.of(2025, 6, 1), LocalDate.of(2025, 6, 6), "Collected", "34750"),
-            createRepairRecord(1015, "Phone", "OnePlus", "10 Pro", "Dinuka Senanayake", LocalDate.of(2025, 5, 28), LocalDate.of(2025, 6, 3), "Collected", "18900")
-    );
+    private RepairRecordService repairService;
+
+    private ObservableList<RepairRecord> repairHistory;
+
+    @FXML
+    private VBox root;
 
     @FXML
     private VBox repairTablePanel;
@@ -55,47 +64,38 @@ public class RepairHistoryController {
     @FXML
     private DropdownSelect<String> finalStatusFilter;
 
-    private DataTable<RepairRecord> table;
+    @FXML
+    private Button applyFilter;
+
     private Pagination pagination;
+
     private Label paginationLabel;
 
-    private static RepairRecord createRepairRecord(int id, String deviceType, String brand, String model, String customerName, LocalDate receivedDate, LocalDate estimatedCompletionDate, String status, String finalCharge) {
-        return new RepairRecord(
-                id,
-                new Customer(id, customerName, null, null, null),
-                null,
-                new DeviceType(1, deviceType),
-                brand,
-                model,
-                null,
-                null,
-                null,
-                null,
-                null,
-                receivedDate,
-                estimatedCompletionDate,
-                null,
-                finalCharge == null ? null : new BigDecimal(finalCharge),
-                new RepairStatus(1, status)
-        );
-    }
+    private boolean isRepairHistoryLoading = false;
 
     @FXML
     private void initialize() {
+        repairService = AppServices.getInstance().getRepairRecordService();
+        repairHistory = FXCollections.observableArrayList();
         finalStatusFilter.getItems().setAll(ALL_STATUSES, "Collected", "Cancelled");
         finalStatusFilter.setValue(ALL_STATUSES);
 
         generateRepairTable();
+        loadRepairHistory();
+
+        initializeListeners();
     }
 
-    @FXML
-    private void applyFilters() {
+    private void initializeListeners() {
+        searchField.setOnInputChange((obs, oldValue, newValue) -> {
+            loadRepairHistory();
+        });
 
-        //TODO: add filter logic and set pagination
-
+        applyFilter.setOnAction(_ -> filterRepairs());
     }
 
     private void generateRepairTable() {
+        DataTable<RepairRecord> table;
         table = new DataTable<>();
         table.setMinHeight(300);
         table.setMaxHeight(Double.MAX_VALUE);
@@ -111,17 +111,19 @@ public class RepairHistoryController {
                 DataColumn.actions("ACTION", this::repairActionCell).width(62).minWidth(56)
         );
 
-        table.setItems(FXCollections.observableArrayList(repairHistory));
+        table.setItems(repairHistory);
 
         pagination = new Pagination();
         pagination.setMaxVisiblePages(3);
-        pagination.currentPageProperty().addListener((observable, oldPage, newPage) -> loadCurrentPage());
+        pagination.currentPageProperty().addListener((observable, oldPage, newPage) -> loadRepairHistory());
 
         paginationLabel = new Label();
         paginationLabel.getStyleClass().add("text-caption");
         paginationLabel.setAlignment(Pos.CENTER_LEFT);
         paginationLabel.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(paginationLabel, Priority.ALWAYS);
+
+        paginationLabel.setText("Showing %d-%d of %d repairs".formatted(1, 5, 10));
 
         HBox paginationContainer = new HBox();
         paginationContainer.setAlignment(Pos.CENTER);
@@ -132,8 +134,72 @@ public class RepairHistoryController {
         repairTablePanel.getChildren().setAll(table, paginationContainer);
     }
 
-    private void loadCurrentPage() {
-        //TODO: add search with pagination logic
+    private void filterRepairs() {
+        if (pagination.getCurrentPage() == 1) {
+            loadRepairHistory();
+        } else {
+            pagination.setCurrentPage(1);
+        }
+    }
+
+    private void loadRepairHistory() {
+        if (isRepairHistoryLoading) return;
+        isRepairHistoryLoading = true;
+        final int pageIndex = pagination.getCurrentPage() - 1;
+        Task<RepairHistoryResult> task = getHistoryResultTask(pageIndex);
+
+        task.setOnSucceeded(event -> {
+            isRepairHistoryLoading = false;
+            RepairHistoryResult result = task.getValue();
+            if (result == null) {
+                root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load repair history.", AlertMessage.Type.ERROR)));
+                return;
+            }
+
+            repairHistory.setAll(result.records);
+
+            int firstRecordIndex = pageIndex * PAGE_SIZE + 1;
+            int lastRecordIndex = firstRecordIndex + result.records.size() - 1;
+            pagination.setPageCount((int) Math.ceil((double) result.totalRecords / PAGE_SIZE));
+
+            paginationLabel.setText("Showing %d-%d of %d repairs".formatted(firstRecordIndex, lastRecordIndex, result.totalRecords));
+        });
+
+        task.setOnFailed(event -> {
+            isRepairHistoryLoading = false;
+            paginationLabel.setText("Failed to load customers.");
+            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load repair history.", AlertMessage.Type.ERROR)));
+        });
+
+        Thread thread = new Thread(task, "load-repair-history-thread");
+        thread.setDaemon(true);
+        thread.start();
+
+    }
+
+    private Task<RepairHistoryResult> getHistoryResultTask(int pageIndex) {
+        LocalDate fromDate = fromDateField.getDateValue();
+        LocalDate toDate = toDateField.getDateValue();
+        String searchQuery = searchField.getInputValue().trim();
+
+        return new Task<>() {
+            @Override
+            protected RepairHistoryResult call() {
+                Result<Long> total = repairService.getTotalCount(searchQuery, getSelectedRepairStatuses(), fromDate, toDate);
+                Result<List<RepairRecord>> items = repairService.find(searchQuery, getSelectedRepairStatuses(), fromDate, toDate, pageIndex, PAGE_SIZE);
+
+                if (total.isError()) {
+                    root.fireEvent(new NotificationEvent(new Notification("Error", total.message(), AlertMessage.Type.ERROR)));
+                    return null;
+                }
+
+                if (items.isError()) {
+                    root.fireEvent(new NotificationEvent(new Notification("Error", items.message(), AlertMessage.Type.ERROR)));
+                    return null;
+                }
+                return new RepairHistoryResult(items.data(), Math.toIntExact(total.data()));
+            }
+        };
     }
 
     private TableCell<RepairRecord, RepairRecord> repairActionCell(TableColumn<RepairRecord, RepairRecord> column) {
@@ -146,15 +212,64 @@ public class RepairHistoryController {
                 viewButton.setGraphic(eyeIcon);
                 viewButton.getStyleClass().addAll("button-icon", "button-icon-sm", "button-outline");
                 viewButton.setFocusTraversable(false);
-                viewButton.setTooltip(new Tooltip("View repair"));
+
+                Tooltip tooltip = new Tooltip("View repair");
+                tooltip.setShowDelay(Duration.millis(500));
+                viewButton.setTooltip(tooltip);
             }
 
             @Override
             protected void updateItem(RepairRecord repair, boolean empty) {
                 super.updateItem(repair, empty);
-                setGraphic(empty || repair == null ? null : viewButton);
+                if (empty || repair == null) {
+                    setGraphic(null);
+                    return;
+                }
+                setGraphic(viewButton);
+                viewButton.setOnAction(_ -> showRepairDetails(repair));
             }
         };
+    }
+
+    private List<RepairStatus> getSelectedRepairStatuses() {
+        String selectedStatus = finalStatusFilter.getValue();
+        if (ALL_STATUSES.equals(selectedStatus)) {
+            return List.of(new RepairStatus("Collected"), new RepairStatus("Cancelled"));
+        }
+        return List.of(new RepairStatus(selectedStatus));
+    }
+
+    private void showRepairDetails(RepairRecord repair) {
+        RepairDetail repairDetail = new RepairDetail();
+        repairDetail.setRepairNumber(repair.getId() == null ? "—" : "REP" + repair.getId());
+        repairDetail.setDeviceName(String.join(" ",
+                Objects.toString(repair.getBrand(), ""),
+                Objects.toString(repair.getModel(), "")
+        ).trim());
+
+        String customerName = repair.getCustomer() == null
+                ? "—"
+                : Objects.toString(repair.getCustomer().getName(), "—");
+        String customerPhone = repair.getCustomer() == null
+                ? ""
+                : Objects.toString(repair.getCustomer().getPhone(), "");
+        repairDetail.setCustomerDetails(customerPhone.isBlank()
+                ? customerName
+                : customerName + " • " + customerPhone);
+        repairDetail.setReportedFault(repair.getReportedFault());
+
+        String status = repair.getRepairStatus() == null
+                ? "—"
+                : Objects.toString(repair.getRepairStatus().getStatus(), "—");
+        repairDetail.setEditableDetails(
+                repair.getDiagnosis(),
+                repair.getTechnicianNotes(),
+                Objects.toString(repair.getFinalServiceCharge(), ""),
+                status
+        );
+        repairDetail.setReadOnly(true);
+
+        root.fireEvent(new ContentDialogEvent(repairDetail));
     }
 
     private String formatDate(LocalDate date) {
@@ -162,7 +277,7 @@ public class RepairHistoryController {
     }
 
     private String formatRepairId(RepairRecord repair) {
-        return repair.getId() == null ? "—" : "REP-" + repair.getId();
+        return repair.getId() == null ? "—" : "REP" + repair.getId();
     }
 
     private String getDeviceName(RepairRecord repair) {
@@ -181,6 +296,9 @@ public class RepairHistoryController {
     }
 
     private String getStatusName(RepairRecord repair) {
-        return repair.getRepairStatusId() == null ? "—" : Objects.toString(repair.getRepairStatusId().getName(), "—");
+        return repair.getRepairStatus() == null ? "—" : Objects.toString(repair.getRepairStatus().getStatus(), "—");
+    }
+
+    private record RepairHistoryResult(List<RepairRecord> records, int totalRecords) {
     }
 }

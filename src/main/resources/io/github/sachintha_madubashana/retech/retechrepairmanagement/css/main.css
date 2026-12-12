@@ -19,6 +19,11 @@
 @import "component/dropdown.css";
 @import "component/repairDetail.css";
 @import "component/reports.css";
+@import "page/invoicesPayments.css";
+@import "page/partsAllocation.css";
+@import "component/contextMenu.css";
+@import "component/autocomplete.css";
+@import "component/contentDialog.css";
 
 /* ---------------------------------------------------------
    BASE

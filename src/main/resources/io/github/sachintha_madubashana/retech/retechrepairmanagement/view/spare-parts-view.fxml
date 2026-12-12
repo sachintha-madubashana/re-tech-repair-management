@@ -32,27 +32,27 @@
                 </HBox>
                 <HBox alignment="TOP_LEFT" spacing="12.0">
                     <children>
-                        <InputField fx:id="categoryField" iconEnabled="false" inputType="TEXT" labelText="Category" maxWidth="1.7976931348623157E308" promptText="Select category" HBox.hgrow="ALWAYS" />
+                        <DropdownSelect fx:id="categorySelect" labelText="Category" maxWidth="1.7976931348623157E308" required="true" HBox.hgrow="ALWAYS" />
                         <InputField fx:id="compatibleDeviceField" iconEnabled="false" inputType="TEXT" labelText="Compatible Device" maxWidth="1.7976931348623157E308" promptText="Brand / model" HBox.hgrow="ALWAYS" />
                     </children>
                 </HBox>
                 <HBox alignment="TOP_LEFT" spacing="12.0">
                     <children>
-                        <InputField fx:id="unitPriceField" iconEnabled="false" inputType="NUMBER" labelText="Unit Price (LKR)" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" />
-                        <InputField fx:id="stockQuantityField" iconEnabled="false" inputType="NUMBER" labelText="Stock Quantity" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" />
+                        <InputField fx:id="unitPriceField" iconEnabled="false" inputType="NUMBER" labelText="Unit Price (LKR)" maxWidth="1.7976931348623157E308" promptText="000.00" HBox.hgrow="ALWAYS" />
+                        <InputField fx:id="stockQuantityField" iconEnabled="false" inputType="NUMBER" labelText="Stock Quantity" maxWidth="1.7976931348623157E308" promptText="00" HBox.hgrow="ALWAYS" />
                     </children>
                 </HBox>
-                  <InputField fx:id="reorderLevelField" iconEnabled="false" inputType="NUMBER" labelText="Reorder Level" maxWidth="1.7976931348623157E308" />
+                  <InputField fx:id="reorderLevelField" iconEnabled="false" inputType="NUMBER" labelText="Reorder Level" maxWidth="1.7976931348623157E308" promptText="00" />
                 <Separator prefWidth="200.0" />
                 <HBox alignment="CENTER" spacing="10.0">
                     <children>
-                        <Button maxWidth="1.7976931348623157E308" onAction="#savePart" text="Save Part" HBox.hgrow="ALWAYS">
+                        <Button fx:id="saveButton" maxWidth="1.7976931348623157E308" text="Save Part" HBox.hgrow="ALWAYS">
                             <styleClass>
                                 <String fx:value="button" />
                                 <String fx:value="button-primary" />
                             </styleClass>
                         </Button>
-                        <Button onAction="#clearForm" text="Clear">
+                        <Button fx:id="clearButton" text="Clear">
                             <styleClass>
                                 <String fx:value="button" />
                                 <String fx:value="button-outline" />
@@ -65,7 +65,7 @@
         <VBox alignment="TOP_LEFT" minWidth="0.0" spacing="16.0" HBox.hgrow="ALWAYS">
             <HBox alignment="BOTTOM_LEFT" spacing="16.0">
                 <InputField fx:id="searchField" iconEnabled="false" inputType="TEXT" labelText="Search inventory" maxWidth="1.7976931348623157E308" promptText="Search inventory..." HBox.hgrow="ALWAYS" />
-                <Button onAction="#searchParts" text="Search">
+                <Button fx:id="searchButton" text="Search">
                     <styleClass>
                         <String fx:value="button" />
                         <String fx:value="button-primary" />

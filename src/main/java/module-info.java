@@ -10,6 +10,9 @@ module io.github.sachintha_madubashana.retech.retechrepairmanagement {
     requires password4j;
     requires modelmapper;
     requires java.naming;
+    requires mysql.connector.j;
+    requires java.desktop;
+    requires net.sf.jasperreports.core;
 
     opens io.github.sachintha_madubashana.retech.retechrepairmanagement to javafx.fxml;
     opens io.github.sachintha_madubashana.retech.retechrepairmanagement.controller to javafx.fxml;
