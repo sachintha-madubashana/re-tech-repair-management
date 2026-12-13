@@ -23,6 +23,7 @@
 @import "page/partsAllocation.css";
 @import "component/contextMenu.css";
 @import "component/autocomplete.css";
+@import "component/contentDialog.css";
 
 /* ---------------------------------------------------------
    BASE

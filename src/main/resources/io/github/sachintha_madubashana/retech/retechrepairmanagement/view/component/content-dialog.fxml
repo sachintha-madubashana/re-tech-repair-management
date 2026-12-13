@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import org.kordamp.ikonli.javafx.*?>
+
+<VBox spacing="0" styleClass="content-dialog" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1">
+    <HBox alignment="CENTER_RIGHT" styleClass="content-dialog-header">
+        <Button fx:id="closeButton" mnemonicParsing="false">
+            <graphic>
+                <FontIcon iconLiteral="fth-x" iconSize="16" />
+            </graphic>
+            <styleClass>
+                <String fx:value="button-ghost" />
+                <String fx:value="button-icon" />
+                <String fx:value="button-icon-sm" />
+                <String fx:value="content-dialog-close-button" />
+            </styleClass>
+        </Button>
+    </HBox>
+    <ScrollPane fx:id="contentScrollPane" fitToWidth="true" hbarPolicy="NEVER" styleClass="content-dialog-scroll-pane" vbarPolicy="AS_NEEDED" VBox.vgrow="ALWAYS">
+        <content>
+            <VBox fx:id="contentContainer" maxWidth="Infinity" />
+        </content>
+    </ScrollPane>
+</VBox>
