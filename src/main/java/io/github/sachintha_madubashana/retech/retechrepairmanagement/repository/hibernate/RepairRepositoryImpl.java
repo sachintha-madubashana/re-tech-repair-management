@@ -15,6 +15,7 @@ import org.hibernate.Transaction;
 import org.hibernate.query.Query;
 import org.modelmapper.ModelMapper;
 
+import java.time.LocalDate;
 import java.util.*;
 
 public class RepairRepositoryImpl implements RepairRepository {
@@ -44,7 +45,7 @@ public class RepairRepositoryImpl implements RepairRepository {
     }
 
     @Override
-    public List<RepairRecord> find(List<String> terms, List<RepairStatus> statuses, int page, int pageSize) {
+    public List<RepairRecord> find(List<String> terms, List<RepairStatus> statuses, LocalDate from, LocalDate to, int page, int pageSize) {
         if (page < 0) return List.of();
         if (pageSize <= 0) {
             throw new IllegalArgumentException("pageSize must be greater than zero");
@@ -53,9 +54,9 @@ public class RepairRepositoryImpl implements RepairRepository {
         StringBuilder queryString = new StringBuilder("FROM RepairRecordEntity r WHERE 1=1");
 
         List<String> searchTerms = normalizeTerms(terms);
-        Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses);
+        Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses, from, to);
 
-        queryString.append(" ORDER BY r.receivedDate");
+        queryString.append(" ORDER BY r.receivedDate ASC");
 
         try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Query<RepairRecordEntity> query = session.createQuery(queryString.toString(), RepairRecordEntity.class);
@@ -73,10 +74,10 @@ public class RepairRepositoryImpl implements RepairRepository {
     }
 
     @Override
-    public long count(List<String> terms, List<RepairStatus> statuses) {
+    public long count(List<String> terms, List<RepairStatus> statuses, LocalDate from, LocalDate to) {
         StringBuilder queryString = new StringBuilder("SELECT COUNT(r.id) FROM RepairRecordEntity r WHERE 1=1");
         List<String> searchTerms = normalizeTerms(terms);
-        Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses);
+        Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses, from, to);
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Query<Long> query = session.createQuery(queryString.toString(), Long.class);
@@ -115,9 +116,20 @@ public class RepairRepositoryImpl implements RepairRepository {
                     throw new IllegalArgumentException("Repair record does not exist: " + repairRecord.getId());
                 }
 
-                modelMapper.map(repairRecord, repairRecordEntity);
+                String statusName = repairRecord.getRepairStatus().getStatus().trim();
+                RepairStatusEntity repairStatusEntity = session.createQuery(
+                                "FROM RepairStatusEntity WHERE status = :status", RepairStatusEntity.class)
+                        .setParameter("status", statusName)
+                        .uniqueResult();
+                if (repairStatusEntity == null) {
+                    throw new IllegalArgumentException("Repair status does not exist: " + statusName);
+                }
 
-                session.merge(repairRecordEntity);
+                repairRecordEntity.setDiagnosis(repairRecord.getDiagnosis());
+                repairRecordEntity.setTechnicianNotes(repairRecord.getTechnicianNotes());
+                repairRecordEntity.setFinalServiceCharge(repairRecord.getFinalServiceCharge());
+                repairRecordEntity.setRepairStatus(repairStatusEntity);
+                repairRecord.getRepairStatus().setId(repairStatusEntity.getId());
                 transaction.commit();
                 return true;
             } catch (RuntimeException e) {
@@ -166,7 +178,7 @@ public class RepairRepositoryImpl implements RepairRepository {
                 .toList();
     }
 
-    private Map<String, Object> appendWhereClause(StringBuilder queryString, List<String> terms, List<RepairStatus> statuses) {
+    private Map<String, Object> appendWhereClause(StringBuilder queryString, List<String> terms, List<RepairStatus> statuses, LocalDate from, LocalDate to) {
         Map<String, Object> params = new HashMap<>();
 
         for (int i = 0; i < terms.size(); i++) {
@@ -174,15 +186,12 @@ public class RepairRepositoryImpl implements RepairRepository {
             String paramKey = "term" + i;
             queryString
                     .append(" AND (lower(cast(r.id as String)) LIKE :").append(paramKey)
-                    .append(" OR lower(r.brand) LIKE :").append(paramKey).append("_brand")
-                    .append(" OR lower(r.model) LIKE :").append(paramKey).append("_model")
-                    .append(" OR lower(r.serialNumber) LIKE :").append(paramKey).append("_serial_number")
+                    .append(" OR lower(r.brand) LIKE :").append(paramKey)
+                    .append(" OR lower(r.model) LIKE :").append(paramKey)
+                    .append(" OR lower(r.serialNumber) LIKE :").append(paramKey)
+                    .append(" OR lower(r.customer.name) LIKE :").append(paramKey)
                     .append(')');
             params.put(paramKey, terms.get(i));
-            params.put(paramKey + "_brand", terms.get(i));
-            params.put(paramKey + "_model", terms.get(i));
-            params.put(paramKey + "_serial_number", terms.get(i));
-
         }
         if (statuses != null && !statuses.isEmpty()) {
             queryString.append(" AND r.repairStatus.status IN (");
@@ -196,6 +205,18 @@ public class RepairRepositoryImpl implements RepairRepository {
             }
             queryString.append(")");
         }
+        if(from != null && to != null) {
+            queryString.append(" AND r.receivedDate BETWEEN :from AND :to");
+            params.put("from", from);
+            params.put("to", to);
+        } else if (from != null) {
+            queryString.append(" AND r.receivedDate >= :from");
+            params.put("from", from);
+        } else if (to != null) {
+            queryString.append(" AND r.receivedDate <= :to");
+            params.put("to", to);
+        }
+
         return params;
     }
 

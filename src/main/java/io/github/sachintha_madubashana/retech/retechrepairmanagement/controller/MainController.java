@@ -1,6 +1,7 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.Launcher;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.ContentDialogEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.DialogEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NavigationEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
@@ -110,6 +111,11 @@ public class MainController {
 
         rootPane.addEventHandler(DialogEvent.DIALOG_EVENT, event -> {
             showDialog(event.getTargetDialogData());
+            event.consume();
+        });
+
+        rootPane.addEventHandler(ContentDialogEvent.CONTENT_DIALOG, event -> {
+            dialogManager.showContentDialog(event.getContent());
             event.consume();
         });
 

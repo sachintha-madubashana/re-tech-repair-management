@@ -2,6 +2,8 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.view.compo
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.Launcher;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Pos;
@@ -34,9 +36,10 @@ public class RepairStatusSummaryCard extends VBox {
     private Button reportButton;
 
     @Getter
-    private List<Status> statuses = List.of();
+    private final ObservableList<Status> statuses;
 
-    public RepairStatusSummaryCard(String title, String period, List<Status> statuses) {
+    public RepairStatusSummaryCard(String title, String period, ObservableList<Status> statuses) {
+        this.statuses = Objects.requireNonNull(statuses);
         FXMLLoader fxmlLoader = new FXMLLoader(Launcher.class.getResource("view/component/repair-status-summary-card-view.fxml"));
         fxmlLoader.setRoot(this);
         fxmlLoader.setController(this);
@@ -49,7 +52,7 @@ public class RepairStatusSummaryCard extends VBox {
 
         setTitle(title);
         setPeriod(period);
-        setStatuses(statuses);
+        renderSummary();
     }
 
     @FXML
@@ -58,6 +61,7 @@ public class RepairStatusSummaryCard extends VBox {
         pieChart.setLabelsVisible(false);
         pieChart.setAnimated(false);
         pieChart.setStartAngle(90);
+        statuses.addListener((ListChangeListener<Status>) change -> renderSummary());
     }
 
     public String getTitle() {
@@ -81,8 +85,10 @@ public class RepairStatusSummaryCard extends VBox {
     }
 
     public void setStatuses(List<Status> statuses) {
-        this.statuses = List.copyOf(Objects.requireNonNull(statuses));
+        this.statuses.setAll(Objects.requireNonNull(statuses));
+    }
 
+    private void renderSummary() {
         long total = getTotalCount();
         totalLabel.setText(Long.toString(total));
         renderChart();

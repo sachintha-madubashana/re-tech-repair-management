@@ -46,8 +46,9 @@
 
 /* Rows */
 
-.data-table-view .table-row-cell {
-    -fx-background-color: -fx-background;
+.data-table-view .table-row-cell:odd,
+.data-table-view .table-row-cell:even {
+    -fx-background-color: -fx-table-row-background;
 
     -fx-border-color: -fx-border;
     -fx-border-width: 0 0 1px 0;

@@ -42,6 +42,9 @@ public class AppServices {
     private final RepairRecordService repairRecordService;
 
     @Getter
+    private final DashboardService dashboardService;
+
+    @Getter
     private final SparePartService sparePartService;
 
     @Getter
@@ -78,5 +81,6 @@ public class AppServices {
         sparePartAllocationService = new SparePartAllocationService(sparePartAllocationRepository);
         invoiceService = new InvoiceService(invoiceRepository, sparePartAllocationService);
         paymentMethodService = new PaymentMethodService(paymentMethodRepository);
+        dashboardService = new DashboardService(customerService, repairRecordService, sparePartService, invoiceService);
     }
 }
