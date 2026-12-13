@@ -9,6 +9,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.
 import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.List;
@@ -46,6 +47,18 @@ public class InvoiceService {
         return Result.success("Invoice added successfully", description, invoice);
     }
 
+    public Result<BigDecimal> getPaidAmountBetween(LocalDateTime from, LocalDateTime to) {
+        if (from == null || to == null || !from.isBefore(to)) {
+            return Result.error("Invalid invoice date range", "A valid start and end date are required.");
+        }
+
+        try {
+            return Result.success("Invoice revenue retrieved successfully", invoiceRepository.sumPaidAmountBetween(from, to));
+        } catch (RuntimeException _) {
+            return Result.error("Unable to retrieve invoice revenue", "Invoice revenue could not be retrieved.");
+        }
+    }
+
     private boolean showInvoice(Invoice invoice) {
         try {
             RepairRecord repair = invoice.getRepairRecord();
@@ -74,8 +87,7 @@ public class InvoiceService {
 
             ReportService.showInvoice(parameters, new JRBeanCollectionDataSource(allocationsResult.data()));
             return true;
-        } catch (RuntimeException exception) {
-            exception.printStackTrace();
+        } catch (RuntimeException _) {
             return false;
         }
     }
