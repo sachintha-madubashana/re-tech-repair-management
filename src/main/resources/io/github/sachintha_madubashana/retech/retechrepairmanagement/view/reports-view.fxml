@@ -23,7 +23,7 @@
                <children>
                   <InputField fx:id="fromDateField" iconEnabled="false" inputType="DATE" labelText="From" maxWidth="160.0" prefWidth="160.0" />
                   <InputField fx:id="toDateField" iconEnabled="false" inputType="DATE" labelText="To" maxWidth="160.0" prefWidth="160.0" />
-                  <Button mnemonicParsing="false" text="Generate Report">
+                  <Button fx:id="generateReportButton" mnemonicParsing="false" text="Generate Report">
                      <styleClass>
                         <String fx:value="button" />
                         <String fx:value="button-primary" />

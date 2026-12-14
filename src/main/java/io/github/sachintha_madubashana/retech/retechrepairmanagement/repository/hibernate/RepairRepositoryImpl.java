@@ -166,6 +166,28 @@ public class RepairRepositoryImpl implements RepairRepository {
         }
     }
 
+    @Override
+    public Map<RepairStatus, Long> countByStatus(List<RepairStatus> statuses, LocalDate from, LocalDate to) {
+        StringBuilder queryString = new StringBuilder("SELECT r.repairStatus.status, COUNT(r.id) FROM RepairRecordEntity r WHERE 1=1");
+        Map<String, Object> params = appendWhereClause(queryString, List.of(), statuses, from, to);
+        queryString.append(" GROUP BY r.repairStatus.status");
+
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            Query<Object[]> query = session.createQuery(queryString.toString(), Object[].class);
+            params.forEach(query::setParameter);
+
+            List<Object[]> results = query.getResultList();
+            Map<RepairStatus, Long> statusCounts = new HashMap<>();
+            for (Object[] result : results) {
+                String statusName = (String) result[0];
+                Long count = (Long) result[1];
+                statusCounts.put(new RepairStatus(statusName), count);
+            }
+            return statusCounts;
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Failed to count repair records by status.", e);
+        }
+    }
     private List<String> normalizeTerms(List<String> terms) {
         if (terms == null) {
             return List.of();

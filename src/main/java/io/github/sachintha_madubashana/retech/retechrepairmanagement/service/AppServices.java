@@ -59,6 +59,9 @@ public class AppServices {
     @Getter
     private final PaymentMethodService paymentMethodService;
 
+    @Getter
+    private final ReportService reportService;
+
     private AppServices() {
         UserRepository userRepository = new HibernateUserRepository();
         CustomerRepository customerRepository = new HibernateCustomerRepository();
@@ -82,5 +85,6 @@ public class AppServices {
         invoiceService = new InvoiceService(invoiceRepository, sparePartAllocationService);
         paymentMethodService = new PaymentMethodService(paymentMethodRepository);
         dashboardService = new DashboardService(customerService, repairRecordService, sparePartService, invoiceService);
+        reportService = new ReportService(invoiceRepository);
     }
 }

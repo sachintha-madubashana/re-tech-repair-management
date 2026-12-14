@@ -12,6 +12,7 @@ import org.hibernate.Session;
 import org.hibernate.Transaction;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.Objects;
@@ -75,6 +76,20 @@ public class InvoiceRepositoryImpl implements InvoiceRepository {
         }
     }
 
+    @Override
+    public Long countBetween(LocalDate from, LocalDate to) {
+        Objects.requireNonNull(from, "from must not be null");
+        Objects.requireNonNull(to, "to must not be null");
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            return session.createQuery("SELECT COUNT(i.id) FROM InvoiceEntity i WHERE i.invoiceDate >= :from AND i.invoiceDate < :to",
+                            Long.class)
+                    .setParameter("from", from.atStartOfDay())
+                    .setParameter("to", to.atStartOfDay())
+                    .uniqueResult();
+        } catch (RuntimeException e) {
+            throw new RuntimeException("Failed to count invoices between the specified dates.", e);
+        }
+    }
     private void mapToEntity(Session session, Invoice invoice, InvoiceEntity invoiceEntity) {
         if (invoice.getRepairRecord() == null || invoice.getRepairRecord().getId() == null
                 || invoice.getRepairRecord().getId() <= 0) {

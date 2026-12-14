@@ -88,11 +88,11 @@ public class DashboardService {
     }
 
     public Result<RepairStats> getSummaryRepairStats(){
-        Result<Long> receivedCount = repairRecordService.count(null, List.of(RECEIVED_STATUS));
-        Result<Long> diagnosingCount = repairRecordService.count(null, List.of(DIAGNOSING_STATUS));
-        Result<Long> inProgressCount = repairRecordService.count(null, List.of(IN_PROGRESS_STATUS));
-        Result<Long> readyCount = repairRecordService.count(null, List.of(READY_STATUS));
-        Result<Long> totalCount = repairRecordService.count(null, List.of(RECEIVED_STATUS, DIAGNOSING_STATUS, IN_PROGRESS_STATUS, READY_STATUS));
+        Result<Long> receivedCount = repairRecordService.getTotalCount(null, List.of(RECEIVED_STATUS));
+        Result<Long> diagnosingCount = repairRecordService.getTotalCount(null, List.of(DIAGNOSING_STATUS));
+        Result<Long> inProgressCount = repairRecordService.getTotalCount(null, List.of(IN_PROGRESS_STATUS));
+        Result<Long> readyCount = repairRecordService.getTotalCount(null, List.of(READY_STATUS));
+        Result<Long> totalCount = repairRecordService.getTotalCount(null, List.of(RECEIVED_STATUS, DIAGNOSING_STATUS, IN_PROGRESS_STATUS, READY_STATUS));
 
         if(receivedCount.isError() || diagnosingCount.isError() || inProgressCount.isError() || readyCount.isError() || totalCount.isError()) {
             return Result.error("Unable to retrieve repair statistics", "Repair statistics could not be retrieved.");

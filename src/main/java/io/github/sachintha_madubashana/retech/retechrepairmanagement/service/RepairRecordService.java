@@ -8,6 +8,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.Repair
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 public class RepairRecordService {
     private final RepairRepository repairRepository;
@@ -224,6 +225,19 @@ public class RepairRecordService {
             return Result.success("Total count retrieved successfully", count);
         } catch (RuntimeException _) {
             return Result.error("Unable to retrieve total count", "The total count of repair records could not be retrieved.");
+        }
+    }
+
+    public Result<Map<RepairStatus, Long>> getRepairCountByStatuses(List<RepairStatus> statuses, LocalDate from, LocalDate to) {
+        if (from == null || to == null || to.isBefore(from)) {
+            return Result.error("Invalid date range", "A valid 'from' and 'to' date is required to retrieve repair counts.");
+        }
+
+        try {
+            Map<RepairStatus, Long> count = repairRepository.countByStatus(statuses, from, to);
+            return Result.success("Repair count retrieved successfully", count);
+        } catch (RuntimeException _) {
+            return Result.error("Unable to retrieve repair count", "The count of repair records could not be retrieved.");
         }
     }
 
