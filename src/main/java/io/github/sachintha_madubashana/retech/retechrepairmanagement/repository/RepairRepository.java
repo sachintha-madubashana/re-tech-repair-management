@@ -5,6 +5,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Repai
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface RepairRepository {
@@ -12,6 +13,7 @@ public interface RepairRepository {
     boolean existsById(int id);
     List<RepairRecord> find(List<String> terms, List<RepairStatus> statuses, LocalDate from, LocalDate to, int page, int pageSize);
     long count(List<String> terms, List<RepairStatus> statuses, LocalDate from, LocalDate to);
+    Map<RepairStatus, Long> countByStatus(List<RepairStatus> statuses, LocalDate from, LocalDate to);
     boolean save(RepairRecord repairRecord);
     boolean update(RepairRecord repairRecord);
     boolean deleteById(int id);
