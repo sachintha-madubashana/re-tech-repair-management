@@ -87,7 +87,6 @@ public class InvoiceRepositoryImpl implements InvoiceRepository {
                     .setParameter("to", to.atStartOfDay())
                     .uniqueResult();
         } catch (RuntimeException e) {
-            e.printStackTrace();
             throw new RuntimeException("Failed to count invoices between the specified dates.", e);
         }
     }

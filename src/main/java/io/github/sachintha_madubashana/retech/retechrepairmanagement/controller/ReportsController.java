@@ -4,6 +4,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.resu
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NavigationEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notification;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatus;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.ReportStatusData;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SpareParts;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.navigation.ScenesManager;
@@ -16,10 +17,8 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.compon
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.StatsCard;
 import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
-import javafx.beans.binding.StringBinding;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
-import javafx.beans.value.ObservableNumberValue;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
@@ -33,12 +32,10 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.*;
 
-import javax.naming.Binding;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
 public class ReportsController {
 
@@ -60,28 +57,51 @@ public class ReportsController {
     @FXML
     private Button generateReportButton;
 
+    private Label period;
+
     private ObservableList<StockAlert> lowStockAlerts;
 
     private final SparePartService sparePartService = AppServices.getInstance().getSparePartService();
 
     private final ObjectProperty<ReportStatusData> statsData = new SimpleObjectProperty<>(new ReportStatusData(BigDecimal.ZERO, 0.0, 0, 0, BigDecimal.ZERO, 0));
 
+    private BarChart<String, Number> chart;
+    private Label noDataLabel;
+    private long reportRequestId;
+
     @FXML
     private void initialize() {
         lowStockAlerts = FXCollections.observableArrayList();
         loadLowStockAlerts();
 
-        fromDateField.setDateValue(LocalDate.now(ZoneId.systemDefault()).minusMonths(1));
-        toDateField.setDateValue(LocalDate.now(ZoneId.systemDefault()));
-
-        loadStatsCardData();
+        LocalDate today = LocalDate.now(ZoneId.systemDefault());
+        fromDateField.setDateValue(today.minusMonths(1));
+        toDateField.setDateValue(today);
 
         createStatsCards();
         createReportContent();
 
-        generateReportButton.setOnAction(event -> {
-            loadStatsCardData();
-        });
+        generateReportButton.setOnAction(event -> generateReport());
+        generateReport();
+    }
+
+    private void generateReport() {
+        LocalDate from = fromDateField.getDateValue();
+        LocalDate to = toDateField.getDateValue();
+        long requestId = ++reportRequestId;
+        if (from == null || to == null || to.isBefore(from)) {
+            root.fireEvent(new NotificationEvent(new Notification(
+                    "Invalid date range",
+                    "Select a valid reporting period.",
+                    AlertMessage.Type.ERROR
+            )));
+            return;
+        }
+
+        period.setText(from + "–" + to);
+        showChartMessage("Loading repair counts...");
+        loadStatsCardData(from, to, requestId);
+        loadRepairCounts(from, to, requestId);
     }
 
     private void createStatsCards() {
@@ -92,13 +112,20 @@ public class ReportsController {
             return CurrencyFormater.formatAmount(totalRevenue != null ? totalRevenue : BigDecimal.valueOf(0));
         }, statsData));
         totalRevenueCard.descriptionProperty().bind(Bindings.createStringBinding(() -> {
-            return "Up " + statsData.get().totalRevenuePercentage() + "% from last period";
+            double revenueChange = statsData.get().totalRevenuePercentage();
+            if (revenueChange > 0) {
+                return "Up " + revenueChange + "% from last period";
+            }
+            if (revenueChange < 0) {
+                return "Down " + Math.abs(revenueChange) + "% from last period";
+            }
+            return "No change from last period";
         }, statsData));
 
 
         StatsCard repairsCompletedCard = new StatsCard("", "", "REPAIRS COMPLETED", "");
         repairsCompletedCard.numberProperty().bind(Bindings.createStringBinding(() -> Integer.toString(statsData.get().repairsCompleted()), statsData));
-        repairsCompletedCard.descriptionProperty().bind(Bindings.createStringBinding(() -> "Average " + statsData.get().averageRepairsPerDay() + " days turnaround", statsData));
+        repairsCompletedCard.descriptionProperty().bind(Bindings.createStringBinding(() -> "Average " + statsData.get().averageRepairsPerDay() + " repairs per day", statsData));
 
         StatsCard averageInvoiceCard = new StatsCard("", "", "AVG. INVOICE VALUE", "");
         averageInvoiceCard.numberProperty().bind(Bindings.createStringBinding(() -> {
@@ -115,14 +142,15 @@ public class ReportsController {
         statsCardContainer.getChildren().setAll(totalRevenueCard, repairsCompletedCard, averageInvoiceCard);
     }
 
-    private void loadStatsCardData(){
+    private void loadStatsCardData(LocalDate from, LocalDate to, long requestId) {
         Task<ReportStatusData> loadStatsTask = new Task<>() {
             @Override
             protected ReportStatusData call() {
-                Result<ReportStatusData> totalRevenue = AppServices.getInstance().getReportService().getReportStatsData(fromDateField.getDateValue(), toDateField.getDateValue());
+                Result<ReportStatusData> totalRevenue = AppServices.getInstance().getReportService().getReportStatsData(from, to);
 
                 if(totalRevenue.isError() || totalRevenue.data() == null){
                     Platform.runLater(() -> {
+                        if (requestId != reportRequestId) return;
                         root.fireEvent(new NotificationEvent(new Notification("Error", totalRevenue.message(), AlertMessage.Type.ERROR)));
                     });
                     return new ReportStatusData(BigDecimal.ZERO, 0.0, 0, 0, BigDecimal.ZERO, 0);
@@ -133,15 +161,19 @@ public class ReportsController {
         };
 
         loadStatsTask.setOnSucceeded(event -> {
-            statsData.set(loadStatsTask.getValue());
+            if (requestId == reportRequestId) {
+                statsData.set(loadStatsTask.getValue());
+            }
 
         });
 
         loadStatsTask.setOnFailed(event -> {
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load stats data.", AlertMessage.Type.ERROR)));
+            if (requestId == reportRequestId) {
+                root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load stats data.", AlertMessage.Type.ERROR)));
+            }
         });
 
-        Thread loadThread = new Thread(loadStatsTask);
+        Thread loadThread = new Thread(loadStatsTask, "report-stats");
         loadThread.setDaemon(true);
         loadThread.start();
     }
@@ -162,7 +194,7 @@ public class ReportsController {
         Label title = new Label("Repair Counts by Status");
         title.getStyleClass().add("reports-panel-title");
 
-        Label period = new Label(fromDateField.getDateValue() + "–" + toDateField.getDateValue());
+        period = new Label(fromDateField.getDateValue() + "–" + toDateField.getDateValue());
         period.getStyleClass().add("reports-chart-period");
 
         Region spacer = new Region();
@@ -173,10 +205,10 @@ public class ReportsController {
         header.setAlignment(Pos.CENTER_LEFT);
 
         CategoryAxis statusAxis = new CategoryAxis();
-        NumberAxis countAxis = new NumberAxis(0, 80, 20);
+        NumberAxis countAxis = new NumberAxis();
         countAxis.setForceZeroInRange(true);
 
-        BarChart<String, Number> chart = new BarChart<>(statusAxis, countAxis);
+        chart = new BarChart<>(statusAxis, countAxis);
         chart.setAnimated(false);
         chart.setLegendVisible(false);
         chart.setCategoryGap(32);
@@ -188,38 +220,122 @@ public class ReportsController {
         chart.setMinHeight(260);
         chart.getStyleClass().add("reports-chart");
 
-        XYChart.Series<String, Number> repairCounts = new XYChart.Series<>();
-        List.of(
-                new RepairCount("Received", 18, "received"),
-                new RepairCount("Diagnosing", 26, "diagnosing"),
-                new RepairCount("In Progress", 47, "in-progress"),
-                new RepairCount("Ready", 34, "ready"),
-                new RepairCount("Collected", 61, "collected"),
-                new RepairCount("Cancelled", 9, "cancelled")
-        ).forEach(repairCount -> {
+        noDataLabel = new Label("No data for selected period");
+        noDataLabel.getStyleClass().add("reports-chart-no-data");
+        chart.setVisible(false);
+        chart.setManaged(false);
+        StackPane chartContainer = new StackPane(chart, noDataLabel);
+        chartContainer.setMinHeight(260);
+
+        VBox panel = new VBox(header, chartContainer);
+        panel.getStyleClass().add("reports-panel");
+        VBox.setVgrow(chartContainer, Priority.ALWAYS);
+        return panel;
+    }
+
+    private void loadRepairCounts(LocalDate from, LocalDate to, long requestId) {
+        Task<List<RepairCount>> loadRepairCountsTask = new Task<>() {
+            @Override
+            protected List<RepairCount> call() {
+                List<RepairStatus> statuses = List.of(
+                        new RepairStatus("Received"),
+                        new RepairStatus("Diagnosing"),
+                        new RepairStatus("In Progress"),
+                        new RepairStatus("Ready for Collection"),
+                        new RepairStatus("Collected"),
+                        new RepairStatus("Cancelled")
+                );
+                Result<Map<RepairStatus, Long>> result = AppServices.getInstance().getRepairRecordService()
+                        .getRepairCountByStatuses(statuses, from, to);
+                if (result.isError() || result.data() == null) {
+                    Platform.runLater(() -> {
+                        if (requestId != reportRequestId) return;
+                        root.fireEvent(new NotificationEvent(new Notification("Error", result.message(), AlertMessage.Type.ERROR)));
+                        showChartMessage("Unable to load repair counts.");
+                    });
+                    return null;
+                }
+
+                Map<String, Long> countsByStatus = new HashMap<>();
+                result.data().forEach((status, count) -> {
+                    if (status != null && status.getStatus() != null) {
+                        countsByStatus.put(status.getStatus().toLowerCase(Locale.ROOT), count);
+                    }
+                });
+                return statuses.stream()
+                        .map(status -> {
+                            String statusName = status.getStatus();
+                            long count = countsByStatus.getOrDefault(statusName.toLowerCase(Locale.ROOT), 0L);
+                            return new RepairCount(statusName, count, statusName.toLowerCase(Locale.ROOT));
+                        })
+                        .toList();
+            }
+        };
+
+        loadRepairCountsTask.setOnSucceeded(event -> {
+            List<RepairCount> repairCounts = loadRepairCountsTask.getValue();
+            if (repairCounts != null && requestId == reportRequestId) {
+                updateChartData(repairCounts);
+            }
+        });
+
+        loadRepairCountsTask.setOnFailed(event -> {
+            if (requestId == reportRequestId) {
+                root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load repair counts.", AlertMessage.Type.ERROR)));
+                showChartMessage("Unable to load repair counts.");
+            }
+        });
+
+        Thread loadThread = new Thread(loadRepairCountsTask, "repair-counts");
+        loadThread.setDaemon(true);
+        loadThread.start();
+    }
+
+    private void updateChartData(List<RepairCount> repairCountsTableData) {
+        if (chart == null) return;
+
+        if (repairCountsTableData.stream().noneMatch(repairCount -> repairCount.count() > 0)) {
+            showChartMessage("No data for selected period");
+            return;
+        }
+
+        noDataLabel.setVisible(false);
+        noDataLabel.setManaged(false);
+        chart.setVisible(true);
+        chart.setManaged(true);
+
+        XYChart.Series<String, Number> series = new XYChart.Series<>();
+        for (RepairCount repairCount : repairCountsTableData) {
             XYChart.Data<String, Number> data = new XYChart.Data<>(repairCount.status(), repairCount.count());
-            String barFill = getBarFill(repairCount.styleName());
-            data.nodeProperty().addListener((observable, oldNode, newNode) -> {
+            data.nodeProperty().addListener((obs, oldNode, newNode) -> {
                 if (newNode != null) {
-                    newNode.setStyle("-fx-bar-fill: " + barFill + "; -fx-background-color: " + barFill + ";");
+                    newNode.getStyleClass().add("reports-chart-bar");
+                    newNode.setStyle("-fx-bar-fill: " + getBarFill(repairCount.styleName()) + ";");
                 }
             });
-            repairCounts.getData().add(data);
-        });
-        chart.getData().add(repairCounts);
+            series.getData().add(data);
+        }
 
-        VBox panel = new VBox(header, chart);
-        panel.getStyleClass().add("reports-panel");
-        VBox.setVgrow(chart, Priority.ALWAYS);
-        return panel;
+        chart.getData().setAll(series);
+    }
+
+    private void showChartMessage(String message) {
+        if (chart == null || noDataLabel == null) return;
+
+        chart.getData().clear();
+        chart.setVisible(false);
+        chart.setManaged(false);
+        noDataLabel.setText(message);
+        noDataLabel.setVisible(true);
+        noDataLabel.setManaged(true);
     }
 
     private String getBarFill(String styleName) {
         return switch (styleName) {
             case "received" -> "derive(-fx-destructive, 40%)";
             case "diagnosing" -> "-fx-warning";
-            case "in-progress" -> "-fx-info";
-            case "ready" -> "-fx-success";
+            case "in progress" -> "-fx-info";
+            case "ready for collection" -> "-fx-success";
             case "collected" -> "derive(-fx-success, 40%)";
             case "cancelled" -> "-fx-destructive";
             default -> "-fx-destructive";
@@ -310,9 +426,11 @@ public class ReportsController {
 
                 Result<List<SpareParts>> result =  sparePartService.findLowStockSpareParts();
                 if(result.isError()){
-                    root.fireEvent(new NotificationEvent(new Notification("Error", result.message(), AlertMessage.Type.ERROR)));
+                    Platform.runLater(() -> root.fireEvent(new NotificationEvent(new Notification("Error", result.message(), AlertMessage.Type.ERROR))));
                     return Collections.emptyList();
                 }
+
+                if (result.data() == null) return Collections.emptyList();
 
                 return result.data().stream()
                         .map(sparePart -> new StockAlert(
@@ -330,7 +448,7 @@ public class ReportsController {
         });
 
         loadAlertsTask.setOnFailed(event -> {
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load repair history.", AlertMessage.Type.ERROR)));
+            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load low-stock alerts.", AlertMessage.Type.ERROR)));
         });
 
         Thread loadThread = new Thread(loadAlertsTask);
@@ -338,7 +456,7 @@ public class ReportsController {
         loadThread.start();
     }
 
-    private record RepairCount(String status, int count, String styleName) {}
+    private record RepairCount(String status, long count, String styleName) {}
 
     private record StockAlert(String partName, String partCode, int stock, int reorderLevel) {
     }
