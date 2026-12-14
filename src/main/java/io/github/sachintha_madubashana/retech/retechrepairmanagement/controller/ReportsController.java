@@ -1,9 +1,28 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NavigationEvent;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notification;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.ReportStatusData;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SpareParts;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.navigation.ScenesManager;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.SparePartService;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CurrencyFormater;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.ScrollableList;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.StatsCard;
+import javafx.application.Platform;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.StringBinding;
+import javafx.beans.property.ObjectProperty;
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.value.ObservableNumberValue;
 import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.chart.BarChart;
@@ -12,18 +31,19 @@ import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 
+import javax.naming.Binding;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
+import java.util.Collections;
 import java.util.List;
 
 public class ReportsController {
+
+    @FXML
+    private VBox root;
 
     @FXML
     private InputField fromDateField;
@@ -38,17 +58,54 @@ public class ReportsController {
     private HBox reportContentContainer;
 
     @FXML
+    private Button generateReportButton;
+
+    private ObservableList<StockAlert> lowStockAlerts;
+
+    private final SparePartService sparePartService = AppServices.getInstance().getSparePartService();
+
+    private final ObjectProperty<ReportStatusData> statsData = new SimpleObjectProperty<>(new ReportStatusData(BigDecimal.ZERO, 0.0, 0, 0, BigDecimal.ZERO, 0));
+
+    @FXML
     private void initialize() {
+        lowStockAlerts = FXCollections.observableArrayList();
+        loadLowStockAlerts();
+
         fromDateField.setDateValue(LocalDate.now(ZoneId.systemDefault()).minusMonths(1));
         toDateField.setDateValue(LocalDate.now(ZoneId.systemDefault()));
+
+        loadStatsCardData();
+
         createStatsCards();
         createReportContent();
+
+        generateReportButton.setOnAction(event -> {
+            loadStatsCardData();
+        });
     }
 
     private void createStatsCards() {
-        StatsCard totalRevenueCard = new StatsCard("", "LKR 1,284,500", "TOTAL REVENUE", "Up 18.4% from last period");
-        StatsCard repairsCompletedCard = new StatsCard("", "61", "REPAIRS COMPLETED", "Average 2.8 days turnaround");
-        StatsCard averageInvoiceCard = new StatsCard("", "LKR 21,057", "AVG. INVOICE VALUE", "Across 61 paid invoices");
+        StatsCard totalRevenueCard = new StatsCard("", "", "TOTAL REVENUE", "");
+
+        totalRevenueCard.numberProperty().bind(Bindings.createStringBinding(() -> {
+            BigDecimal totalRevenue = statsData.get().totalRevenue();
+            return CurrencyFormater.formatAmount(totalRevenue != null ? totalRevenue : BigDecimal.valueOf(0));
+        }, statsData));
+        totalRevenueCard.descriptionProperty().bind(Bindings.createStringBinding(() -> {
+            return "Up " + statsData.get().totalRevenuePercentage() + "% from last period";
+        }, statsData));
+
+
+        StatsCard repairsCompletedCard = new StatsCard("", "", "REPAIRS COMPLETED", "");
+        repairsCompletedCard.numberProperty().bind(Bindings.createStringBinding(() -> Integer.toString(statsData.get().repairsCompleted()), statsData));
+        repairsCompletedCard.descriptionProperty().bind(Bindings.createStringBinding(() -> "Average " + statsData.get().averageRepairsPerDay() + " days turnaround", statsData));
+
+        StatsCard averageInvoiceCard = new StatsCard("", "", "AVG. INVOICE VALUE", "");
+        averageInvoiceCard.numberProperty().bind(Bindings.createStringBinding(() -> {
+            BigDecimal averageInvoiceValue = statsData.get().averageInvoiceValue();
+            return CurrencyFormater.formatAmount(averageInvoiceValue != null ? averageInvoiceValue : BigDecimal.valueOf(0));
+        }, statsData));
+        averageInvoiceCard.descriptionProperty().bind(Bindings.createStringBinding(() -> "Across " + statsData.get().invoiceCount() + " paid invoices", statsData));
 
         List.of(totalRevenueCard, repairsCompletedCard, averageInvoiceCard).forEach(card -> {
             card.getStyleClass().add("reports-stats-card");
@@ -57,6 +114,38 @@ public class ReportsController {
 
         statsCardContainer.getChildren().setAll(totalRevenueCard, repairsCompletedCard, averageInvoiceCard);
     }
+
+    private void loadStatsCardData(){
+        Task<ReportStatusData> loadStatsTask = new Task<>() {
+            @Override
+            protected ReportStatusData call() {
+                Result<ReportStatusData> totalRevenue = AppServices.getInstance().getReportService().getReportStatsData(fromDateField.getDateValue(), toDateField.getDateValue());
+
+                if(totalRevenue.isError() || totalRevenue.data() == null){
+                    Platform.runLater(() -> {
+                        root.fireEvent(new NotificationEvent(new Notification("Error", totalRevenue.message(), AlertMessage.Type.ERROR)));
+                    });
+                    return new ReportStatusData(BigDecimal.ZERO, 0.0, 0, 0, BigDecimal.ZERO, 0);
+                }
+
+                return totalRevenue.data();
+            }
+        };
+
+        loadStatsTask.setOnSucceeded(event -> {
+            statsData.set(loadStatsTask.getValue());
+
+        });
+
+        loadStatsTask.setOnFailed(event -> {
+            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load stats data.", AlertMessage.Type.ERROR)));
+        });
+
+        Thread loadThread = new Thread(loadStatsTask);
+        loadThread.setDaemon(true);
+        loadThread.start();
+    }
+
 
     private void createReportContent() {
         VBox chartPanel = generateChart();
@@ -137,6 +226,7 @@ public class ReportsController {
         };
     }
 
+
     private VBox createLowStockAlerts() {
         ScrollableList<StockAlert> alerts = new ScrollableList<>(this::createStockAlertRow);
         alerts.getStyleClass().add("reports-low-stock-list");
@@ -144,14 +234,14 @@ public class ReportsController {
         Button lowStockBadge = new Button("● Low Stock");
         alerts.setHeaderText("Low-Stock Alerts", lowStockBadge);
         alerts.setColumnHeader(createStockColumnHeader());
-        alerts.addItems(FXCollections.observableArrayList(
-                new StockAlert("Samsung EB-BS901 Battery", "PRT-040", 2, 5),
-                new StockAlert("Laptop Cooling Fan 5V", "PRT-038", 3, 4)
-        ));
+        alerts.setItems(lowStockAlerts);
 
         Button openSparePartsButton = new Button("Open Spare Parts");
         openSparePartsButton.getStyleClass().addAll("button", "button-secondary", "reports-open-spare-parts-button");
         openSparePartsButton.setMaxWidth(Double.MAX_VALUE);
+        openSparePartsButton.setOnAction(event -> {
+            root.fireEvent(new NavigationEvent(ScenesManager.SPARE_PARTS));
+        });
 
         StackPane buttonContainer = new StackPane(openSparePartsButton);
         buttonContainer.getStyleClass().add("reports-open-spare-parts-container");
@@ -213,8 +303,42 @@ public class ReportsController {
         return row;
     }
 
-    private record RepairCount(String status, int count, String styleName) {
+    private void loadLowStockAlerts() {
+        Task<List<StockAlert>> loadAlertsTask = new Task<>() {
+            @Override
+            protected List<StockAlert> call() {
+
+                Result<List<SpareParts>> result =  sparePartService.findLowStockSpareParts();
+                if(result.isError()){
+                    root.fireEvent(new NotificationEvent(new Notification("Error", result.message(), AlertMessage.Type.ERROR)));
+                    return Collections.emptyList();
+                }
+
+                return result.data().stream()
+                        .map(sparePart -> new StockAlert(
+                                sparePart.getName(),
+                                sparePart.getId().toString(),
+                                sparePart.getStockQuantity(),
+                                sparePart.getReorderLevel()
+                        ))
+                        .toList();
+            }
+        };
+
+        loadAlertsTask.setOnSucceeded(event -> {
+            lowStockAlerts.setAll(loadAlertsTask.getValue());
+        });
+
+        loadAlertsTask.setOnFailed(event -> {
+            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load repair history.", AlertMessage.Type.ERROR)));
+        });
+
+        Thread loadThread = new Thread(loadAlertsTask);
+        loadThread.setDaemon(true);
+        loadThread.start();
     }
+
+    private record RepairCount(String status, int count, String styleName) {}
 
     private record StockAlert(String partName, String partCode, int stock, int reorderLevel) {
     }
