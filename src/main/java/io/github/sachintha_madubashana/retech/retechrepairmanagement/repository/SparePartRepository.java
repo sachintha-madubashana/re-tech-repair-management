@@ -10,6 +10,7 @@ public interface SparePartRepository {
     Optional<SpareParts> findById(int id);
     List<SpareParts> find(List<String> terms, SparePartCategory category, int page, int pageSize);
     long count(SparePartCategory category);
+    long count(List<String> terms, SparePartCategory category);
     boolean save(SpareParts sparePart);
     boolean update(SpareParts sparePart);
     boolean deleteById(int id);
