@@ -114,6 +114,10 @@ public class SparePartAllocationService {
         if (!isValidPrice(allocation.getLineTotalPrice())) {
             return "Line total price must be non-negative and fit within 10 digits and 2 decimal places.";
         }
+        BigDecimal expectedLineTotal = allocation.getRecordedUnitPrice().multiply(BigDecimal.valueOf(allocation.getQuantity()));
+        if (expectedLineTotal.compareTo(allocation.getLineTotalPrice()) != 0) {
+            return "Line total price must equal the recorded unit price multiplied by the quantity.";
+        }
         return null;
     }
 
