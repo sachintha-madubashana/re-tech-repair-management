@@ -1,19 +1,21 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.DialogEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.DialogData;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notification;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SparePartCategory;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SpareParts;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.DropdownSelect;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.SparePartService;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.Pagination;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataColumn;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataTable;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
@@ -24,9 +26,13 @@ import javafx.util.Duration;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public class SparePartsController {
+    private static final int PAGE_SIZE = 10;
+
+    private final SparePartService sparePartService = AppServices.getInstance().getSparePartService();
 
     @FXML
     private HBox root;
@@ -73,20 +79,44 @@ public class SparePartsController {
 
     private ObservableList<SpareParts> spareParts;
 
+    private ObservableList<SparePartCategory> categories;
+
+    private String searchTerms = "";
+
+    private int loadRequestId;
+
+    private SpareParts editingPart;
+
     @FXML
     private void initialize() {
         spareParts = FXCollections.observableArrayList();
-        categorySelect.setItems(FXCollections.observableArrayList(AppServices.getInstance().getSparePartCategoryService().findAll().data()));
+        categories = FXCollections.observableArrayList();
+        categorySelect.setItems(categories);
 
-        Result<List<SpareParts>> sparePartsResult = AppServices.getInstance().getSparePartService().find("", null, 0, 10);
-        if (sparePartsResult.isError()) {
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load spare parts: " + sparePartsResult.message(), AlertMessage.Type.ERROR)));
+        loadCategories();
+        generateSparePartsTable();
+
+        initializeListeners();
+        loadSpareParts();
+    }
+
+    private void initializeListeners() {
+        searchField.setOnInputChange((obs, oldValue, newValue) -> {
+            filterSpareParts(newValue);
+        });
+
+        saveButton.setOnAction(event -> save());
+        clearButton.setOnAction(event -> clearForm());
+        searchButton.setOnAction(event -> filterSpareParts(searchField.getInputValue()));
+    }
+
+    private void loadCategories() {
+        Result<List<SparePartCategory>> categoryResult = AppServices.getInstance().getSparePartCategoryService().findAll();
+        if (categoryResult.isError()) {
+            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load spare part categories: " + categoryResult.message(), AlertMessage.Type.ERROR)));
             return;
         }
-        spareParts.addAll(sparePartsResult.isSuccess() ? sparePartsResult.data() : List.of());
-
-        generateSparePartsTable();
-        clearButton.setOnAction(event -> clearForm());
+        categories.addAll(categoryResult.data());
     }
 
     private void generateSparePartsTable() {
@@ -105,9 +135,9 @@ public class SparePartsController {
         table.setItems(spareParts);
 
         pagination = new Pagination();
+        pagination.currentPageProperty().addListener((observable, oldPage, newPage) -> loadSpareParts());
 
-        paginationLabel = new Label("Showing 1-%d of %d spare parts".formatted(
-                table.getItems().size(), table.getItems().size()));
+        paginationLabel = new Label("Showing 0-0 of 0 spare parts");
         paginationLabel.getStyleClass().add("text-caption");
         paginationLabel.setAlignment(Pos.CENTER_LEFT);
         paginationLabel.setMaxWidth(Double.MAX_VALUE);
@@ -203,12 +233,238 @@ public class SparePartsController {
         stockQuantityField.clear();
         reorderLevelField.clear();
         searchField.clear();
+        clearFormErrors();
+        editingPart = null;
+        saveButton.setText("Save Part");
+    }
+
+    private void filterSpareParts(String searchText) {
+        searchTerms = searchText == null ? "" : searchText;
+        if (pagination.getCurrentPage() == 1) {
+            loadSpareParts();
+        } else {
+            pagination.setCurrentPage(1);
+        }
+    }
+
+    private void loadSpareParts() {
+        int requestId = ++loadRequestId;
+        int pageIndex = pagination.getCurrentPage() - 1;
+        String query = searchTerms;
+
+        Task<SparePartPageResult> loadTask = new Task<>() {
+            @Override
+            protected SparePartPageResult call() throws Exception {
+                Result<Long> countResult = sparePartService.count(query, null);
+                if (countResult.isError()) {
+                    root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load spare part count: " + countResult.message(), AlertMessage.Type.ERROR)));
+                    return null;
+                }
+
+                Result<List<SpareParts>> sparePartsResult = sparePartService.find(query, null, pageIndex, PAGE_SIZE);
+                if (sparePartsResult.isError()) {
+                    root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load spare parts: " + sparePartsResult.message(), AlertMessage.Type.ERROR)));
+                    return null;
+                }
+                return new SparePartPageResult(countResult.data(), sparePartsResult.data());
+            }
+        };
+
+        loadTask.setOnSucceeded(e -> {
+            if (requestId != loadRequestId) {
+                return;
+            }
+
+            SparePartPageResult result = loadTask.getValue();
+
+            if (result == null) {
+                root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load spare parts", AlertMessage.Type.ERROR)));
+                return;
+            }
+
+            spareParts.setAll(result.spareParts());
+
+            int firstRecordIndex = pageIndex * PAGE_SIZE + 1;
+            int lastRecordIndex = firstRecordIndex + result.spareParts.size() - 1;
+            pagination.setPageCount((int) Math.ceil((double) result.totalSpareParts / PAGE_SIZE));
+
+            paginationLabel.setText("Showing %d-%d of %d repairs".formatted(firstRecordIndex, lastRecordIndex, result.totalSpareParts()));
+        });
+
+        loadTask.setOnFailed(e -> {
+            if (requestId != loadRequestId) {
+                return;
+            }
+            Throwable exception = loadTask.getException();
+            paginationLabel.setText("Failed to load spare parts.");
+            root.fireEvent(new NotificationEvent(new Notification("Error", exception.getMessage(), AlertMessage.Type.ERROR)));
+        });
+
+        Thread thread = new Thread(loadTask, "load-spare-parts-" + requestId);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private void save() {
+        SpareParts sparePart = createSparePartFromForm(editingPart == null ? null : editingPart.getId());
+        if (sparePart == null) {
+            return;
+        }
+
+        boolean updating = editingPart != null;
+        root.fireEvent(new DialogEvent(new DialogData(
+                AlertDialog.Type.PRIMARY,
+                updating ? "Update Spare Part?" : "Save Spare Part?",
+                updating ? "This action will update the spare part information." : "This action will add the spare part to inventory.",
+                new FontIcon(updating ? Feather.EDIT : Feather.PLUS),
+                updating ? "Update" : "Save",
+                "Cancel",
+                () -> {
+                    Result<SpareParts> result = updating
+                            ? sparePartService.update(sparePart)
+                            : sparePartService.register(sparePart);
+                    if (handleSaveResult(result)) {
+                        clearForm();
+                        refreshSpareParts();
+                    }
+                },
+                () -> root.fireEvent(new NotificationEvent(new Notification(
+                        updating ? "Update canceled" : "Save canceled",
+                        "The spare part was not changed.", AlertMessage.Type.INFO)))
+        )));
     }
 
     private void editPart(SpareParts part) {
+        editingPart = part;
+        partIdField.setInputValue(part.getId() == null ? "" : "PRT" + part.getId());
+        partNameField.setInputValue(part.getName());
+        categorySelect.setValue(part.getCategory());
+        compatibleDeviceField.setInputValue(part.getCompatibleDevices());
+        unitPriceField.setInputValue(part.getUnitPrice() == null ? "" : part.getUnitPrice().toPlainString());
+        stockQuantityField.setInputValue(part.getStockQuantity() == null ? "" : part.getStockQuantity().toString());
+        reorderLevelField.setInputValue(part.getReorderLevel() == null ? "" : part.getReorderLevel().toString());
+        clearFormErrors();
+        saveButton.setText("Update Part");
     }
 
     private void deletePart(SpareParts part) {
+        root.fireEvent(new DialogEvent(new DialogData(
+                AlertDialog.Type.PRIMARY,
+                "Delete Spare Part?",
+                "Are you sure you want to delete %s? This action cannot be undone.".formatted(part.getName()),
+                new FontIcon(Feather.TRASH),
+                "Delete",
+                "Cancel",
+                () -> {
+                    Result<Void> result = sparePartService.deleteById(part.getId());
+                    showResult(result);
+                    if (result.isSuccess()) {
+                        if (editingPart != null && editingPart.getId().equals(part.getId())) {
+                            clearForm();
+                        }
+                        refreshSpareParts();
+                    }
+                },
+                () -> root.fireEvent(new NotificationEvent(new Notification("Delete canceled", "The spare part was not deleted.", AlertMessage.Type.INFO)))
+        )));
+    }
+
+    private SpareParts createSparePartFromForm(Integer id) {
+        clearFormErrors();
+
+        String name = partNameField.getInputValue().trim();
+        String compatibleDevices = compatibleDeviceField.getInputValue().trim();
+        SparePartCategory category = categorySelect.getValue();
+        String nameError = name.isEmpty() || name.length() > 100
+                ? "A spare part name of 1 to 100 characters is required."
+                : null;
+        String categoryError = category == null ? "A spare part category is required." : null;
+        String compatibleDevicesError = compatibleDevices.length() > 100
+                ? "Compatible devices cannot exceed 100 characters."
+                : null;
+
+        partNameField.setErrorMessage(nameError);
+        categorySelect.setError(categoryError);
+        compatibleDeviceField.setErrorMessage(compatibleDevicesError);
+
+        BigDecimal unitPrice = parseUnitPrice();
+        Integer stockQuantity = parseNonNegativeInteger(stockQuantityField, "Stock quantity");
+        Integer reorderLevel = parseNonNegativeInteger(reorderLevelField, "Reorder level");
+
+        if (nameError != null || categoryError != null || compatibleDevicesError != null
+                || unitPrice == null || stockQuantity == null || reorderLevel == null) {
+            return null;
+        }
+
+        return new SpareParts(id, name, category, compatibleDevices.isEmpty() ? null : compatibleDevices,
+                unitPrice, stockQuantity, reorderLevel);
+    }
+
+    private BigDecimal parseUnitPrice() {
+        String value = unitPriceField.getInputValue().trim();
+        if (value.isEmpty()) {
+            unitPriceField.setErrorMessage("Unit price is required.");
+            return null;
+        }
+
+        try {
+            BigDecimal unitPrice = new BigDecimal(value);
+            if (unitPrice.signum() < 0 || unitPrice.scale() > 2 || unitPrice.precision() - unitPrice.scale() > 8) {
+                unitPriceField.setErrorMessage("Unit price must be non-negative and fit within 10 digits and 2 decimal places.");
+                return null;
+            }
+            return unitPrice;
+        } catch (NumberFormatException _) {
+            unitPriceField.setErrorMessage("Enter a valid unit price.");
+            return null;
+        }
+    }
+
+    private Integer parseNonNegativeInteger(InputField field, String label) {
+        String value = field.getInputValue().trim();
+        if (value.isEmpty()) {
+            field.setErrorMessage(label + " is required.");
+            return null;
+        }
+
+        try {
+            int quantity = Integer.parseInt(value);
+            if (quantity < 0) {
+                field.setErrorMessage(label + " must be a non-negative whole number.");
+                return null;
+            }
+            return quantity;
+        } catch (NumberFormatException _) {
+            field.setErrorMessage(label + " must be a non-negative whole number.");
+            return null;
+        }
+    }
+
+    private void clearFormErrors() {
+        partNameField.clearError();
+        categorySelect.clearError();
+        compatibleDeviceField.clearError();
+        unitPriceField.clearError();
+        stockQuantityField.clearError();
+        reorderLevelField.clearError();
+    }
+
+    private boolean handleSaveResult(Result<SpareParts> result) {
+        showResult(result);
+        return result.isSuccess();
+    }
+
+    private void showResult(Result<?> result) {
+        AlertMessage.Type type = result.isSuccess() ? AlertMessage.Type.SUCCESS : AlertMessage.Type.ERROR;
+        root.fireEvent(new NotificationEvent(new Notification(result.message(), result.description(), type)));
+    }
+
+    private void refreshSpareParts() {
+        if (pagination.getCurrentPage() == 1) {
+            loadSpareParts();
+        } else {
+            pagination.setCurrentPage(1);
+        }
     }
 
     private String partStatus(SpareParts part) {
@@ -226,5 +482,8 @@ public class SparePartsController {
             return "—";
         }
         return "PRT" + part.getId() + " • " + part.getCategory().getName();
+    }
+
+    private record SparePartPageResult(long totalSpareParts, List<SpareParts> spareParts) {
     }
 }
