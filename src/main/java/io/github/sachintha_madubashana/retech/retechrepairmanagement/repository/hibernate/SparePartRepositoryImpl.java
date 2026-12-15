@@ -138,6 +138,21 @@ public class SparePartRepositoryImpl implements SparePartRepository {
         }
     }
 
+    @Override
+    public List<SpareParts> findLowStockSpareParts() {
+        try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            List<SparePartEntity> lowStockSpareParts = session.createQuery(
+                            "FROM SparePartEntity s JOIN FETCH s.category WHERE s.stockQuantity <= s.reorderLevel",
+                            SparePartEntity.class)
+                    .getResultList();
+            return lowStockSpareParts.stream()
+                    .map(this::toDto)
+                    .toList();
+        } catch (RuntimeException exception) {
+            throw new RuntimeException("Failed to retrieve low stock spare parts.", exception);
+        }
+    }
+
     private List<String> normalizeTerms(List<String> terms) {
         if (terms == null) {
             return List.of();

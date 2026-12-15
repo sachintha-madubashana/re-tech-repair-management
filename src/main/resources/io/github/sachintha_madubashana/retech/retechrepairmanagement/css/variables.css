@@ -61,8 +61,9 @@
 
     /* ---------- Data Table ---------- */
     -fx-table-header: #F8F8FA;
+    -fx-table-row-background: #FFFFFF;
     -fx-table-row-hover: #F8FAFC;
-    -fx-table-row-selected: #F0FDF4;
+    -fx-table-row-selected: #e4e4e4;
 
     /* ---------- Sidebar ---------- */
     -fx-sidebar: #18181B;

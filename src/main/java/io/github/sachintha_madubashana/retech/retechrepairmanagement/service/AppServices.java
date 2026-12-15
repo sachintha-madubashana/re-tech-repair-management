@@ -2,6 +2,8 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.service;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.CustomerRepository;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.DeviceTypeRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.InvoiceRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.PaymentMethodRepository;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.RepairRepository;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.SparePartAllocationRepository;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.SparePartRepository;
@@ -11,6 +13,8 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.DeviceTypeRepositoryImpl;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.HibernateCustomerRepository;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.HibernateUserRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.InvoiceRepositoryImpl;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.PaymentMethodRepositoryImpl;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.RepairRepositoryImpl;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.SparePartAllocationRepositoryImpl;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.SparePartRepositoryImpl;
@@ -38,6 +42,9 @@ public class AppServices {
     private final RepairRecordService repairRecordService;
 
     @Getter
+    private final DashboardService dashboardService;
+
+    @Getter
     private final SparePartService sparePartService;
 
     @Getter
@@ -45,6 +52,15 @@ public class AppServices {
 
     @Getter
     private final SparePartAllocationService sparePartAllocationService;
+
+    @Getter
+    private final InvoiceService invoiceService;
+
+    @Getter
+    private final PaymentMethodService paymentMethodService;
+
+    @Getter
+    private final ReportService reportService;
 
     private AppServices() {
         UserRepository userRepository = new HibernateUserRepository();
@@ -55,6 +71,8 @@ public class AppServices {
         SparePartRepository sparePartRepository = new SparePartRepositoryImpl();
         SparePartCategoryRepository sparePartCategoryRepository = new SparePartCategoryRepositoryImpl();
         SparePartAllocationRepository sparePartAllocationRepository = new SparePartAllocationRepositoryImpl();
+        InvoiceRepository invoiceRepository = new InvoiceRepositoryImpl();
+        PaymentMethodRepository paymentMethodRepository = new PaymentMethodRepositoryImpl();
 
         authenticationService = new AuthenticationService(userRepository);
         customerService = new CustomerService(customerRepository);
@@ -64,5 +82,9 @@ public class AppServices {
         sparePartService = new SparePartService(sparePartRepository);
         sparePartCategoryService = new SparePartCategoryService(sparePartCategoryRepository);
         sparePartAllocationService = new SparePartAllocationService(sparePartAllocationRepository);
+        invoiceService = new InvoiceService(invoiceRepository, sparePartAllocationService);
+        paymentMethodService = new PaymentMethodService(paymentMethodRepository);
+        dashboardService = new DashboardService(customerService, repairRecordService, sparePartService, invoiceService);
+        reportService = new ReportService(invoiceRepository);
     }
 }

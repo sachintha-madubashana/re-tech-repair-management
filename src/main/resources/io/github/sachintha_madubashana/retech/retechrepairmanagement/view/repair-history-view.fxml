@@ -5,13 +5,13 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<VBox fx:id="root" alignment="TOP_LEFT" minHeight="0.0" minWidth="0.0" spacing="24.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.RepairHistoryController">
+<VBox fx:id="root" alignment="TOP_LEFT" spacing="24.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.RepairHistoryController">
     <styleClass>
         <String fx:value="bg" />
         <String fx:value="container-spacing-with-padding" />
     </styleClass>
     <children>
-        <VBox fx:id="repairHistoryCard" alignment="TOP_LEFT" minHeight="0.0" minWidth="0.0" spacing="18.0" VBox.vgrow="ALWAYS">
+        <VBox fx:id="repairHistoryCard" alignment="TOP_LEFT" spacing="18.0" VBox.vgrow="ALWAYS">
             <children>
                 <HBox alignment="CENTER_LEFT" spacing="16.0">
                     <children>
@@ -23,10 +23,10 @@
                 <Separator />
                 <HBox alignment="BOTTOM_CENTER" spacing="16.0">
                     <children>
-                        <InputField fx:id="fromDateField" iconEnabled="false" inputType="DATE" labelText="From Date" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" />
-                        <InputField fx:id="toDateField" iconEnabled="false" inputType="DATE" labelText="To Date" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" />
+                        <InputField fx:id="fromDateField" iconEnabled="false" inputType="DATE" labelText="From Date" maxWidth="1.7976931348623157E308" promptText="Enter a Date" HBox.hgrow="ALWAYS" />
+                        <InputField fx:id="toDateField" iconEnabled="false" inputType="DATE" labelText="To Date" maxWidth="1.7976931348623157E308" promptText="Enter a Date" HBox.hgrow="ALWAYS" />
                         <DropdownSelect fx:id="finalStatusFilter" labelText="Final Status" maxHeight="1.7976931348623157E308" maxWidth="1.7976931348623157E308" HBox.hgrow="ALWAYS" />
-                        <Button maxWidth="1.7976931348623157E308" onAction="#applyFilters" text="Apply Filters" HBox.hgrow="ALWAYS">
+                        <Button fx:id="applyFilter" maxWidth="1.7976931348623157E308" text="Apply Filters" HBox.hgrow="ALWAYS">
                             <styleClass>
                                 <String fx:value="button" />
                                 <String fx:value="button-primary" />
@@ -35,7 +35,7 @@
                     </children>
                 </HBox>
                 <Separator />
-                <VBox fx:id="repairTablePanel" alignment="TOP_LEFT" minHeight="0.0" minWidth="0.0" spacing="16.0" VBox.vgrow="ALWAYS" />
+                <VBox fx:id="repairTablePanel" alignment="TOP_LEFT" spacing="16.0" VBox.vgrow="ALWAYS" />
             </children>
         </VBox>
     </children>

@@ -112,6 +112,15 @@ public class SparePartService {
         return Result.success("Spare part deleted successfully", "The spare part has been deleted.");
     }
 
+    public Result<List<SpareParts>> findLowStockSpareParts(){
+        try {
+            List<SpareParts> lowStockSpareParts = sparePartRepository.findLowStockSpareParts();
+            return Result.success("Low stock spare parts retrieved successfully", lowStockSpareParts);
+        } catch (RuntimeException _) {
+            return Result.error("Unable to retrieve low stock spare parts", "Low stock spare parts could not be retrieved.");
+        }
+    }
+
     private String validate(SpareParts sparePart) {
         if (sparePart == null) {
             return "Spare part information is required.";

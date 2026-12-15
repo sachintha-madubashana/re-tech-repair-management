@@ -1,5 +1,6 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component;
 
+import javafx.beans.property.StringProperty;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -109,4 +110,17 @@ public class StatsCard extends HBox {
         iconContainer.setVisible(hasIcon);
         iconContainer.setManaged(hasIcon);
     }
+
+    public StringProperty titleProperty() {
+        return titleLabel.textProperty();
+    }
+
+    public StringProperty numberProperty() {
+        return numberLabel.textProperty();
+    }
+
+    public StringProperty descriptionProperty() {
+        return descriptionLabel.textProperty();
+    }
+
 }
