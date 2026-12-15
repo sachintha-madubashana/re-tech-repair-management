@@ -61,8 +61,13 @@ public class SparePartRepositoryImpl implements SparePartRepository {
 
     @Override
     public long count(SparePartCategory category) {
+        return count(List.of(), category);
+    }
+
+    @Override
+    public long count(List<String> terms, SparePartCategory category) {
         StringBuilder queryString = new StringBuilder("SELECT COUNT(s.id) FROM SparePartEntity s WHERE 1=1");
-        Map<String, Object> params = appendWhereClause(queryString, List.of(), category);
+        Map<String, Object> params = appendWhereClause(queryString, normalizeTerms(terms), category);
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Query<Long> query = session.createQuery(queryString.toString(), Long.class);
@@ -116,7 +121,10 @@ public class SparePartRepositoryImpl implements SparePartRepository {
             Transaction transaction = session.beginTransaction();
             try {
                 SparePartEntity sparePartEntity = session.find(SparePartEntity.class, id);
-                if (sparePartEntity == null) return false;
+                if (sparePartEntity == null) {
+                    transaction.rollback();
+                    return false;
+                }
 
                 session.remove(sparePartEntity);
                 transaction.commit();

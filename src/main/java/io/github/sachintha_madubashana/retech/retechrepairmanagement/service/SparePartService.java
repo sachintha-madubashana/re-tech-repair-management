@@ -30,11 +30,19 @@ public class SparePartService {
     }
 
     public Result<List<SpareParts>> find(String query, SparePartCategory category, int page, int pageSize) {
-        List<String> searchTerms = query == null || query.isBlank() ? List.of() : List.of(query.trim().split("\\s+"));
+        List<String> searchTerms = searchTerms(query);
         try {
             return Result.success("Spare parts retrieved successfully", sparePartRepository.find(searchTerms, category, page, pageSize));
         } catch (RuntimeException _) {
             return Result.error("Unable to retrieve spare parts", "Spare parts could not be retrieved.");
+        }
+    }
+
+    public Result<Long> count(String query, SparePartCategory category) {
+        try {
+            return Result.success("Spare part count retrieved successfully", sparePartRepository.count(searchTerms(query), category));
+        } catch (RuntimeException _) {
+            return Result.error("Unable to retrieve spare part count", "The spare part count could not be retrieved.");
         }
     }
 
@@ -147,6 +155,10 @@ public class SparePartService {
             return "Reorder level must be a non-negative number.";
         }
         return null;
+    }
+
+    private List<String> searchTerms(String query) {
+        return query == null || query.isBlank() ? List.of() : List.of(query.trim().split("\\s+"));
     }
 
     private void normalize(SpareParts sparePart) {

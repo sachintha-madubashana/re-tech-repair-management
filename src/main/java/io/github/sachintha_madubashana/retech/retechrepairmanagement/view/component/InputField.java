@@ -173,7 +173,7 @@ public class InputField extends VBox {
                         return;
                     }
 
-                    if (!newValue.matches("\\d*")) {
+                    if (!newValue.matches("\\d*(\\.\\d*)?")) {
                         textField.setText(oldValue);
                     }
                 }
