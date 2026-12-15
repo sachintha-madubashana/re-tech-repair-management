@@ -6,6 +6,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.en
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.SparePartEntity;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SparePartAllocation;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.SparePartAllocationRepository;
+import jakarta.persistence.LockModeType;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 import org.modelmapper.ModelMapper;
@@ -30,6 +31,7 @@ public class SparePartAllocationRepositoryImpl implements SparePartAllocationRep
                 session.persist(allocationEntity);
                 transaction.commit();
                 allocation.setId(allocationEntity.getId());
+                allocation.setAllocatedDate(allocationEntity.getAllocatedDate());
                 return true;
             } catch (RuntimeException exception) {
                 if (transaction.isActive()) transaction.rollback();
@@ -44,10 +46,22 @@ public class SparePartAllocationRepositoryImpl implements SparePartAllocationRep
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Transaction transaction = session.beginTransaction();
             try {
-                SparePartAllocationEntity allocationEntity = session.find(SparePartAllocationEntity.class, allocation.getId());
-                if (allocationEntity == null) return false;
+                SparePartAllocationEntity allocationEntity = session.find(SparePartAllocationEntity.class, allocation.getId(), LockModeType.PESSIMISTIC_WRITE);
+                if (allocationEntity == null) {
+                    transaction.rollback();
+                    return false;
+                }
 
+                SparePartEntity previousSparePart = session.find(SparePartEntity.class, allocationEntity.getSparePart().getId(), LockModeType.PESSIMISTIC_WRITE);
+                int previousQuantity = allocationEntity.getQuantity();
                 mapToEntity(session, allocation, allocationEntity);
+                SparePartEntity updatedSparePart = allocationEntity.getSparePart();
+                if (previousSparePart.getId().equals(updatedSparePart.getId())) {
+                    adjustStock(updatedSparePart, allocation.getQuantity() - previousQuantity);
+                } else {
+                    adjustStock(previousSparePart, -previousQuantity);
+                    adjustStock(updatedSparePart, allocation.getQuantity());
+                }
                 transaction.commit();
                 return true;
             } catch (RuntimeException exception) {
@@ -64,9 +78,14 @@ public class SparePartAllocationRepositoryImpl implements SparePartAllocationRep
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Transaction transaction = session.beginTransaction();
             try {
-                SparePartAllocationEntity allocationEntity = session.find(SparePartAllocationEntity.class, id);
-                if (allocationEntity == null) return false;
+                SparePartAllocationEntity allocationEntity = session.find(SparePartAllocationEntity.class, id, LockModeType.PESSIMISTIC_WRITE);
+                if (allocationEntity == null) {
+                    transaction.rollback();
+                    return false;
+                }
 
+                SparePartEntity sparePart = session.find(SparePartEntity.class, allocationEntity.getSparePart().getId(), LockModeType.PESSIMISTIC_WRITE);
+                adjustStock(sparePart, -allocationEntity.getQuantity());
                 session.remove(allocationEntity);
                 transaction.commit();
                 return true;
@@ -130,13 +149,29 @@ public class SparePartAllocationRepositoryImpl implements SparePartAllocationRep
         RepairRecordEntity repairRecord = session.find(RepairRecordEntity.class, allocation.getRepairRecord().getId());
         if (repairRecord == null) throw new IllegalArgumentException("The repair record does not exist.");
 
-        SparePartEntity sparePart = session.find(SparePartEntity.class, allocation.getSparePart().getId());
+        SparePartEntity sparePart = session.find(SparePartEntity.class, allocation.getSparePart().getId(), LockModeType.PESSIMISTIC_WRITE);
         if (sparePart == null) throw new IllegalArgumentException("The spare part does not exist.");
 
+        if (allocationEntity.getId() == null) {
+            adjustStock(sparePart, allocation.getQuantity());
+        }
         allocationEntity.setRepairRecord(repairRecord);
         allocationEntity.setSparePart(sparePart);
         allocationEntity.setQuantity(allocation.getQuantity());
         allocationEntity.setRecordedUnitPrice(allocation.getRecordedUnitPrice());
         allocationEntity.setLineTotalPrice(allocation.getLineTotalPrice());
+    }
+
+    private void adjustStock(SparePartEntity sparePart, int quantityConsumed) {
+        Integer stockQuantity = sparePart.getStockQuantity();
+        if (stockQuantity == null || (quantityConsumed > 0 && stockQuantity < quantityConsumed)) {
+            throw new IllegalArgumentException("The spare part does not have enough stock.");
+        }
+
+        long updatedStock = (long) stockQuantity - quantityConsumed;
+        if (updatedStock < 0 || updatedStock > Integer.MAX_VALUE) {
+            throw new IllegalArgumentException("The spare part stock quantity is invalid.");
+        }
+        sparePart.setStockQuantity((int) updatedStock);
     }
 }

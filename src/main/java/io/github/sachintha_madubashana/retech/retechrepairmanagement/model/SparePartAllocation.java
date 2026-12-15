@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @AllArgsConstructor
 @NoArgsConstructor
@@ -18,4 +19,5 @@ public class SparePartAllocation {
     private Integer quantity;
     private BigDecimal recordedUnitPrice;
     private BigDecimal lineTotalPrice;
+    private LocalDateTime allocatedDate;
 }

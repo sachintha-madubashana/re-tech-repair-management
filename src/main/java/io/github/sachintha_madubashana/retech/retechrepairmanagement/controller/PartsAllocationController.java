@@ -1,10 +1,12 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.DialogEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CurrencyFormater;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertDialog;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.DropdownSelect;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
@@ -22,8 +24,10 @@ import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.math.BigDecimal;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 public class PartsAllocationController {
     @FXML
@@ -63,6 +67,10 @@ public class PartsAllocationController {
 
     private ObservableList<SparePartAllocation> allocatedParts;
 
+    private final Set<SparePartAllocation> modifiedAllocations = Collections.newSetFromMap(new IdentityHashMap<>());
+
+    private boolean restoringRepairSelection;
+
     @FXML
     private void initialize() {
         allocatedParts = FXCollections.observableArrayList();
@@ -72,14 +80,38 @@ public class PartsAllocationController {
         quantityField.setInputValue("1");
 
         addPartButton.setOnAction(event -> addPart());
+        confermActionButton.setOnAction(event -> confirmAllocation());
         clearButton.setOnAction(event -> clear());
     }
 
     private void configureDropdowns() {
         repairDropdown.getItems().setAll(getRepairRecords());
         repairDropdown.setOnSelectionChanged(event -> {
-            selectedRepair = repairDropdown.getValue();
+            if (restoringRepairSelection) {
+                return;
+            }
+
+            RepairRecord requestedRepair = repairDropdown.getValue();
+            boolean repairChanged = !Objects.equals(selectedRepair == null ? null : selectedRepair.getId(),
+                    requestedRepair == null ? null : requestedRepair.getId());
+            if (!repairChanged) {
+                return;
+            }
+
+            if (hasUnsavedAllocations() && !confirmDiscardUnsavedAllocations("Switching repairs")) {
+                restoringRepairSelection = true;
+                try {
+                    repairDropdown.setValue(selectedRepair);
+                } finally {
+                    restoringRepairSelection = false;
+                }
+                return;
+            }
+
+            modifiedAllocations.clear();
+            selectedRepair = requestedRepair;
             updateRepairDetails(selectedRepair);
+            refreshSparePartDropdown();
             showAllocationsForSelectedRepair();
         });
 
@@ -113,12 +145,19 @@ public class PartsAllocationController {
         }
     }
 
+    private void refreshSparePartDropdown() {
+        sparePartDropdown.getItems().setAll(getSpareParts());
+        sparePartDropdown.clearSelection();
+        selectedPart = null;
+        updateSelectedPartDetails(null);
+    }
+
     private void configureAllocatedPartsTable() {
         allocatedPartsTable = new DataTable<>();
         allocatedPartsTable.setMinHeight(170.0);
         allocatedPartsTable.setPrefHeight(225.0);
         allocatedPartsTable.addColumns(
-                DataColumn.<SparePartAllocation, String>of("PART ID", item -> "PRT" + item.getId())
+                DataColumn.<SparePartAllocation, String>of("PART ID", item -> item.getId() == null || item.getId() <= 0 ? "NEW" : "PRT" + item.getId())
                         .width(125).minWidth(100).sortable(false),
                 DataColumn.<SparePartAllocation, String>of("PART NAME", item -> item.getSparePart().getName())
                         .width(250).minWidth(170).sortable(false).cellFactory(this::partNameCell),
@@ -142,11 +181,13 @@ public class PartsAllocationController {
         return new TableCell<>() {
             private final Label nameLabel = new Label();
             private final Label compatibleDevicesLabel = new Label();
-            private final VBox content = new VBox(3, nameLabel, compatibleDevicesLabel);
+            private final Label allocationStatusLabel = new Label("Not saved");
+            private final VBox content = new VBox(3, nameLabel, compatibleDevicesLabel, allocationStatusLabel);
 
             {
                 nameLabel.getStyleClass().addAll("text-label-sm", "text-semibold");
                 compatibleDevicesLabel.getStyleClass().add("text-caption");
+                allocationStatusLabel.getStyleClass().add("allocation-unsaved-label");
             }
 
             @Override
@@ -158,6 +199,9 @@ public class PartsAllocationController {
                 } else {
                     nameLabel.setText(item.getSparePart().getName());
                     compatibleDevicesLabel.setText(item.getSparePart().getCompatibleDevices());
+                    boolean isUnsaved = item.getId() == null || item.getId() <= 0 || modifiedAllocations.contains(item);
+                    allocationStatusLabel.setVisible(isUnsaved);
+                    allocationStatusLabel.setManaged(isUnsaved);
                     setGraphic(content);
                 }
             }
@@ -226,6 +270,11 @@ public class PartsAllocationController {
     }
 
     private void addPart() {
+        if (selectedRepair == null) {
+            quantityField.setErrorMessage("Select a repair first.");
+            return;
+        }
+
         SpareParts part = sparePartDropdown.getValue();
         if (part == null) {
             quantityField.setErrorMessage("Select a spare part first.");
@@ -254,9 +303,11 @@ public class PartsAllocationController {
         if (foundAllocation != null) {
             foundAllocation.setQuantity(foundAllocation.getQuantity() + quantity);
             foundAllocation.setLineTotalPrice(foundAllocation.getRecordedUnitPrice().multiply(BigDecimal.valueOf(foundAllocation.getQuantity())));
+            modifiedAllocations.add(foundAllocation);
             allocatedParts.set(allocatedParts.indexOf(foundAllocation), foundAllocation);
         } else {
-            SparePartAllocation allocation = new SparePartAllocation(0, new RepairRecord(), part, quantity, part.getUnitPrice(), part.getUnitPrice().multiply(BigDecimal.valueOf(quantity)));
+            SparePartAllocation allocation = new SparePartAllocation(null, selectedRepair, part, quantity,
+                    part.getUnitPrice(), part.getUnitPrice().multiply(BigDecimal.valueOf(quantity)), null);
             allocatedParts.add(allocation);
         }
 
@@ -267,9 +318,82 @@ public class PartsAllocationController {
         updateSelectedPartDetails(part);
     }
 
+    private void confirmAllocation() {
+        if (selectedRepair == null) {
+            root.fireEvent(new NotificationEvent(new Notification("Select a repair", "Select a repair before confirming its parts allocation.", AlertMessage.Type.ERROR)));
+            return;
+        }
+        if (allocatedParts.isEmpty()) {
+            root.fireEvent(new NotificationEvent(new Notification("No parts to allocate", "Add at least one spare part before confirming.", AlertMessage.Type.ERROR)));
+            return;
+        }
+
+        for (SparePartAllocation allocation : allocatedParts) {
+            allocation.setRepairRecord(selectedRepair);
+            Result<SparePartAllocation> result = allocation.getId() == null || allocation.getId() <= 0
+                    ? AppServices.getInstance().getSparePartAllocationService().add(allocation)
+                    : AppServices.getInstance().getSparePartAllocationService().update(allocation);
+            if (result.isError()) {
+                allocatedPartsTable.refresh();
+                root.fireEvent(new NotificationEvent(new Notification(result.message(), result.description(), AlertMessage.Type.ERROR)));
+                return;
+            }
+            modifiedAllocations.remove(allocation);
+            allocatedPartsTable.refresh();
+        }
+
+        modifiedAllocations.clear();
+        root.fireEvent(new NotificationEvent(new Notification("Allocation saved", "Spare parts have been allocated to the selected repair.", AlertMessage.Type.SUCCESS)));
+        showAllocationsForSelectedRepair();
+    }
+
+    private boolean hasUnsavedAllocations() {
+        return allocatedParts.stream().anyMatch(allocation -> allocation.getId() == null
+                || allocation.getId() <= 0 || modifiedAllocations.contains(allocation));
+    }
+
+    private boolean confirmDiscardUnsavedAllocations(String action) {
+        boolean[] discardChanges = {false};
+        DialogData dialogData = new DialogData();
+        dialogData.setIcon(new FontIcon(Feather.ALERT_CIRCLE));
+        dialogData.setType(AlertDialog.Type.DESTRUCTIVE);
+        dialogData.setTitle("Unsaved Allocation Changes");
+        dialogData.setDescription("This repair has parts that have not been saved. %s will discard these changes."
+                .formatted(action));
+        dialogData.setConfirmButtonText("Discard Changes");
+        dialogData.setCancelButtonText("Keep Editing");
+        dialogData.setOnConfirm(() -> discardChanges[0] = true);
+
+        root.fireEvent(new DialogEvent(dialogData));
+        return discardChanges[0];
+    }
+
     private void removeAllocatedPart(SparePartAllocation item) {
-        allocatedParts.remove(item);
-        updateAllocationSummary(allocatedParts);
+        DialogData dialogData = new DialogData();
+        dialogData.setIcon(new FontIcon(Feather.TRASH_2));
+        dialogData.setType(AlertDialog.Type.DESTRUCTIVE);
+        dialogData.setTitle("Confirmation");
+        dialogData.setDescription("Are you sure you want to remove this allocated part?");
+        dialogData.setConfirmButtonText("Remove");
+        dialogData.setCancelButtonText("Cancel");
+        dialogData.setOnConfirm(() -> {
+            if (item.getId() != null && item.getId() > 0) {
+                Result<Void> result = AppServices.getInstance().getSparePartAllocationService().delete(item.getId());
+                if (result.isError()) {
+                    root.fireEvent(new NotificationEvent(new Notification(result.message(), result.description(), AlertMessage.Type.ERROR)));
+                    return;
+                }
+            }
+            modifiedAllocations.remove(item);
+            allocatedParts.remove(item);
+            updateAllocationSummary(allocatedParts);
+            if (selectedPart != null && Objects.equals(selectedPart.getId(), item.getSparePart().getId())) {
+                selectedPart.setStockQuantity(selectedPart.getStockQuantity() + item.getQuantity());
+                updateSelectedPartDetails(selectedPart);
+            }
+        });
+
+        root.fireEvent(new DialogEvent(dialogData));
     }
 
     private void updateAllocationSummary(ObservableList<SparePartAllocation> allocatedParts) {
@@ -281,11 +405,16 @@ public class PartsAllocationController {
     }
 
     private void clear() {
+        if (hasUnsavedAllocations() && !confirmDiscardUnsavedAllocations("Clearing the form")) {
+            return;
+        }
+
+        allocatedParts.clear();
+        modifiedAllocations.clear();
         quantityField.clearError();
         repairDropdown.clearSelection();
         sparePartDropdown.clearSelection();
         quantityField.setInputValue("1");
-        allocatedParts.clear();
         updateRepairDetails(null);
         updateSelectedPartDetails(null);
         updateAllocationSummary(allocatedParts);
