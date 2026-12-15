@@ -6,6 +6,8 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.Notif
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.navigation.ScenesManager;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.DashboardService;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.RepairRecordService;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CurrencyFormater;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.RepairStatusSummaryCard;
@@ -28,30 +30,37 @@ import java.util.Locale;
 
 public class DashboardController {
 
+    private static final int RECENT_REPAIRS_LIMIT = 20;
+
+    private final DashboardService dashboardService;
+
+    private final RepairRecordService repairRecordService;
+
     @FXML
     private VBox root;
 
     private ObservableList<RepairRecord> recentRepairsList;
-    private ObservableList<RepairStatusSummaryCard.Status> repairStatuses;
+
+    private ObservableList<RepairStatusSummaryCard.Status> repairStatusesList;
+
+    public DashboardController() {
+        this.dashboardService = AppServices.getInstance().getDashboardService();
+        this.repairRecordService = AppServices.getInstance().getRepairRecordService();
+    }
 
     @FXML
     public void initialize() {
         recentRepairsList = FXCollections.observableArrayList();
-        repairStatuses = FXCollections.observableArrayList();
+        repairStatusesList = FXCollections.observableArrayList();
         getRecentRepairs();
         getSummaryStats();
         DashboardStats stats = getDashboardStats();
 
-        StatsCard totalCustomersCard = new StatsCard(Feather.USERS, String.format(Locale.ROOT, "%,d", stats.totalCustomers()), "Total Customers", "Registered customers");
-        HBox.setHgrow(totalCustomersCard, Priority.ALWAYS);
-        StatsCard pendingRepairsCard = new StatsCard(Feather.CLOCK, String.format(Locale.ROOT, "%,d", stats.activeRepairs()), "Active Repairs", String.format(Locale.ROOT, "%,d due this week", stats.repairsDueThisWeek()));
-        HBox.setHgrow(pendingRepairsCard, Priority.ALWAYS);
-        StatsCard totalRepairsCard = new StatsCard(Feather.ACTIVITY, String.format(Locale.ROOT, "%,d", stats.readyForCollectionRepairs()), "Ready for Collection", formatCurrency(stats.readyForCollectionValue()) + " value");
-        HBox.setHgrow(totalRepairsCard, Priority.ALWAYS);
-        StatsCard lowStockParts = new StatsCard(Feather.CHECK_CIRCLE, String.format(Locale.ROOT, "%,d", stats.lowStockParts()), "Low-Stock Parts", "At or below reorder level");
-        HBox.setHgrow(lowStockParts, Priority.ALWAYS);
-        StatsCard todayRevenueCard = new StatsCard(Feather.CREDIT_CARD, formatCurrency(stats.todayRevenue()), "Today's Revenue", formatRevenueChange(stats.todayRevenue(), stats.yesterdayRevenue()));
-        HBox.setHgrow(todayRevenueCard, Priority.ALWAYS);
+        StatsCard totalCustomersCard = createStatsCard(Feather.USERS, String.format(Locale.ROOT, "%,d", stats.totalCustomers()), "Total Customers", "Registered customers");
+        StatsCard pendingRepairsCard = createStatsCard(Feather.CLOCK, String.format(Locale.ROOT, "%,d", stats.activeRepairs()), "Active Repairs", String.format(Locale.ROOT, "%,d due this week", stats.repairsDueThisWeek()));
+        StatsCard totalRepairsCard = createStatsCard(Feather.ACTIVITY, String.format(Locale.ROOT, "%,d", stats.readyForCollectionRepairs()), "Ready for Collection", formatCurrency(stats.readyForCollectionValue()) + " value");
+        StatsCard lowStockParts = createStatsCard(Feather.CHECK_CIRCLE, String.format(Locale.ROOT, "%,d", stats.lowStockParts()), "Low-Stock Parts", "At or below reorder level");
+        StatsCard todayRevenueCard = createStatsCard(Feather.CREDIT_CARD, formatCurrency(stats.todayRevenue()), "Today's Revenue", formatRevenueChange(stats.todayRevenue(), stats.yesterdayRevenue()));
 
         HBox statsCardsContainer = new HBox(20, totalCustomersCard, totalRepairsCard, pendingRepairsCard, lowStockParts, todayRevenueCard);
         HBox.setHgrow(statsCardsContainer, Priority.ALWAYS);
@@ -66,11 +75,18 @@ public class DashboardController {
         root.getChildren().addAll(statsCardsContainer, repairDetailsContainer);
     }
 
+    // UI Component Creation Methods
+    private StatsCard createStatsCard(Feather icon, String value, String title, String description) {
+        StatsCard statsCard = new StatsCard(icon, value, title, description);
+        HBox.setHgrow(statsCard, Priority.ALWAYS);
+        return statsCard;
+    }
+
     private RepairStatusSummaryCard createSummaryCard() {
         RepairStatusSummaryCard repairStatusSummaryCard = new RepairStatusSummaryCard(
                 "Repair Status Summary",
                 "This month",
-                repairStatuses
+                repairStatusesList
         );
         repairStatusSummaryCard.setOnReportAction(() -> root.fireEvent(new NavigationEvent(ScenesManager.REPORTS)));
         return repairStatusSummaryCard;
@@ -91,39 +107,45 @@ public class DashboardController {
         return recentRepairs;
     }
 
+    // Data fetching Methods
     private void getRecentRepairs() {
-        Result<List<RepairRecord>> result = AppServices.getInstance().getRepairRecordService().find(null, List.of(), 0, 20);
-        if (result.isError()) {
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to fetch recent repairs: " + result.message(), AlertMessage.Type.ERROR)));
+        Result<List<RepairRecord>> result = repairRecordService.find(null, List.of(), 0, RECENT_REPAIRS_LIMIT);
+        if (result.isError() || result.data() == null) {
+            triggerNotification("Failed to fetch recent repairs: " + result.message());
         }
         recentRepairsList.setAll(result.data());
     }
 
     private void getSummaryStats() {
-        Result<RepairStats> result = AppServices.getInstance().getDashboardService().getSummaryRepairStats();
+        Result<RepairStats> result = dashboardService.getSummaryRepairStats();
         if (result.isError() || result.data() == null) {
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to fetch repair summary statistics: " + result.message(), AlertMessage.Type.ERROR)));
+            triggerNotification("Failed to fetch repair summary statistics: " + result.message());
             return;
         }
         mapRepairStatsToSummaryCard(result.data());
     }
 
+    private DashboardStats getDashboardStats() {
+        Result<DashboardStats> result = dashboardService.getStats();
+        if (result.isError() || result.data() == null) {
+            triggerNotification("Failed to fetch dashboard statistics: " + result.message());
+            return new DashboardStats(0, 0, 0, 0, BigDecimal.ZERO, 0, BigDecimal.ZERO, BigDecimal.ZERO);
+        }
+        return result.data();
+    }
+
+    // Utility methods
+    private void triggerNotification(String message) {
+        root.fireEvent(new NotificationEvent(new Notification("Data Fetching Error", message, AlertMessage.Type.ERROR)));
+    }
+
     private void mapRepairStatsToSummaryCard(RepairStats stats) {
-        repairStatuses.setAll(List.of(
+        repairStatusesList.setAll(List.of(
                 new RepairStatusSummaryCard.Status("Received", (int) stats.receivedRepairs(), RepairStatusSummaryCard.Accent.AMBER),
                 new RepairStatusSummaryCard.Status("Diagnosing", (int) stats.diagnosingRepairs(), RepairStatusSummaryCard.Accent.YELLOW),
                 new RepairStatusSummaryCard.Status("In Progress", (int) stats.inProgressRepairs(), RepairStatusSummaryCard.Accent.BLUE),
                 new RepairStatusSummaryCard.Status("Ready", (int) stats.readyForCollectionRepairs(), RepairStatusSummaryCard.Accent.GREEN)
         ));
-    }
-
-    private DashboardStats getDashboardStats() {
-        Result<DashboardStats> result = AppServices.getInstance().getDashboardService().getStats();
-        if (result.isError() || result.data() == null) {
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to fetch dashboard statistics: " + result.message(), AlertMessage.Type.ERROR)));
-            return new DashboardStats(0, 0, 0, 0, BigDecimal.ZERO, 0, BigDecimal.ZERO, BigDecimal.ZERO);
-        }
-        return result.data();
     }
 
     private String formatCurrency(BigDecimal amount) {
