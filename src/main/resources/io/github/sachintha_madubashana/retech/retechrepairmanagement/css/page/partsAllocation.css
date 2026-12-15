@@ -97,6 +97,12 @@
     -fx-font-size: 11px;
 }
 
+.allocation-unsaved-label {
+    -fx-text-fill: -fx-warning;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+
 .allocation-table-container {
     -fx-padding: 0 0 8px 0;
 }
