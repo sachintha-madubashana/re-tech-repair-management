@@ -14,4 +14,5 @@ public interface SparePartRepository {
     boolean update(SpareParts sparePart);
     boolean deleteById(int id);
     int getNextId();
+    List<SpareParts> findLowStockSpareParts();
 }

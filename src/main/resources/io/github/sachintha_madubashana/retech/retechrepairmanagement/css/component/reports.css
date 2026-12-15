@@ -87,6 +87,11 @@
     -fx-padding: 10px 0 0 0;
 }
 
+.reports-chart-no-data {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 13px;
+}
+
 .reports-chart .chart-plot-background {
     -fx-background-color: transparent;
 }
