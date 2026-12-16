@@ -25,4 +25,23 @@ public final class SearchTermUtil {
                 .toList();
     }
 
+    // Normalizes literal substring search terms and bounds query complexity.
+    public static List<String> normalizeForLikeLiteralTerms(List<String> terms) {
+        if (terms == null) {
+            return List.of();
+        }
+        return terms.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(term -> !term.isEmpty())
+                .map(term -> term.toLowerCase(Locale.ROOT)
+                        .replace("\\", "\\\\")
+                        .replace("%", "\\%")
+                        .replace("_", "\\_"))
+                .map(escaped -> "%" + escaped + "%")
+                .distinct()
+                .limit(10)
+                .toList();
+    }
+
 }
