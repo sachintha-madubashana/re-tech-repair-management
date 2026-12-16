@@ -16,7 +16,7 @@ public class CustomerService {
     }
 
     public List<Customer> find(String query, int page, int pageSize) {
-        List<String> searchTerms = query.isEmpty() ? List.of() : List.of(query.split("\\s+"));
+        List<String> searchTerms = SearchTermUtil.toTerms(query);
         return customerRepository.find(searchTerms, page, pageSize);
     }
 
