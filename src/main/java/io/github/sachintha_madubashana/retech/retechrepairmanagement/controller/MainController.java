@@ -32,60 +32,43 @@ import org.kordamp.ikonli.javafx.FontIcon;
 import java.util.Objects;
 
 public class MainController {
-    private ScenesManager scenesManager;
+    private final ScenesManager scenesManager;
 
     private NotificationManager notificationManager;
-
     private DialogManager dialogManager;
 
     @FXML
     private StackPane rootPane;
-
     @FXML
     private StackPane foregroundPane;
-
     @FXML
     private BorderPane backgroundPane;
-
     @FXML
     private BorderPane contentArea;
-
     @FXML
     private ImageView logoImage;
-
     @FXML
     private ScrollPane sidebarScroll;
-
     @FXML
     private Button dashboardBtn;
-
     @FXML
     private Button customersBtn;
-
     @FXML
     private Button deviceIntakeBtn;
-
     @FXML
     private Button repairManagementBtn;
-
     @FXML
     private Button sparePartsBtn;
-
     @FXML
     private Button partsAllocationBtn;
-
     @FXML
     private Button invoicesPaymentsBtn;
-
     @FXML
     private Button repairHistoryBtn;
-
     @FXML
     private Button reportsBtn;
-
     @FXML
     private Button userBtn;
-
     @FXML
     private Button signOutBtn;
 
@@ -95,10 +78,46 @@ public class MainController {
 
     @FXML
     private void initialize() {
-        logoImage.setImage(new Image(Objects.requireNonNull(
-                Launcher.class.getResourceAsStream("icon/icon.png"))));
+        initializeEvents();
+        initializeNavigation();
+
+        logoImage.setImage(new Image(Objects.requireNonNull(Launcher.class.getResourceAsStream("icon/icon.png"))));
         configureSidebarScroll(sidebarScroll);
 
+        ImageView userIcon = new ImageView(String.valueOf(Launcher.class.getResource("image/user.png")));
+        userIcon.setFitWidth(18);
+        userIcon.setFitHeight(18);
+        userIcon.setPreserveRatio(true);
+
+        StackPane avatarContainer = new StackPane(userIcon);
+        avatarContainer.getStyleClass().add("sidebar-avatar");
+        userBtn.setGraphic(avatarContainer);
+
+        navigate(ScenesManager.DASHBOARD);
+
+        ForegroundOverlay overlay = new NotificationOverlay();
+        StackPane.setAlignment(overlay.getContainer(), Pos.BOTTOM_RIGHT);
+        StackPane.setMargin(overlay.getContainer(), new Insets(20));
+        foregroundPane.getChildren().add(overlay.getContainer());
+        notificationManager = new NotificationManager(overlay);
+
+        this.dialogManager = new DialogManager(rootPane);
+    }
+
+    private void initializeNavigation() {
+        dashboardBtn.setOnAction(actionEvent -> navigate(ScenesManager.DASHBOARD));
+        customersBtn.setOnAction(actionEvent -> navigate(ScenesManager.CUSTOMERS));
+        deviceIntakeBtn.setOnAction(actionEvent -> navigate(ScenesManager.DEVICE_INTAKE));
+        repairManagementBtn.setOnAction(actionEvent -> navigate(ScenesManager.REPAIR_MANAGEMENT));
+        sparePartsBtn.setOnAction(actionEvent -> navigate(ScenesManager.SPARE_PARTS));
+        partsAllocationBtn.setOnAction(actionEvent -> navigate(ScenesManager.PARTS_ALLOCATION));
+        invoicesPaymentsBtn.setOnAction(actionEvent -> navigate(ScenesManager.INVOICES_PAYMENTS));
+        repairHistoryBtn.setOnAction(actionEvent -> navigate(ScenesManager.REPAIR_HISTORY));
+        reportsBtn.setOnAction(actionEvent -> navigate(ScenesManager.REPORTS));
+        signOutBtn.setOnAction(event -> signOut());
+    }
+
+    private void initializeEvents() {
         rootPane.addEventHandler(NavigationEvent.NAVIGATE, event -> {
             navigate(event.getTargetScene());
             event.consume();
@@ -118,36 +137,6 @@ public class MainController {
             dialogManager.showContentDialog(event.getContent());
             event.consume();
         });
-
-        ImageView userIcon = new ImageView(String.valueOf(Launcher.class.getResource("image/user.png")));
-        userIcon.setFitWidth(18);
-        userIcon.setFitHeight(18);
-        userIcon.setPreserveRatio(true);
-
-        StackPane avatarContainer = new StackPane(userIcon);
-        avatarContainer.getStyleClass().add("sidebar-avatar");
-        userBtn.setGraphic(avatarContainer);
-
-        dashboardBtn.setOnAction(actionEvent -> navigate(ScenesManager.DASHBOARD));
-        customersBtn.setOnAction(actionEvent -> navigate(ScenesManager.CUSTOMERS));
-        deviceIntakeBtn.setOnAction(actionEvent -> navigate(ScenesManager.DEVICE_INTAKE));
-        repairManagementBtn.setOnAction(actionEvent -> navigate(ScenesManager.REPAIR_MANAGEMENT));
-        sparePartsBtn.setOnAction(actionEvent -> navigate(ScenesManager.SPARE_PARTS));
-        partsAllocationBtn.setOnAction(actionEvent -> navigate(ScenesManager.PARTS_ALLOCATION));
-        invoicesPaymentsBtn.setOnAction(actionEvent -> navigate(ScenesManager.INVOICES_PAYMENTS));
-        repairHistoryBtn.setOnAction(actionEvent -> navigate(ScenesManager.REPAIR_HISTORY));
-        reportsBtn.setOnAction(actionEvent -> navigate(ScenesManager.REPORTS));
-        signOutBtn.setOnAction(event -> signOut());
-
-        navigate(ScenesManager.DASHBOARD);
-
-        ForegroundOverlay overlay = new NotificationOverlay();
-        StackPane.setAlignment(overlay.getContainer(), Pos.BOTTOM_RIGHT);
-        StackPane.setMargin(overlay.getContainer(), new Insets(20));
-        foregroundPane.getChildren().add(overlay.getContainer());
-        notificationManager = new NotificationManager(overlay);
-
-        this.dialogManager = new DialogManager(rootPane);
     }
 
     private void signOut() {
@@ -169,6 +158,7 @@ public class MainController {
         ));
     }
 
+    // Navigates to the specified scene and updates the active navigation button
     private void navigate(String sceneName) {
         scenesManager.replaceScene(contentArea, sceneName);
 
@@ -209,6 +199,7 @@ public class MainController {
         };
     }
 
+    // Smoothing the scrolling
     private void configureSidebarScroll(ScrollPane scrollPane) {
         scrollPane.addEventFilter(ScrollEvent.SCROLL, event -> {
             double newValue = scrollPane.getVvalue() - event.getDeltaY() * 0.0015;
@@ -217,10 +208,12 @@ public class MainController {
         });
     }
 
+    // Displays notification
     private void showAlert(Notification notification) {
         notificationManager.showNotification(notification);
     }
 
+    // Displays dialog
     private void showDialog(DialogData dialogData) {
         dialogManager.showDialog(dialogData);
     }
