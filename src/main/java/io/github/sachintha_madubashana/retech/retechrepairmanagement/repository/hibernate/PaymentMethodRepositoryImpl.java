@@ -20,6 +20,7 @@ public class PaymentMethodRepositoryImpl implements PaymentMethodRepository {
         }
     }
 
+    // Converts a payment method entity to the model representation.
     private PaymentMethod toDto(PaymentMethodEntity paymentMethodEntity) {
         return new PaymentMethod(paymentMethodEntity.getId(), paymentMethodEntity.getMethod());
     }

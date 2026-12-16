@@ -22,6 +22,7 @@ public class HibernateUserRepository implements UserRepository {
         return Optional.empty();
     }
 
+    // Converts a user entity to the model representation.
     private User toDto(UserEntity userEntity) {
         return new User(userEntity.getUsername(), userEntity.getPassword());
     }
