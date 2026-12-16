@@ -145,14 +145,11 @@ public class CustomerRepositoryImpl implements CustomerRepository {
             String paramKey = "term" + i;
             queryString
                     .append(" AND (lower(cast(c.id as String)) LIKE :").append(paramKey)
-                    .append(" OR lower(c.name) LIKE :").append(paramKey).append("_name")
-                    .append(" OR lower(c.email) LIKE :").append(paramKey).append("_email")
-                    .append(" OR lower(c.phone) LIKE :").append(paramKey).append("_phone")
+                    .append(" OR lower(c.name) LIKE :").append(paramKey)
+                    .append(" OR lower(c.email) LIKE :").append(paramKey)
+                    .append(" OR lower(c.phone) LIKE :").append(paramKey)
                     .append(')');
             params.put(paramKey, terms.get(i));
-            params.put(paramKey + "_name", terms.get(i));
-            params.put(paramKey + "_email", terms.get(i));
-            params.put(paramKey + "_phone", terms.get(i));
         }
         return params;
     }
