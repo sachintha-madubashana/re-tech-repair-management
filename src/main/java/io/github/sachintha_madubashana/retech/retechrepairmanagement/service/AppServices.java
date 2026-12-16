@@ -11,7 +11,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.TechnicianRepository;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.UserRepository;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.DeviceTypeRepositoryImpl;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.HibernateCustomerRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.CustomerRepositoryImpl;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.HibernateUserRepository;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.InvoiceRepositoryImpl;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate.PaymentMethodRepositoryImpl;
@@ -64,7 +64,7 @@ public class AppServices {
 
     private AppServices() {
         UserRepository userRepository = new HibernateUserRepository();
-        CustomerRepository customerRepository = new HibernateCustomerRepository();
+        CustomerRepository customerRepository = new CustomerRepositoryImpl();
         DeviceTypeRepository deviceTypeRepository = new DeviceTypeRepositoryImpl();
         TechnicianRepository technicianRepository = new TechnicianRepositoryImpl();
         RepairRepository repairRepository = new RepairRepositoryImpl();

@@ -37,11 +37,13 @@ public class DashboardController {
 
     private static final int RECENT_REPAIRS_LIMIT = 20;
     private static final int STATUS_LIMIT = 100;
+
     private final DashboardService dashboardService;
     private final RepairRecordService repairRecordService;
-    private final ObservableList<RepairRecord> recentRepairsList;
-    private final ObservableList<RepairStatusSummaryCard.Status> repairStatusesList;
-    private final ObjectProperty<DashboardStats> dashboardStatsProperty;
+
+    private final ObservableList<RepairRecord> recentRepairsList = FXCollections.observableArrayList();
+    private final ObservableList<RepairStatusSummaryCard.Status> repairStatusesList = FXCollections.observableArrayList();
+    private final ObjectProperty<DashboardStats> dashboardStatsProperty = new SimpleObjectProperty<>(new DashboardStats(0, 0, 0, 0, BigDecimal.ZERO, 0, BigDecimal.ZERO, BigDecimal.ZERO));
 
     @FXML
     private VBox root;
@@ -49,10 +51,6 @@ public class DashboardController {
     public DashboardController() {
         this.dashboardService = AppServices.getInstance().getDashboardService();
         this.repairRecordService = AppServices.getInstance().getRepairRecordService();
-
-        dashboardStatsProperty = new SimpleObjectProperty<>(new DashboardStats(0, 0, 0, 0, BigDecimal.ZERO, 0, BigDecimal.ZERO, BigDecimal.ZERO));
-        recentRepairsList = FXCollections.observableArrayList();
-        repairStatusesList = FXCollections.observableArrayList();
     }
 
     @FXML
@@ -226,5 +224,6 @@ public class DashboardController {
 
     // Data holder class for dashboard data
     private record DashboardData(Result<RepairStats> repairStatsResult, Result<List<RepairRecord>> recentRepairsResult,
-                                 Result<DashboardStats> dashboardStatsResult) {}
+                                 Result<DashboardStats> dashboardStatsResult) {
+    }
 }

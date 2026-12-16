@@ -38,7 +38,7 @@
                                 <String fx:value="button-primary" />
                             </styleClass>
                         </Button>
-                        <Button onAction="#clearCustomerForm" text="Clear">
+                        <Button fx:id="clearButton" text="Clear">
                             <styleClass>
                                 <String fx:value="button" />
                                 <String fx:value="button-outline" />
@@ -51,7 +51,7 @@
         <VBox alignment="TOP_LEFT" minWidth="0.0" spacing="16.0" HBox.hgrow="ALWAYS">
             <HBox alignment="BOTTOM_CENTER" spacing="12.0">
                 <InputField fx:id="searchField" iconEnabled="false" inputType="TEXT" labelText="Search customers" maxWidth="1.7976931348623157E308" promptText="Name, email, mobile or ID" HBox.hgrow="ALWAYS" />
-                <Button onAction="#searchCustomers" text="Search">
+                <Button fx:id="searchButton" text="Search">
                     <styleClass>
                         <String fx:value="button" />
                         <String fx:value="button-primary" />

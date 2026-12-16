@@ -4,15 +4,16 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.Hi
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.CustomerEntity;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Customer;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.CustomerRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.SearchTermUtil;
 import org.hibernate.Session;
 import org.modelmapper.ModelMapper;
 
 import java.util.*;
 
-public class HibernateCustomerRepository implements CustomerRepository {
+public class CustomerRepositoryImpl implements CustomerRepository {
     private final ModelMapper modelMapper = new ModelMapper();
 
-    public HibernateCustomerRepository() {
+    public CustomerRepositoryImpl() {
         modelMapper.typeMap(Customer.class, CustomerEntity.class);
     }
 
@@ -42,7 +43,7 @@ public class HibernateCustomerRepository implements CustomerRepository {
 
         StringBuilder queryString = new StringBuilder("FROM CustomerEntity c WHERE 1=1");
 
-        List<String> searchTerms = normalizeTerms(terms);
+        List<String> searchTerms = SearchTermUtil.normalizeForLike(terms);
         Map<String, Object> params = appendWhereClause(queryString, searchTerms);
 
         queryString.append(" ORDER BY c.id");
@@ -63,7 +64,7 @@ public class HibernateCustomerRepository implements CustomerRepository {
     @Override
     public long count(List<String> terms) {
         StringBuilder queryString = new StringBuilder("SELECT COUNT(c.id) FROM CustomerEntity c WHERE 1=1");
-        List<String> searchTerms = normalizeTerms(terms);
+        List<String> searchTerms = SearchTermUtil.normalizeForLike(terms);
         Map<String, Object> params = appendWhereClause(queryString, searchTerms);
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {

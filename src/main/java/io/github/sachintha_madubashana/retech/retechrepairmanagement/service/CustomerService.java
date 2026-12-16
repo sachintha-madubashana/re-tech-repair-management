@@ -4,6 +4,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.resu
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Customer;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.CustomerRepository;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CustomerValidator;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.SearchTermUtil;
 
 import java.util.List;
 
@@ -20,7 +21,7 @@ public class CustomerService {
     }
 
     public long count(String query) {
-        List<String> searchTerms = query.isEmpty() ? List.of() : List.of(query.split("\\s+"));
+        List<String> searchTerms = SearchTermUtil.toTerms(query);
         return customerRepository.count(searchTerms);
     }
 
@@ -127,6 +128,7 @@ public class CustomerService {
         );
     }
 
+    // Helper methods
     private static String normalizeOptional(String value) {
         return value == null || value.isBlank() ? null : value.trim();
     }
