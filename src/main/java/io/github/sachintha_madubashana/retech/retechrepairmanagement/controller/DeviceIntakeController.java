@@ -3,22 +3,11 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.DialogEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Customer;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.DialogData;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.DeviceType;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notification;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatus;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Technician;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AuthenticationService;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.RepairRecordService;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.RepairRecordValidator;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertDialog;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AutocompletePopup;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.DropdownSelect;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.*;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -33,7 +22,11 @@ import java.util.List;
 
 public class DeviceIntakeController {
     private final AuthenticationService authenticationService = AppServices.getInstance().getAuthenticationService();
+    private final DeviceTypeService deviceTypeService = AppServices.getInstance().getDeviceTypeService();
     private final RepairRecordService repairRecordService = AppServices.getInstance().getRepairRecordService();
+    private final TechnicianService technicianService = AppServices.getInstance().getTechnicianService();
+
+    private final AutocompletePopup<Customer> customerPopup = new AutocompletePopup<>();
 
     @FXML
     private VBox rootPane;
@@ -72,20 +65,12 @@ public class DeviceIntakeController {
     @FXML
     private Button registerRepairButton;
 
-    private Customer customer;
-
-    private AutocompletePopup<Customer> customerPopup;
+    private Customer selectedCustomer;
 
     @FXML
     private void initialize() {
-        customerPopup = new AutocompletePopup<>();
-
-        deviceTypeSelect.getItems().addAll(AppServices.getInstance().getDeviceTypeService().findAll());
-        Result<List<Technician>> technicianResult = AppServices.getInstance().getTechnicianService().findAll();
-        if (technicianResult.isSuccess()) {
-            technicianSelect.getItems().addAll(technicianResult.data());
-        }
-
+        loadDeviceTypes();
+        loadTechnicians();
         refreshRepairId();
 
         clearFormButton.setOnAction(_ -> clearForm());
@@ -95,6 +80,7 @@ public class DeviceIntakeController {
         initListener();
     }
 
+    // Initializes event listeners for customer search field and popup
     private void initListener() {
         customerSearchField.setOnInputChange((obs, oldValue, newValue) -> {
             searchCustomer(newValue);
@@ -104,9 +90,9 @@ public class DeviceIntakeController {
                 searchCustomer(customerSearchField.getInputValue());
             }
         });
-        customerPopup.setOnSuggestionSelected(selectedCustomer   -> {
-            customerSearchField.setInputValue(selectedCustomer.toString());
-            showSearchedResult(selectedCustomer);
+        customerPopup.setOnSuggestionSelected(selectedItem -> {
+            customerSearchField.setInputValue(selectedItem.toString());
+            showSearchedResult(selectedItem);
         });
         customerSearchField.focusedProperty().addListener((observable, oldValue, isFocused) -> {
             if (Boolean.TRUE.equals(isFocused)) {
@@ -115,7 +101,57 @@ public class DeviceIntakeController {
         });
     }
 
-    private void searchCustomer(String searchTerm ) {
+    // Loads device types asynchronously
+    private void loadDeviceTypes() {
+        Task<List<DeviceType>> loadTask = new Task<>() {
+            @Override
+            protected List<DeviceType> call() {
+                return deviceTypeService.findAll();
+            }
+        };
+
+        loadTask.setOnSucceeded(event -> deviceTypeSelect.getItems().setAll(loadTask.getValue()));
+        loadTask.setOnFailed(event -> fireNotification(
+                "Failed to load device types",
+                loadTask.getException().getMessage(),
+                AlertMessage.Type.ERROR
+        ));
+
+        Thread thread = new Thread(loadTask, "Load Device Types Thread");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    // Loads technicians asynchronously
+    private void loadTechnicians() {
+        Task<Result<List<Technician>>> loadTask = new Task<>() {
+            @Override
+            protected Result<List<Technician>> call() {
+                return technicianService.findAll();
+            }
+        };
+
+        loadTask.setOnSucceeded(event -> {
+            Result<List<Technician>> result = loadTask.getValue();
+            if (result.isSuccess() && result.data() != null) {
+                technicianSelect.getItems().setAll(result.data());
+            } else {
+                fireNotification("Failed to load technicians", result.description(), AlertMessage.Type.ERROR);
+            }
+        });
+        loadTask.setOnFailed(event -> fireNotification(
+                "Failed to load technicians",
+                loadTask.getException().getMessage(),
+                AlertMessage.Type.ERROR
+        ));
+
+        Thread thread = new Thread(loadTask, "Load Technicians Thread");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    //Search
+    private void searchCustomer(String searchTerm) {
         if (searchTerm.isEmpty()) {
             return;
         }
@@ -126,19 +162,7 @@ public class DeviceIntakeController {
         }
     }
 
-    private void showSearchedResult(Customer customer) {
-        if (customer != null) {
-            this.customer = customer;
-            customerIdField.setInputValue(String.valueOf(customer.getId()));
-            customerNameField.setInputValue(customer.getName());
-            customerMobileField.setInputValue(customer.getPhone());
-        }
-    }
-
-    private void refreshRepairId() {
-        repairId.setText("REP-" + repairRecordService.getNextId());
-    }
-
+    // Saves the repair record after validating the form and showing a confirmation dialog
     private void registerRepair() {
         RepairRecord repairRecord = createRepairRecordFromForm();
         if (repairRecord == null) {
@@ -149,7 +173,7 @@ public class DeviceIntakeController {
                 AlertDialog.Type.PRIMARY,
                 "Confirm Repair Registration",
                 "Register repair " + repairId.getText() + " for "
-                        + (customer == null ? "the selected customer" : customer.getName()) + "?",
+                        + (selectedCustomer == null ? "the selected customer" : selectedCustomer.getName()) + "?",
                 new FontIcon(Feather.CHECK_CIRCLE),
                 "Register Repair",
                 "Cancel",
@@ -164,6 +188,7 @@ public class DeviceIntakeController {
         )));
     }
 
+    // Helper methods
     private RepairRecord createRepairRecordFromForm() {
         clearRegistrationErrors();
 
@@ -177,7 +202,7 @@ public class DeviceIntakeController {
         LocalDate receivedDate = receivedDateField.getDateValue();
         LocalDate estimatedCompletionDate = estimatedCompletionField.getDateValue();
 
-        String customerError = customer == null ? "A customer is required." : null;
+        String customerError = selectedCustomer == null ? "A customer is required." : null;
         String deviceTypeError = deviceType == null ? "Select a device type." : null;
         String technicianError = technician == null ? "Select a technician." : null;
         String brandError = RepairRecordValidator.validateRequiredText(brand, "Brand", 50);
@@ -221,7 +246,7 @@ public class DeviceIntakeController {
 
         return new RepairRecord(
                 null,
-                customer,
+                selectedCustomer,
                 authenticationService.getAuthenticatedUser(),
                 deviceType,
                 brand.trim(),
@@ -235,8 +260,21 @@ public class DeviceIntakeController {
                 estimatedCompletionDate,
                 estimatedServiceCharge,
                 null,
-                new RepairStatus(1, "Received")
+                RepairStatusCode.RECEIVED.toRepairStatus()
         );
+    }
+
+    private void refreshRepairId() {
+        repairId.setText("REP-" + repairRecordService.getNextId());
+    }
+
+    private void showSearchedResult(Customer customer) {
+        if (customer != null) {
+            this.selectedCustomer = customer;
+            customerIdField.setInputValue(String.valueOf(customer.getId()));
+            customerNameField.setInputValue(customer.getName());
+            customerMobileField.setInputValue(customer.getPhone());
+        }
     }
 
     private void showResult(Result<?> result) {
@@ -249,6 +287,7 @@ public class DeviceIntakeController {
         rootPane.fireEvent(new NotificationEvent(new Notification(title, message, type)));
     }
 
+    // Clears errors and reset to default state
     private void clearRegistrationErrors() {
         customerSearchField.clearError();
         brandField.clearError();
@@ -262,7 +301,7 @@ public class DeviceIntakeController {
     }
 
     private void clearForm() {
-        customer = null;
+        selectedCustomer = null;
         customerSearchField.clear();
         customerIdField.clear();
         customerNameField.clear();
