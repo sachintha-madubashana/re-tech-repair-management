@@ -22,17 +22,14 @@ public class CustomerRepositoryImpl implements CustomerRepository {
         if (id <= 0) return Optional.empty();
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
-            CustomerEntity customerEntity = session.find(CustomerEntity.class, id);
-            if (customerEntity != null) return Optional.of(toDto(customerEntity));
-            return Optional.empty();
+            return Optional.ofNullable(session.find(CustomerEntity.class, id))
+                    .map(this::toDto);
         }
     }
 
     @Override
     public boolean existsById(int id) {
-        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
-            return session.find(CustomerEntity.class, id) != null;
-        }
+        return findById(id).isPresent();
     }
 
     @Override
@@ -139,18 +136,7 @@ public class CustomerRepositoryImpl implements CustomerRepository {
         }
     }
 
-    private List<String> normalizeTerms(List<String> terms) {
-        if (terms == null) {
-            return List.of();
-        }
-        return terms.stream()
-                .filter(Objects::nonNull)
-                .map(String::trim)
-                .filter(term -> !term.isEmpty())
-                .map(term -> "%" + term.toLowerCase(Locale.ROOT) + "%")
-                .toList();
-    }
-
+    // Helper method to append WHERE clause for search terms
     private Map<String, Object> appendWhereClause(StringBuilder queryString, List<String> terms) {
         Map<String, Object> params = new HashMap<>();
 
@@ -171,6 +157,7 @@ public class CustomerRepositoryImpl implements CustomerRepository {
         return params;
     }
 
+    // Helper methods to convert between Customer and CustomerEntity
     private Customer toDto(CustomerEntity customerEntity) {
         return modelMapper.map(customerEntity, Customer.class);
     }
