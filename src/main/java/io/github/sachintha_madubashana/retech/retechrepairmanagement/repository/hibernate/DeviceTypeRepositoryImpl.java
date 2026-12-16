@@ -33,6 +33,7 @@ public class DeviceTypeRepositoryImpl implements DeviceTypeRepository {
         return Optional.empty();
     }
 
+    // Helper method to convert between DeviceType and DeviceTypeEntity
     private DeviceType toDto(DeviceTypeEntity deviceTypeEntity) {
         return new DeviceType(deviceTypeEntity.getId(), deviceTypeEntity.getType());
     }
