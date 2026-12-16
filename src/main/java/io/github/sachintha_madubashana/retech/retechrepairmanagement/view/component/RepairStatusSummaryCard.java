@@ -1,6 +1,7 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.Launcher;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatusCode;
 import javafx.collections.FXCollections;
 import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
@@ -21,6 +22,13 @@ import java.util.List;
 import java.util.Objects;
 
 public class RepairStatusSummaryCard extends VBox {
+
+    private static final List<Status> EMPTY_STATE_STATUSES = List.of(
+            new Status(RepairStatusCode.RECEIVED.displayName(), 0, Accent.AMBER),
+            new Status(RepairStatusCode.DIAGNOSING.displayName(), 0, Accent.YELLOW),
+            new Status(RepairStatusCode.IN_PROGRESS.displayName(), 0, Accent.BLUE),
+            new Status(RepairStatusCode.READY_FOR_COLLECTION.displayName(), 0, Accent.GREEN)
+    );
 
     @FXML
     private Label titleLabel;
@@ -123,7 +131,8 @@ public class RepairStatusSummaryCard extends VBox {
 
     private void renderStatusRows() {
         statusRows.getChildren().clear();
-        for (Status status : statuses) {
+        List<Status> displayedStatuses = statuses.isEmpty() ? EMPTY_STATE_STATUSES : statuses;
+        for (Status status : displayedStatuses) {
             Region dot = new Region();
             dot.getStyleClass().addAll("repair-status-summary-card-status-dot", "repair-status-summary-card-dot-" + status.accent().styleName);
 
