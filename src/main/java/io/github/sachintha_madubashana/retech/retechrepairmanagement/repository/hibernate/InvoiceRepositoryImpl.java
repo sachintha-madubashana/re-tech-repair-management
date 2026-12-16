@@ -1,12 +1,9 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.HibernateSessionFactory;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.InvoiceEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.PaymentMethodEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairRecordEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairStatusEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.UserEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Invoice;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatusCode;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.InvoiceRepository;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
@@ -15,6 +12,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Locale;
 import java.util.Objects;
 
 public class InvoiceRepositoryImpl implements InvoiceRepository {
@@ -41,7 +39,7 @@ public class InvoiceRepositoryImpl implements InvoiceRepository {
                 mapToEntity(session, invoice, invoiceEntity);
                 RepairRecordEntity repairRecord = session.find(RepairRecordEntity.class, invoice.getRepairRecord().getId());
                 if (repairRecord == null || repairRecord.getRepairStatus() == null
-                        || !"Ready for Collection".equalsIgnoreCase(repairRecord.getRepairStatus().getStatus())) {
+                        || !RepairStatusCode.READY_FOR_COLLECTION.displayName().equalsIgnoreCase(repairRecord.getRepairStatus().getStatus())) {
                     throw new IllegalArgumentException("Only repairs ready for collection can be invoiced.");
                 }
 
@@ -55,7 +53,7 @@ public class InvoiceRepositoryImpl implements InvoiceRepository {
 
                 RepairStatusEntity collectedStatus = session.createQuery(
                                 "FROM RepairStatusEntity s WHERE lower(s.status) = :status", RepairStatusEntity.class)
-                        .setParameter("status", "collected")
+                        .setParameter("status", RepairStatusCode.COLLECTED.displayName().toLowerCase(Locale.ROOT))
                         .uniqueResult();
                 if (collectedStatus == null) {
                     throw new IllegalStateException("The Collected repair status is not configured.");
@@ -70,7 +68,6 @@ public class InvoiceRepositoryImpl implements InvoiceRepository {
                 return true;
             } catch (RuntimeException exception) {
                 if (transaction.isActive()) transaction.rollback();
-                exception.printStackTrace();
                 throw new RuntimeException("Failed to add invoice.", exception);
             }
         }
@@ -90,6 +87,8 @@ public class InvoiceRepositoryImpl implements InvoiceRepository {
             throw new RuntimeException("Failed to count invoices between the specified dates.", e);
         }
     }
+
+    // Validates and resolves invoice references before populating the entity.
     private void mapToEntity(Session session, Invoice invoice, InvoiceEntity invoiceEntity) {
         if (invoice.getRepairRecord() == null || invoice.getRepairRecord().getId() == null
                 || invoice.getRepairRecord().getId() <= 0) {
