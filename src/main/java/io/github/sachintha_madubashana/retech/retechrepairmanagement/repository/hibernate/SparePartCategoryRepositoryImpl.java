@@ -27,13 +27,12 @@ public class SparePartCategoryRepositoryImpl implements SparePartCategoryReposit
         if (id <= 0) return Optional.empty();
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
-            SparePartCategoryEntity categoryEntity = session.find(SparePartCategoryEntity.class, id);
-            if (categoryEntity != null) return Optional.of(toDto(categoryEntity));
+            return Optional.ofNullable(session.find(SparePartCategoryEntity.class, id))
+                    .map(this::toDto);
         }
-
-        return Optional.empty();
     }
 
+    // Converts a category entity to the model representation.
     private SparePartCategory toDto(SparePartCategoryEntity categoryEntity) {
         return new ModelMapper().map(categoryEntity, SparePartCategory.class);
     }

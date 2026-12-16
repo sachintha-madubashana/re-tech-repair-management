@@ -31,11 +31,9 @@ public class RepairRepositoryImpl implements RepairRepository {
         if (id <= 0) return Optional.empty();
 
         try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
-            RepairRecordEntity repairRecordEntity = session.find(RepairRecordEntity.class, id);
-            if (repairRecordEntity != null) return Optional.of(toDto(repairRecordEntity));
+            return Optional.ofNullable(session.find(RepairRecordEntity.class, id))
+                    .map(this::toDto);
         }
-
-        return Optional.empty();
     }
 
     @Override
