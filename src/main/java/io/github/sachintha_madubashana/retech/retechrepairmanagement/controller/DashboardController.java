@@ -148,19 +148,40 @@ public class DashboardController {
 
     // Data loading in background method
     private void loadDashboardData() {
-        Task<DashboardStats> loadStatsTask = new Task<>() {
+        Task<DashboardData> loadStatsTask = new Task<>() {
             @Override
-            protected DashboardStats call() {
-                getSummaryStats();
-                getRecentRepairs();
-                return getDashboardStats();
+            protected DashboardData call() {
+                return new DashboardData(
+                        dashboardService.getSummaryRepairStats(),
+                        repairRecordService.find(null, List.of(), 0, RECENT_REPAIRS_LIMIT),
+                        dashboardService.getStats(STATUS_LIMIT)
+                );
             }
         };
 
         loadStatsTask.setOnSucceeded(e -> {
-            DashboardStats stats = loadStatsTask.getValue();
-            if (stats != null) {
-                dashboardStatsProperty.set(stats);
+            DashboardData data = loadStatsTask.getValue();
+
+            Result<RepairStats> repairStatsResult = data.repairStatsResult();
+            if (repairStatsResult.isError() || repairStatsResult.data() == null) {
+                triggerNotification("Failed to fetch repair summary statistics: " + repairStatsResult.message());
+            } else {
+                mapRepairStatsToSummaryCard(repairStatsResult.data());
+            }
+
+            Result<List<RepairRecord>> recentRepairsResult = data.recentRepairsResult();
+            if (recentRepairsResult.isError() || recentRepairsResult.data() == null) {
+                triggerNotification("Failed to fetch recent repairs: " + recentRepairsResult.message());
+            } else {
+                recentRepairsList.setAll(recentRepairsResult.data());
+            }
+
+            Result<DashboardStats> statsResult = data.dashboardStatsResult();
+            if (statsResult.isError() || statsResult.data() == null) {
+                triggerNotification("Failed to fetch dashboard statistics: " + statsResult.message());
+                dashboardStatsProperty.set(new DashboardStats(0, 0, 0, 0, BigDecimal.ZERO, 0, BigDecimal.ZERO, BigDecimal.ZERO));
+            } else {
+                dashboardStatsProperty.set(statsResult.data());
             }
         });
 
@@ -171,33 +192,6 @@ public class DashboardController {
         Thread thread = new Thread(loadStatsTask, "Dashboard Data Loader");
         thread.setDaemon(true);
         thread.start();
-    }
-
-    // Data fetching methods
-    private void getRecentRepairs() {
-        Result<List<RepairRecord>> result = repairRecordService.find(null, List.of(), 0, RECENT_REPAIRS_LIMIT);
-        if (result.isError() || result.data() == null) {
-            triggerNotification("Failed to fetch recent repairs: " + result.message());
-        }
-        recentRepairsList.setAll(result.data());
-    }
-
-    private void getSummaryStats() {
-        Result<RepairStats> result = dashboardService.getSummaryRepairStats();
-        if (result.isError() || result.data() == null) {
-            triggerNotification("Failed to fetch repair summary statistics: " + result.message());
-            return;
-        }
-        mapRepairStatsToSummaryCard(result.data());
-    }
-
-    private DashboardStats getDashboardStats() {
-        Result<DashboardStats> result = dashboardService.getStats(STATUS_LIMIT);
-        if (result.isError() || result.data() == null) {
-            triggerNotification("Failed to fetch dashboard statistics: " + result.message());
-            return new DashboardStats(0, 0, 0, 0, BigDecimal.ZERO, 0, BigDecimal.ZERO, BigDecimal.ZERO);
-        }
-        return result.data();
     }
 
     // Utility methods
@@ -230,4 +224,7 @@ public class DashboardController {
         return prefix + percentage.toPlainString() + "% vs yesterday";
     }
 
+    // Data holder class for dashboard data
+    private record DashboardData(Result<RepairStats> repairStatsResult, Result<List<RepairRecord>> recentRepairsResult,
+                                 Result<DashboardStats> dashboardStatsResult) {}
 }
