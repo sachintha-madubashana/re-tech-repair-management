@@ -1,16 +1,17 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.DialogData;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.User;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.navigation.WindowManager;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertDialog;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.LoadingButton;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -23,19 +24,14 @@ import org.kordamp.ikonli.javafx.FontIcon;
 public class LoginController {
     @FXML
     private Button closeBtn;
-
     @FXML
     private LoadingButton loginBtn;
-
     @FXML
     private Button clearBtn;
-
     @FXML
     private InputField usernameField;
-
     @FXML
     private InputField passwordField;
-
     @FXML
     private VBox errorContainer;
 
@@ -52,7 +48,6 @@ public class LoginController {
         closeBtn.setOnAction(event -> onCloseButtonClick());
         loginBtn.setOnAction(event -> onLoginButtonClick());
         clearBtn.setOnAction(event -> onClearButtonClick());
-
     }
 
     private void onCloseButtonClick() {
@@ -108,18 +103,25 @@ public class LoginController {
     }
 
     private void showLoginFailure(Throwable failure) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle("Error");
-        alert.setHeaderText("Login failed");
-        alert.setContentText(failure == null || failure.getMessage() == null
-                ? "An unexpected error occurred."
-                : failure.getMessage());
-        alert.showAndWait();
+        DialogData dialogData = new DialogData(
+                AlertDialog.Type.DESTRUCTIVE,
+                "Login Failed",
+                failure == null || failure.getMessage() == null
+                        ? "An unexpected error occurred."
+                        : failure.getMessage(),
+                new FontIcon(Feather.ALERT_CIRCLE),
+                "OK",
+                null,
+                null,
+                null
+        );
+        AlertDialog alertDialog = new AlertDialog(loginBtn.getScene().getWindow(), dialogData);
+        alertDialog.showAndWait();
     }
 
     private void focusPasswordField(KeyEvent event) {
         if (event.getCode() == KeyCode.ENTER) {
-        passwordField.requestFocus();
+            passwordField.requestFocus();
             event.consume();
         }
     }
