@@ -6,15 +6,14 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.Notif
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notification;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatus;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatusCode;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.RepairRecordService;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.DropdownSelect;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.Pagination;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.RepairDetail;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataColumn;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataTable;
+import javafx.application.Platform;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
@@ -37,47 +36,38 @@ import java.util.Objects;
 public class RepairHistoryController {
 
     private static final int PAGE_SIZE = 10;
-
     private static final String ALL_STATUSES = "All final statuses";
-
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
 
-    private RepairRecordService repairService;
-
-    private ObservableList<RepairRecord> repairHistory;
+    private final RepairRecordService repairService = AppServices.getInstance().getRepairRecordService();
+    private final ObservableList<RepairRecord> repairHistory = FXCollections.observableArrayList();
 
     @FXML
     private VBox root;
-
     @FXML
     private VBox repairTablePanel;
-
     @FXML
     private InputField searchField;
-
     @FXML
     private InputField fromDateField;
-
     @FXML
     private InputField toDateField;
-
     @FXML
     private DropdownSelect<String> finalStatusFilter;
-
     @FXML
     private Button applyFilter;
 
     private Pagination pagination;
-
     private Label paginationLabel;
-
     private boolean isRepairHistoryLoading = false;
 
     @FXML
     private void initialize() {
-        repairService = AppServices.getInstance().getRepairRecordService();
-        repairHistory = FXCollections.observableArrayList();
-        finalStatusFilter.getItems().setAll(ALL_STATUSES, "Collected", "Cancelled");
+        finalStatusFilter.getItems().setAll(
+                ALL_STATUSES,
+                RepairStatusCode.COLLECTED.displayName(),
+                RepairStatusCode.CANCELLED.displayName()
+        );
         finalStatusFilter.setValue(ALL_STATUSES);
 
         generateRepairTable();
@@ -94,6 +84,7 @@ public class RepairHistoryController {
         applyFilter.setOnAction(_ -> filterRepairs());
     }
 
+    // Creates the repair history table and sets up the pagination
     private void generateRepairTable() {
         DataTable<RepairRecord> table;
         table = new DataTable<>();
@@ -133,7 +124,7 @@ public class RepairHistoryController {
         repairTablePanel.setFillWidth(true);
         repairTablePanel.getChildren().setAll(table, paginationContainer);
     }
-
+    
     private void filterRepairs() {
         if (pagination.getCurrentPage() == 1) {
             loadRepairHistory();
@@ -152,7 +143,7 @@ public class RepairHistoryController {
             isRepairHistoryLoading = false;
             RepairHistoryResult result = task.getValue();
             if (result == null) {
-                root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load repair history.", AlertMessage.Type.ERROR)));
+                showErrorNotification("Failed to load repair history.");
                 return;
             }
 
@@ -168,7 +159,7 @@ public class RepairHistoryController {
         task.setOnFailed(event -> {
             isRepairHistoryLoading = false;
             paginationLabel.setText("Failed to load customers.");
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load repair history.", AlertMessage.Type.ERROR)));
+            showErrorNotification("Failed to load repair history.");
         });
 
         Thread thread = new Thread(task, "load-repair-history-thread");
@@ -177,6 +168,7 @@ public class RepairHistoryController {
 
     }
 
+    // Creates async task to fetch repair history results
     private Task<RepairHistoryResult> getHistoryResultTask(int pageIndex) {
         LocalDate fromDate = fromDateField.getDateValue();
         LocalDate toDate = toDateField.getDateValue();
@@ -189,12 +181,12 @@ public class RepairHistoryController {
                 Result<List<RepairRecord>> items = repairService.find(searchQuery, getSelectedRepairStatuses(), fromDate, toDate, pageIndex, PAGE_SIZE);
 
                 if (total.isError()) {
-                    root.fireEvent(new NotificationEvent(new Notification("Error", total.message(), AlertMessage.Type.ERROR)));
+                    showErrorNotification(total.message());
                     return null;
                 }
 
                 if (items.isError()) {
-                    root.fireEvent(new NotificationEvent(new Notification("Error", items.message(), AlertMessage.Type.ERROR)));
+                    showErrorNotification(items.message());
                     return null;
                 }
                 return new RepairHistoryResult(items.data(), Math.toIntExact(total.data()));
@@ -202,6 +194,7 @@ public class RepairHistoryController {
         };
     }
 
+    // Creates a cell factory for the repair action column
     private TableCell<RepairRecord, RepairRecord> repairActionCell(TableColumn<RepairRecord, RepairRecord> column) {
         return new TableCell<>() {
             private final Button viewButton = new Button();
@@ -234,11 +227,12 @@ public class RepairHistoryController {
     private List<RepairStatus> getSelectedRepairStatuses() {
         String selectedStatus = finalStatusFilter.getValue();
         if (ALL_STATUSES.equals(selectedStatus)) {
-            return List.of(new RepairStatus("Collected"), new RepairStatus("Cancelled"));
+            return List.of(RepairStatusCode.COLLECTED.toRepairStatus(), RepairStatusCode.CANCELLED.toRepairStatus());
         }
         return List.of(new RepairStatus(selectedStatus));
     }
 
+    // Displays the repair details in a dialog
     private void showRepairDetails(RepairRecord repair) {
         RepairDetail repairDetail = new RepairDetail();
         repairDetail.setRepairNumber(repair.getId() == null ? "—" : "REP" + repair.getId());
@@ -272,6 +266,17 @@ public class RepairHistoryController {
         root.fireEvent(new ContentDialogEvent(repairDetail));
     }
 
+    // Helper methods
+    private void showErrorNotification(String message) {
+        Runnable fireNotification = () -> root.fireEvent(new NotificationEvent(new Notification("Error", message, AlertMessage.Type.ERROR)));
+
+        if (Platform.isFxApplicationThread()) {
+            fireNotification.run();
+        } else {
+            Platform.runLater(fireNotification);
+        }
+    }
+
     private String formatDate(LocalDate date) {
         return date == null ? "—" : DATE_FORMAT.format(date);
     }
@@ -299,6 +304,7 @@ public class RepairHistoryController {
         return repair.getRepairStatus() == null ? "—" : Objects.toString(repair.getRepairStatus().getStatus(), "—");
     }
 
+    // Holds the result of repair records and the total number of repair records
     private record RepairHistoryResult(List<RepairRecord> records, int totalRecords) {
     }
 }
