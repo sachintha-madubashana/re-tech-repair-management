@@ -1,6 +1,7 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.Launcher;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatusCode;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
 import javafx.collections.FXCollections;
@@ -13,6 +14,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
@@ -21,7 +23,7 @@ public class RepairDetail extends VBox {
     private final StringProperty deviceName = new SimpleStringProperty(this, "deviceName", "");
     private final StringProperty customerDetails = new SimpleStringProperty(this, "customerDetails", "");
     private final StringProperty reportedFault = new SimpleStringProperty(this, "reportedFault", "");
-    private final StringProperty status = new SimpleStringProperty(this, "status", "In Progress");
+    private final StringProperty status = new SimpleStringProperty(this, "status", RepairStatusCode.IN_PROGRESS.displayName());
 
     @FXML
     private Label repairNumberLabel;
@@ -86,9 +88,9 @@ public class RepairDetail extends VBox {
         serviceChargeField.setPromptText("Enter service charge");
 
         statusSelect.setLabelText("Update Repair Status");
-        statusSelect.setItems(FXCollections.observableArrayList(
-                "Received","Diagnosing", "In Progress", "Ready for Collection", "Collected", "Cancelled"
-        ));
+        statusSelect.setItems(FXCollections.observableArrayList(Arrays.stream(RepairStatusCode.values())
+                .map(RepairStatusCode::displayName)
+                .toList()));
         statusSelect.valueProperty().addListener((observable, oldValue, newValue) -> setStatus(newValue));
         status.addListener((observable, oldValue, newValue) -> {
             String value = normalize(newValue);
@@ -99,18 +101,7 @@ public class RepairDetail extends VBox {
         statusSelect.setValue(status.get());
     }
 
-    private void updateStatusStyle(String status) {
-        statusLabel.getStyleClass().removeAll("received", "diagnosing", "in-progress", "ready-for-collection", "collected", "cancelled");
-        statusDot.getStyleClass().removeAll("received", "diagnosing", "in-progress", "ready-for-collection", "collected", "cancelled");
-        statusBadge.getStyleClass().removeAll("received", "diagnosing", "in-progress", "ready-for-collection", "collected", "cancelled");
-        if (status != null) {
-            String normalizedStatus = status.toLowerCase().replace(" ", "-");
-            statusBadge.getStyleClass().add(normalizedStatus);
-            statusLabel.getStyleClass().add(normalizedStatus);
-            statusDot.getStyleClass().add(normalizedStatus);
-        }
-    }
-
+    // Getters and Setters for properties
     public String getRepairNumber() {
         return repairNumber.get();
     }
@@ -228,6 +219,19 @@ public class RepairDetail extends VBox {
         closeButton.setManaged(!readOnly);
         saveButton.setVisible(!readOnly);
         saveButton.setManaged(!readOnly);
+    }
+
+    // Helper method
+    private void updateStatusStyle(String status) {
+        statusLabel.getStyleClass().removeAll("received", "diagnosing", "in-progress", "ready-for-collection", "collected", "cancelled");
+        statusDot.getStyleClass().removeAll("received", "diagnosing", "in-progress", "ready-for-collection", "collected", "cancelled");
+        statusBadge.getStyleClass().removeAll("received", "diagnosing", "in-progress", "ready-for-collection", "collected", "cancelled");
+        if (status != null) {
+            String normalizedStatus = status.toLowerCase().replace(" ", "-");
+            statusBadge.getStyleClass().add(normalizedStatus);
+            statusLabel.getStyleClass().add(normalizedStatus);
+            statusDot.getStyleClass().add(normalizedStatus);
+        }
     }
 
     private String normalize(String value) {
