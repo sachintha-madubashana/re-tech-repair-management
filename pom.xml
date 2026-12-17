@@ -15,7 +15,7 @@
         <ikonli.version>12.3.1</ikonli.version>
         <ikonli.feather.version>12.4.0</ikonli.feather.version>
         <mysql.connector.version>26.10.0</mysql.connector.version>
-        <hibernate.version>7.4.15.Final</hibernate.version>
+        <hibernate.version>7.4.17.Final</hibernate.version>
         <password4j.version>1.8.4</password4j.version>
         <lombok.version>1.18.48</lombok.version>
         <modelmapper.version>3.2.8</modelmapper.version>
