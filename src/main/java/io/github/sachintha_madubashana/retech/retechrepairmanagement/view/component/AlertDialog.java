@@ -85,6 +85,7 @@ public class AlertDialog {
         dialog.initModality(Modality.APPLICATION_MODAL);
         dialog.initStyle(StageStyle.TRANSPARENT);
         dialog.getDialogPane().getScene().setFill(Color.TRANSPARENT);
+        dialog.getDialogPane().getStyleClass().add("alert-dialog-pane");
 
         if (owner != null) {
             dialog.initOwner(owner);
