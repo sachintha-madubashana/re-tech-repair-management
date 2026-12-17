@@ -3,19 +3,17 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NavigationEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notification;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatus;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.ReportStatusData;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SpareParts;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.navigation.ScenesManager;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.RepairRecordService;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.ReportService;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.SparePartService;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CurrencyFormater;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.ScrollableList;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.StatsCard;
-import javafx.application.Platform;
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -41,37 +39,34 @@ public class ReportsController {
 
     @FXML
     private VBox root;
-
     @FXML
     private InputField fromDateField;
-
     @FXML
     private InputField toDateField;
-
     @FXML
     private HBox statsCardContainer;
-
     @FXML
     private HBox reportContentContainer;
-
     @FXML
     private Button generateReportButton;
-
+    @FXML
     private Label period;
 
-    private ObservableList<StockAlert> lowStockAlerts;
-
+    private final ObservableList<StockAlert> lowStockAlerts = FXCollections.observableArrayList();
     private final SparePartService sparePartService = AppServices.getInstance().getSparePartService();
-
     private final ObjectProperty<ReportStatusData> statsData = new SimpleObjectProperty<>(new ReportStatusData(BigDecimal.ZERO, 0.0, 0, 0, BigDecimal.ZERO, 0));
+    private final ReportService reportService = AppServices.getInstance().getReportService();
+    private final RepairRecordService repairRecordService = AppServices.getInstance().getRepairRecordService();
 
     private BarChart<String, Number> chart;
     private Label noDataLabel;
     private long reportRequestId;
+    private boolean isLoadingReport;
+    private boolean isReportReloadPending;
+    private int reportTasksRemaining;
 
     @FXML
     private void initialize() {
-        lowStockAlerts = FXCollections.observableArrayList();
         loadLowStockAlerts();
 
         LocalDate today = LocalDate.now(ZoneId.systemDefault());
@@ -88,20 +83,41 @@ public class ReportsController {
     private void generateReport() {
         LocalDate from = fromDateField.getDateValue();
         LocalDate to = toDateField.getDateValue();
-        long requestId = ++reportRequestId;
         if (from == null || to == null || to.isBefore(from)) {
-            root.fireEvent(new NotificationEvent(new Notification(
-                    "Invalid date range",
-                    "Select a valid reporting period.",
-                    AlertMessage.Type.ERROR
-            )));
+            reportRequestId++;
+            isReportReloadPending = false;
+            showErrorNotification("Invalid date range", "Select a valid reporting period.");
             return;
         }
 
+        if (isLoadingReport) {
+            reportRequestId++;
+            isReportReloadPending = true;
+            period.setText(from + "–" + to);
+            showChartMessage("Loading repair counts...");
+            return;
+        }
+
+        long requestId = ++reportRequestId;
+        isLoadingReport = true;
+        reportTasksRemaining = 2;
         period.setText(from + "–" + to);
         showChartMessage("Loading repair counts...");
         loadStatsCardData(from, to, requestId);
         loadRepairCounts(from, to, requestId);
+    }
+
+    private void finishReportLoad() {
+        reportTasksRemaining--;
+        if (reportTasksRemaining > 0) {
+            return;
+        }
+
+        isLoadingReport = false;
+        if (isReportReloadPending) {
+            isReportReloadPending = false;
+            generateReport();
+        }
     }
 
     private void createStatsCards() {
@@ -146,38 +162,40 @@ public class ReportsController {
         Task<ReportStatusData> loadStatsTask = new Task<>() {
             @Override
             protected ReportStatusData call() {
-                Result<ReportStatusData> totalRevenue = AppServices.getInstance().getReportService().getReportStatsData(from, to);
-
-                if(totalRevenue.isError() || totalRevenue.data() == null){
-                    Platform.runLater(() -> {
-                        if (requestId != reportRequestId) return;
-                        root.fireEvent(new NotificationEvent(new Notification("Error", totalRevenue.message(), AlertMessage.Type.ERROR)));
-                    });
-                    return new ReportStatusData(BigDecimal.ZERO, 0.0, 0, 0, BigDecimal.ZERO, 0);
+                Result<ReportStatusData> result = reportService.getReportStatsData(from, to);
+                if (result.isError() || result.data() == null) {
+                    throw new IllegalStateException(Objects.toString(result.message(), "Failed to load report statistics."));
                 }
 
-                return totalRevenue.data();
+                return result.data();
             }
         };
 
         loadStatsTask.setOnSucceeded(event -> {
-            if (requestId == reportRequestId) {
-                statsData.set(loadStatsTask.getValue());
+            try {
+                if (requestId == reportRequestId) {
+                    statsData.set(loadStatsTask.getValue());
+                }
+            } finally {
+                finishReportLoad();
             }
-
         });
 
         loadStatsTask.setOnFailed(event -> {
-            if (requestId == reportRequestId) {
-                root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load stats data.", AlertMessage.Type.ERROR)));
+            try {
+                if (requestId == reportRequestId) {
+                    Throwable exception = loadStatsTask.getException();
+                    showErrorNotification("Error", exception == null ? "Failed to load report statistics." : exception.getMessage());
+                }
+            } finally {
+                finishReportLoad();
             }
         });
 
-        Thread loadThread = new Thread(loadStatsTask, "report-stats");
+        Thread loadThread = new Thread(loadStatsTask, "Load Report Stats Thread");
         loadThread.setDaemon(true);
         loadThread.start();
     }
-
 
     private void createReportContent() {
         VBox chartPanel = generateChart();
@@ -237,23 +255,12 @@ public class ReportsController {
         Task<List<RepairCount>> loadRepairCountsTask = new Task<>() {
             @Override
             protected List<RepairCount> call() {
-                List<RepairStatus> statuses = List.of(
-                        new RepairStatus("Received"),
-                        new RepairStatus("Diagnosing"),
-                        new RepairStatus("In Progress"),
-                        new RepairStatus("Ready for Collection"),
-                        new RepairStatus("Collected"),
-                        new RepairStatus("Cancelled")
-                );
-                Result<Map<RepairStatus, Long>> result = AppServices.getInstance().getRepairRecordService()
-                        .getRepairCountByStatuses(statuses, from, to);
+                List<RepairStatus> statuses = Arrays.stream(RepairStatusCode.values())
+                        .map(RepairStatusCode::toRepairStatus)
+                        .toList();
+                Result<Map<RepairStatus, Long>> result = repairRecordService.getRepairCountByStatuses(statuses, from, to);
                 if (result.isError() || result.data() == null) {
-                    Platform.runLater(() -> {
-                        if (requestId != reportRequestId) return;
-                        root.fireEvent(new NotificationEvent(new Notification("Error", result.message(), AlertMessage.Type.ERROR)));
-                        showChartMessage("Unable to load repair counts.");
-                    });
-                    return null;
+                    throw new IllegalStateException(Objects.toString(result.message(), "Failed to load repair counts."));
                 }
 
                 Map<String, Long> countsByStatus = new HashMap<>();
@@ -273,20 +280,29 @@ public class ReportsController {
         };
 
         loadRepairCountsTask.setOnSucceeded(event -> {
-            List<RepairCount> repairCounts = loadRepairCountsTask.getValue();
-            if (repairCounts != null && requestId == reportRequestId) {
-                updateChartData(repairCounts);
+            try {
+                List<RepairCount> repairCounts = loadRepairCountsTask.getValue();
+                if (repairCounts != null && requestId == reportRequestId) {
+                    updateChartData(repairCounts);
+                }
+            } finally {
+                finishReportLoad();
             }
         });
 
         loadRepairCountsTask.setOnFailed(event -> {
-            if (requestId == reportRequestId) {
-                root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load repair counts.", AlertMessage.Type.ERROR)));
-                showChartMessage("Unable to load repair counts.");
+            try {
+                if (requestId == reportRequestId) {
+                    Throwable exception = loadRepairCountsTask.getException();
+                    showErrorNotification("Error", exception == null ? "Failed to load repair counts." : exception.getMessage());
+                    showChartMessage("Unable to load repair counts.");
+                }
+            } finally {
+                finishReportLoad();
             }
         });
 
-        Thread loadThread = new Thread(loadRepairCountsTask, "repair-counts");
+        Thread loadThread = new Thread(loadRepairCountsTask, "Load Repair Counts Thread");
         loadThread.setDaemon(true);
         loadThread.start();
     }
@@ -341,7 +357,6 @@ public class ReportsController {
             default -> "-fx-destructive";
         };
     }
-
 
     private VBox createLowStockAlerts() {
         ScrollableList<StockAlert> alerts = new ScrollableList<>(this::createStockAlertRow);
@@ -424,13 +439,10 @@ public class ReportsController {
             @Override
             protected List<StockAlert> call() {
 
-                Result<List<SpareParts>> result =  sparePartService.findLowStockSpareParts();
-                if(result.isError()){
-                    Platform.runLater(() -> root.fireEvent(new NotificationEvent(new Notification("Error", result.message(), AlertMessage.Type.ERROR))));
-                    return Collections.emptyList();
+                Result<List<SpareParts>> result = sparePartService.findLowStockSpareParts();
+                if (result.isError() || result.data() == null) {
+                    throw new IllegalStateException(Objects.toString(result.message(), "Failed to load low-stock alerts."));
                 }
-
-                if (result.data() == null) return Collections.emptyList();
 
                 return result.data().stream()
                         .map(sparePart -> new StockAlert(
@@ -448,16 +460,24 @@ public class ReportsController {
         });
 
         loadAlertsTask.setOnFailed(event -> {
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load low-stock alerts.", AlertMessage.Type.ERROR)));
+            Throwable exception = loadAlertsTask.getException();
+            showErrorNotification("Error", exception == null ? "Failed to load low-stock alerts." : exception.getMessage());
         });
 
-        Thread loadThread = new Thread(loadAlertsTask);
+        Thread loadThread = new Thread(loadAlertsTask, "Load Low Stock Alerts Thread");
         loadThread.setDaemon(true);
         loadThread.start();
     }
 
-    private record RepairCount(String status, long count, String styleName) {}
+    private void showErrorNotification(String title, String message) {
+        root.fireEvent(new NotificationEvent(new Notification(title, message, AlertMessage.Type.ERROR)));
+    }
 
+    // Holds the repair count data
+    private record RepairCount(String status, long count, String styleName) {
+    }
+
+    // Holds the low-stock alert data
     private record StockAlert(String partName, String partCode, int stock, int reorderLevel) {
     }
 }
