@@ -24,6 +24,7 @@
 @import "component/contextMenu.css";
 @import "component/autocomplete.css";
 @import "component/contentDialog.css";
+@import "component/tooltip.css";
 
 /* ---------------------------------------------------------
    BASE
