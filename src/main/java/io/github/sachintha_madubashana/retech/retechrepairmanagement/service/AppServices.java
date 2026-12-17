@@ -23,42 +23,31 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.
 import lombok.Getter;
 
 public class AppServices {
+
     @Getter(lazy = true)
     private static final AppServices instance = new AppServices();
-
     @Getter
     private final AuthenticationService authenticationService;
-
     @Getter
     private final CustomerService customerService;
-
     @Getter
     private final DeviceTypeService deviceTypeService;
-
     @Getter
     private final TechnicianService technicianService;
-
     @Getter
     private final RepairRecordService repairRecordService;
-
     @Getter
     private final DashboardService dashboardService;
-
     @Getter
     private final SparePartService sparePartService;
-
     @Getter
     private final SparePartCategoryService sparePartCategoryService;
-
     @Getter
     private final SparePartAllocationService sparePartAllocationService;
-
     @Getter
     private final InvoiceService invoiceService;
-
     @Getter
     private final PaymentMethodService paymentMethodService;
-
     @Getter
     private final ReportService reportService;
 
