@@ -35,6 +35,7 @@ public class DataColumn<T, V> {
     public static <T, V> DataColumn<T, V> of(String title, Function<T, V> valueProvider) {
         return new DataColumn<>(title, valueProvider);
     }
+    
     public static <T> DataColumn<T, T> actions(String title, Callback<TableColumn<T, T>, TableCell<T, T>> cellFactory) {
         return new DataColumn<T, T>(title, Function.identity())
                 .sortable(false)

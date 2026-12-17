@@ -5,9 +5,11 @@ import java.util.Locale;
 import java.util.Objects;
 
 public final class SearchTermUtil {
-    private SearchTermUtil() {}
+    private SearchTermUtil() {
+        // Utility class
+    }
 
-    public static List<String> toTerms(String query){
+    public static List<String> toTerms(String query) {
         return query == null || query.isBlank()
                 ? List.of()
                 : List.of(query.trim().split("\\s+"));
@@ -25,7 +27,7 @@ public final class SearchTermUtil {
                 .toList();
     }
 
-    // Normalizes literal substring search terms and bounds query complexity.
+    // Normalizes literal substring search terms and bounds query complexity
     public static List<String> normalizeForLikeLiteralTerms(List<String> terms) {
         if (terms == null) {
             return List.of();
@@ -43,5 +45,4 @@ public final class SearchTermUtil {
                 .limit(10)
                 .toList();
     }
-
 }
