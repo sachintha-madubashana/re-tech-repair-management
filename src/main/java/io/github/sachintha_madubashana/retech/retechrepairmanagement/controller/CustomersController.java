@@ -20,13 +20,11 @@ import javafx.collections.ObservableList;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
-import javafx.scene.control.Button;
-import javafx.scene.control.Label;
-import javafx.scene.control.TableCell;
-import javafx.scene.control.TableColumn;
+import javafx.scene.control.*;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.util.Duration;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -127,7 +125,7 @@ public class CustomersController {
             private final Button editButton = new Button();
             private final Button deleteButton = new Button();
 
-            private final HBox container = new HBox(6, editButton, deleteButton);
+            private final HBox container = new HBox(6, editButton);
 
             {
                 editButton.setGraphic(new FontIcon(Feather.EDIT));
@@ -135,6 +133,10 @@ public class CustomersController {
 
                 editButton.getStyleClass().addAll("button", "button-outline", "button-sm");
                 deleteButton.getStyleClass().addAll("button", "button-destructive", "button-sm");
+
+                Tooltip editTooltip = new Tooltip("Edit Customer");
+                editTooltip.setShowDelay(Duration.millis(300));
+                editButton.setTooltip(editTooltip);
 
                 container.setAlignment(Pos.CENTER);
             }

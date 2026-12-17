@@ -40,9 +40,9 @@ public class AuthenticationService {
             return Result.error("Username or Password is too short");
         }
 
-        Optional<User> user = userRepository.findUser(credential);
+        Optional<User> user = userRepository.findUser(new User(username, password));
 
-        if(user.isEmpty()) {
+        if (user.isEmpty()) {
             return Result.error("User not found");
         }
 
