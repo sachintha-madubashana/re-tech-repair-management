@@ -27,6 +27,7 @@ public class InvoiceService {
         this.reportService = reportService;
     }
 
+    // Service methods
     public Result<Invoice> add(Invoice invoice) {
         String validationError = validate(invoice);
         if (validationError != null) {
@@ -37,8 +38,7 @@ public class InvoiceService {
             if (!invoiceRepository.add(invoice)) {
                 return Result.error("Unable to add invoice", "The invoice could not be saved.");
             }
-        } catch (RuntimeException e) {
-            e.printStackTrace();
+        } catch (RuntimeException _) {
             return Result.error("Unable to add invoice", "The invoice could not be saved.");
         }
 
@@ -61,6 +61,7 @@ public class InvoiceService {
         }
     }
 
+    // Util methods
     private boolean showInvoice(Invoice invoice) {
         try {
             RepairRecord repair = invoice.getRepairRecord();
@@ -69,30 +70,35 @@ public class InvoiceService {
                 return false;
             }
 
-            Map<String, Object> parameters = new HashMap<>();
-            parameters.put("invoiceId", formatInvoiceNumber(invoice.getId()));
-            parameters.put("invoiceDate", invoice.getInvoiceDate() == null ? "" : invoice.getInvoiceDate()
-                    .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
-            parameters.put("customerName", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getName()));
-            parameters.put("email", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getEmail()));
-            parameters.put("mobile", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getPhone()));
-            parameters.put("address", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getAddress()));
-            parameters.put("deviceName", getDeviceName(repair));
-            parameters.put("fault", valueOrEmpty(repair.getReportedFault()));
-            parameters.put("subtotal", formatAmount(invoice.getPartsTotal()));
-            parameters.put("serviceCharge", formatAmount(invoice.getServiceCharge()));
-            parameters.put("total", formatAmount(invoice.getGrandTotal()));
-            parameters.put("balance", formatAmount(invoice.getBalance()));
-            parameters.put("paid", formatAmount(invoice.getAmountPaid()));
-            PaymentMethod paymentMethod = invoice.getPaymentMethod();
-            parameters.put("paymentMethod", paymentMethod == null ? "" : valueOrEmpty(paymentMethod.getMethod()));
-
-
-            reportService.showInvoice(parameters, new JRBeanCollectionDataSource(allocationsResult.data()));
+            reportService.showInvoice(
+                    createReportParameters(invoice, repair),
+                    new JRBeanCollectionDataSource(allocationsResult.data())
+            );
             return true;
         } catch (RuntimeException _) {
             return false;
         }
+    }
+
+    private Map<String, Object> createReportParameters(Invoice invoice, RepairRecord repair) {
+        Map<String, Object> parameters = new HashMap<>();
+        parameters.put("invoiceId", formatInvoiceNumber(invoice.getId()));
+        parameters.put("invoiceDate", invoice.getInvoiceDate() == null ? "" : invoice.getInvoiceDate()
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+        parameters.put("customerName", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getName()));
+        parameters.put("email", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getEmail()));
+        parameters.put("mobile", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getPhone()));
+        parameters.put("address", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getAddress()));
+        parameters.put("deviceName", getDeviceName(repair));
+        parameters.put("fault", valueOrEmpty(repair.getReportedFault()));
+        parameters.put("subtotal", formatAmount(invoice.getPartsTotal()));
+        parameters.put("serviceCharge", formatAmount(invoice.getServiceCharge()));
+        parameters.put("total", formatAmount(invoice.getGrandTotal()));
+        parameters.put("balance", formatAmount(invoice.getBalance()));
+        parameters.put("paid", formatAmount(invoice.getAmountPaid()));
+        PaymentMethod paymentMethod = invoice.getPaymentMethod();
+        parameters.put("paymentMethod", paymentMethod == null ? "" : valueOrEmpty(paymentMethod.getMethod()));
+        return parameters;
     }
 
     private String formatInvoiceNumber(Integer invoiceId) {
@@ -130,6 +136,17 @@ public class InvoiceService {
                 || invoice.getPaymentMethod().getId() <= 0) {
             return "A valid payment method is required.";
         }
+        String amountError = validateAmounts(invoice);
+        if (amountError != null) {
+            return amountError;
+        }
+        if (invoice.getPartsTotal().add(invoice.getServiceCharge()).compareTo(invoice.getGrandTotal()) != 0) {
+            return "Grand total must equal the parts total plus the service charge.";
+        }
+        return null;
+    }
+
+    private String validateAmounts(Invoice invoice) {
         if (!isValidAmount(invoice.getPartsTotal())) {
             return "Parts total must be non-negative and fit within 10 digits and 2 decimal places.";
         }
@@ -142,9 +159,6 @@ public class InvoiceService {
         if (!isValidAmount(invoice.getAmountPaid())) {
             return "Amount paid must be non-negative and fit within 10 digits and 2 decimal places.";
         }
-        if (invoice.getPartsTotal().add(invoice.getServiceCharge()).compareTo(invoice.getGrandTotal()) != 0) {
-            return "Grand total must equal the parts total plus the service charge.";
-        }
         return null;
     }
 
@@ -152,5 +166,4 @@ public class InvoiceService {
         return amount != null && amount.signum() >= 0 && amount.scale() <= 2
                 && amount.precision() - amount.scale() <= 8;
     }
-
 }
