@@ -1,12 +1,7 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.HibernateSessionFactory;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.CustomerEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.DeviceTypeEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairRecordEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairStatusEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.TechnicianEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.UserEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatus;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.RepairRepository;
@@ -30,7 +25,7 @@ public class RepairRepositoryImpl implements RepairRepository {
     public Optional<RepairRecord> findById(int id) {
         if (id <= 0) return Optional.empty();
 
-        try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             return Optional.ofNullable(session.find(RepairRecordEntity.class, id))
                     .map(this::toDto);
         }
@@ -57,7 +52,7 @@ public class RepairRepositoryImpl implements RepairRepository {
 
         queryString.append(" ORDER BY r.receivedDate ASC");
 
-        try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Query<RepairRecordEntity> query = session.createQuery(queryString.toString(), RepairRecordEntity.class);
             params.forEach(query::setParameter);
 
@@ -206,17 +201,17 @@ public class RepairRepositoryImpl implements RepairRepository {
         }
         if (statuses != null && !statuses.isEmpty()) {
             queryString.append(" AND r.repairStatus.status IN (");
-            for(int i = 0; i < statuses.size(); i++) {
+            for (int i = 0; i < statuses.size(); i++) {
                 String paramName = "status" + i;
                 queryString.append(":").append(paramName);
-                if(i < statuses.size() - 1) {
+                if (i < statuses.size() - 1) {
                     queryString.append(", ");
                 }
                 params.put(paramName, statuses.get(i).getStatus());
             }
             queryString.append(")");
         }
-        if(from != null && to != null) {
+        if (from != null && to != null) {
             queryString.append(" AND r.receivedDate BETWEEN :from AND :to");
             params.put("from", from);
             params.put("to", to);

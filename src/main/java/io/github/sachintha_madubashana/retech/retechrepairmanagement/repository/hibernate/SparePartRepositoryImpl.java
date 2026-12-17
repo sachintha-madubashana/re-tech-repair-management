@@ -11,11 +11,7 @@ import org.hibernate.Session;
 import org.hibernate.Transaction;
 import org.hibernate.query.Query;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 public class SparePartRepositoryImpl implements SparePartRepository {
     @Override
@@ -24,9 +20,9 @@ public class SparePartRepositoryImpl implements SparePartRepository {
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             return Optional.ofNullable(session.createQuery(
-                            "FROM SparePartEntity s JOIN FETCH s.category WHERE s.id = :id", SparePartEntity.class)
-                    .setParameter("id", id)
-                    .uniqueResult())
+                                    "FROM SparePartEntity s JOIN FETCH s.category WHERE s.id = :id", SparePartEntity.class)
+                            .setParameter("id", id)
+                            .uniqueResult())
                     .map(this::toDto);
         }
     }
@@ -146,7 +142,7 @@ public class SparePartRepositoryImpl implements SparePartRepository {
 
     @Override
     public List<SpareParts> findLowStockSpareParts() {
-        try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             List<SparePartEntity> lowStockSpareParts = session.createQuery(
                             "FROM SparePartEntity s JOIN FETCH s.category WHERE s.stockQuantity <= s.reorderLevel",
                             SparePartEntity.class)
