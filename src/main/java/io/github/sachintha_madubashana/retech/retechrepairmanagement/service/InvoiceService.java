@@ -19,10 +19,12 @@ import java.util.Map;
 public class InvoiceService {
     private final InvoiceRepository invoiceRepository;
     private final SparePartAllocationService sparePartAllocationService;
+    private final ReportService reportService;
 
-    public InvoiceService(InvoiceRepository invoiceRepository, SparePartAllocationService sparePartAllocationService) {
+    public InvoiceService(InvoiceRepository invoiceRepository, SparePartAllocationService sparePartAllocationService, ReportService reportService) {
         this.invoiceRepository = invoiceRepository;
         this.sparePartAllocationService = sparePartAllocationService;
+        this.reportService = reportService;
     }
 
     public Result<Invoice> add(Invoice invoice) {
@@ -85,7 +87,8 @@ public class InvoiceService {
             PaymentMethod paymentMethod = invoice.getPaymentMethod();
             parameters.put("paymentMethod", paymentMethod == null ? "" : valueOrEmpty(paymentMethod.getMethod()));
 
-            ReportService.showInvoice(parameters, new JRBeanCollectionDataSource(allocationsResult.data()));
+
+            reportService.showInvoice(parameters, new JRBeanCollectionDataSource(allocationsResult.data()));
             return true;
         } catch (RuntimeException _) {
             return false;

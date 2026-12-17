@@ -13,6 +13,7 @@ public class TechnicianService {
         this.technicianRepository = technicianRepository;
     }
 
+    // Service methods
     public Result<List<Technician>> findAll() {
         try {
             return Result.success("Technicians retrieved successfully", technicianRepository.findAll());

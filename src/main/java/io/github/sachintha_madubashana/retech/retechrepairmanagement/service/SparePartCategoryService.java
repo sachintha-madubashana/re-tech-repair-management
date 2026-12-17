@@ -13,6 +13,7 @@ public class SparePartCategoryService {
         this.sparePartCategoryRepository = sparePartCategoryRepository;
     }
 
+    // Service methods
     public Result<List<SparePartCategory>> findAll() {
         try {
             return Result.success("Spare part categories retrieved successfully", sparePartCategoryRepository.findAll());

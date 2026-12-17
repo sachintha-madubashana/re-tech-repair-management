@@ -13,7 +13,7 @@ import net.sf.jasperreports.view.JasperViewer;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -24,15 +24,16 @@ import java.util.Objects;
 
 public class ReportService {
 
-    InvoiceRepository invoiceRepository;
+    private static final String INVOICE_REPORT_RESOURCE = "/io/github/sachintha_madubashana/retech/retechrepairmanagement/report/re_tech_invoice.jasper";
+
+    private final InvoiceRepository invoiceRepository;
 
     public ReportService(InvoiceRepository invoiceRepository) {
         this.invoiceRepository = invoiceRepository;
     }
 
-    private static final String INVOICE_REPORT_RESOURCE = "/io/github/sachintha_madubashana/retech/retechrepairmanagement/report/re_tech_invoice.jasper";
-
-    public static void showInvoice(Map<String, Object> parameters, JRBeanCollectionDataSource dataSource) {
+    // Service methods
+    public void showInvoice(Map<String, Object> parameters, JRBeanCollectionDataSource dataSource) {
         Objects.requireNonNull(parameters, "parameters must not be null");
         Objects.requireNonNull(dataSource, "dataSource must not be null");
 
@@ -58,7 +59,7 @@ public class ReportService {
                 exception.printStackTrace();
             }
 
-            Platform.runLater(()->{
+            Platform.runLater(() -> {
                 AlertDialog alertDialog = new AlertDialog(null)
                         .setIcon(FontIcon.of(Feather.INFO))
                         .setTitle("Invoice report")
@@ -77,7 +78,7 @@ public class ReportService {
     }
 
     public Result<ReportStatusData> getReportStatsData(LocalDate from, LocalDate to) {
-        if(from == null || to == null) {
+        if (from == null || to == null) {
             return Result.error("'from' and 'to' dates must not be null");
         }
 
@@ -98,9 +99,10 @@ public class ReportService {
         }
     }
 
+    // Calculates report statistics
     private ReportStatusData getReportStatusData(LocalDate from, LocalDate to, long invoiceCount, BigDecimal totalRevenue, long days) {
         BigDecimal averageInvoiceValue = invoiceCount > 0 ? totalRevenue.divide(BigDecimal.valueOf(invoiceCount), RoundingMode.UNNECESSARY) : BigDecimal.ZERO;
-        long averageRepairsPerDay =  Math.round((double) invoiceCount / days);
+        long averageRepairsPerDay = Math.round((double) invoiceCount / days);
 
         LocalDate lastFrom = from.minusDays(days);
         LocalDate lastTo = to.minusDays(days);
