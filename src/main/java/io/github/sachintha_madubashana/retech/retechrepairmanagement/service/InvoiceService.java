@@ -6,25 +6,32 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Payme
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SparePartAllocation;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.InvoiceRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertDialog;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
+import net.sf.jasperreports.engine.JasperFillManager;
+import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
+import net.sf.jasperreports.view.JasperViewer;
+import org.kordamp.ikonli.feather.Feather;
+import org.kordamp.ikonli.javafx.FontIcon;
 
+import javax.swing.*;
+import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.*;
 
 public class InvoiceService {
+    private static final String INVOICE_REPORT_RESOURCE = "/io/github/sachintha_madubashana/retech/retechrepairmanagement/report/re_tech_invoice.jasper";
+
     private final InvoiceRepository invoiceRepository;
     private final SparePartAllocationService sparePartAllocationService;
-    private final ReportService reportService;
 
-    public InvoiceService(InvoiceRepository invoiceRepository, SparePartAllocationService sparePartAllocationService, ReportService reportService) {
+    public InvoiceService(InvoiceRepository invoiceRepository, SparePartAllocationService sparePartAllocationService) {
         this.invoiceRepository = invoiceRepository;
         this.sparePartAllocationService = sparePartAllocationService;
-        this.reportService = reportService;
     }
 
     // Service methods
@@ -70,7 +77,7 @@ public class InvoiceService {
                 return false;
             }
 
-            reportService.showInvoice(
+            showInvoice(
                     createReportParameters(invoice, repair),
                     new JRBeanCollectionDataSource(allocationsResult.data())
             );
@@ -78,6 +85,50 @@ public class InvoiceService {
         } catch (RuntimeException _) {
             return false;
         }
+    }
+
+    public void showInvoice(Map<String, Object> parameters, JRBeanCollectionDataSource dataSource) {
+        Objects.requireNonNull(parameters, "parameters must not be null");
+        Objects.requireNonNull(dataSource, "dataSource must not be null");
+
+        Task<JasperPrint> reportTask = new Task<>() {
+            @Override
+            protected JasperPrint call() throws Exception {
+                try (InputStream reportStream = ReportService.class.getResourceAsStream(INVOICE_REPORT_RESOURCE)) {
+                    if (reportStream == null) {
+                        throw new IllegalStateException("Invoice report resource was not found: " + INVOICE_REPORT_RESOURCE);
+                    }
+                    return JasperFillManager.fillReport(reportStream, parameters, dataSource);
+                }
+            }
+        };
+
+        reportTask.setOnSucceeded(event -> {
+            JasperPrint jasperPrint = reportTask.getValue();
+            SwingUtilities.invokeLater(() -> JasperViewer.viewReport(jasperPrint, false));
+        });
+        reportTask.setOnFailed(event -> {
+            Throwable exception = reportTask.getException();
+            if (exception != null) {
+                exception.printStackTrace();
+            }
+
+            Platform.runLater(() -> {
+                AlertDialog alertDialog = new AlertDialog(null)
+                        .setIcon(FontIcon.of(Feather.INFO))
+                        .setTitle("Invoice report")
+                        .setDescription(exception == null || exception.getMessage() == null
+                                ? "The invoice report could not be generated."
+                                : exception.getMessage())
+                        .setCancelText("Cancel")
+                        .setConfirmText("OK");
+                alertDialog.showAndWait();
+            });
+        });
+
+        Thread thread = new Thread(reportTask, "invoice-report");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private Map<String, Object> createReportParameters(Invoice invoice, RepairRecord repair) {

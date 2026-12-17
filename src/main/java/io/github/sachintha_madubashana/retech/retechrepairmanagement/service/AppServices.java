@@ -55,7 +55,7 @@ public class AppServices {
         sparePartAllocationService = new SparePartAllocationService(sparePartAllocationRepository);
         paymentMethodService = new PaymentMethodService(paymentMethodRepository);
         reportService = new ReportService(invoiceRepository);
-        invoiceService = new InvoiceService(invoiceRepository, sparePartAllocationService, reportService);
+        invoiceService = new InvoiceService(invoiceRepository, sparePartAllocationService);
         dashboardService = new DashboardService(customerService, repairRecordService, sparePartService, invoiceService);
     }
 }
