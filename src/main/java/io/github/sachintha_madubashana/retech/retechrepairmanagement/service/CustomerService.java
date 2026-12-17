@@ -15,6 +15,7 @@ public class CustomerService {
         this.customerRepository = customerRepository;
     }
 
+    // Service methods
     public List<Customer> find(String query, int page, int pageSize) {
         List<String> searchTerms = SearchTermUtil.toTerms(query);
         return customerRepository.find(searchTerms, page, pageSize);
@@ -38,30 +39,10 @@ public class CustomerService {
             return Result.error("Invalid customer", "Customer information is required.");
         }
 
-        String validationError = CustomerValidator.validateName(customer.getName());
+        CustomerValidationError validationError = validateAndNormalize(customer);
         if (validationError != null) {
-            return Result.error("Invalid customer name", validationError);
+            return Result.error(validationError.title(), validationError.message());
         }
-
-        validationError = CustomerValidator.validateEmail(customer.getEmail());
-        if (validationError != null) {
-            return Result.error("Invalid customer email", validationError);
-        }
-
-        validationError = CustomerValidator.validatePhone(customer.getPhone());
-        if (validationError != null) {
-            return Result.error("Invalid customer phone", validationError);
-        }
-
-        validationError = CustomerValidator.validateAddress(customer.getAddress());
-        if (validationError != null) {
-            return Result.error("Invalid customer address", validationError);
-        }
-
-        customer.setName(customer.getName().trim());
-        customer.setEmail(normalizeOptional(customer.getEmail()));
-        customer.setPhone(customer.getPhone().trim());
-        customer.setAddress(normalizeOptional(customer.getAddress()));
 
         try {
             customerRepository.save(customer);
@@ -85,30 +66,10 @@ public class CustomerService {
             return Result.error("Invalid customer ID", "A valid customer ID is required.");
         }
 
-        String validationError = CustomerValidator.validateName(customer.getName());
+        CustomerValidationError validationError = validateAndNormalize(customer);
         if (validationError != null) {
-            return Result.error("Invalid customer name", validationError);
+            return Result.error(validationError.title(), validationError.message());
         }
-
-        validationError = CustomerValidator.validateEmail(customer.getEmail());
-        if (validationError != null) {
-            return Result.error("Invalid customer email", validationError);
-        }
-
-        validationError = CustomerValidator.validatePhone(customer.getPhone());
-        if (validationError != null) {
-            return Result.error("Invalid customer phone", validationError);
-        }
-
-        validationError = CustomerValidator.validateAddress(customer.getAddress());
-        if (validationError != null) {
-            return Result.error("Invalid customer address", validationError);
-        }
-
-        customer.setName(customer.getName().trim());
-        customer.setEmail(normalizeOptional(customer.getEmail()));
-        customer.setPhone(customer.getPhone().trim());
-        customer.setAddress(normalizeOptional(customer.getAddress()));
 
         try {
             if (!customerRepository.existsById(customer.getId())) {
@@ -128,8 +89,39 @@ public class CustomerService {
         );
     }
 
-    // Helper methods
+    // Utility methods
+    private CustomerValidationError validateAndNormalize(Customer customer) {
+        String validationError = CustomerValidator.validateName(customer.getName());
+        if (validationError != null) {
+            return new CustomerValidationError("Invalid customer name", validationError);
+        }
+
+        validationError = CustomerValidator.validateEmail(customer.getEmail());
+        if (validationError != null) {
+            return new CustomerValidationError("Invalid customer email", validationError);
+        }
+
+        validationError = CustomerValidator.validatePhone(customer.getPhone());
+        if (validationError != null) {
+            return new CustomerValidationError("Invalid customer phone", validationError);
+        }
+
+        validationError = CustomerValidator.validateAddress(customer.getAddress());
+        if (validationError != null) {
+            return new CustomerValidationError("Invalid customer address", validationError);
+        }
+
+        customer.setName(customer.getName().trim());
+        customer.setEmail(normalizeOptional(customer.getEmail()));
+        customer.setPhone(customer.getPhone().trim());
+        customer.setAddress(normalizeOptional(customer.getAddress()));
+        return null;
+    }
+
     private static String normalizeOptional(String value) {
         return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private record CustomerValidationError(String title, String message) {
     }
 }
