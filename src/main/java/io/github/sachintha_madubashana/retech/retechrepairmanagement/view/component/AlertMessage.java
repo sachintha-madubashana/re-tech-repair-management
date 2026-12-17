@@ -25,7 +25,7 @@ public class AlertMessage extends HBox {
     private Duration dismissDuration;
 
     public AlertMessage(Result<?> result) {
-        this(result.message(), result.description(),result.state().equals(ResultState.SUCCESS) ? Type.SUCCESS : Type.ERROR);
+        this(result.message(), result.description(), result.state().equals(ResultState.SUCCESS) ? Type.SUCCESS : Type.ERROR);
     }
 
     public AlertMessage(String title, String message, Type type) {
@@ -103,7 +103,7 @@ public class AlertMessage extends HBox {
             return;
         }
 
-        parent.getChildren().add(0, this);
+        parent.getChildren().addFirst(this);
         startDismissTimer();
     }
 

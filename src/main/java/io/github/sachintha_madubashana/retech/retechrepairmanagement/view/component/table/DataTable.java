@@ -138,7 +138,7 @@ public class DataTable<T> extends VBox {
         tableView.setRowFactory(tv -> {
             TableRow<T> row = new TableRow<>();
             row.setOnMouseClicked(event -> {
-                    handler.accept(row.getItem());
+                handler.accept(row.getItem());
             });
 
             return row;
@@ -164,12 +164,11 @@ public class DataTable<T> extends VBox {
 
     // Helpers
     private void applyAlignmentStyle(TableColumn<T, ?> column, Pos alignment) {
-        if (alignment == Pos.CENTER) {
-            column.getStyleClass().add("align-center");
-        } else if (alignment == Pos.CENTER_RIGHT || alignment == Pos.BASELINE_RIGHT || alignment == Pos.TOP_RIGHT || alignment == Pos.BOTTOM_RIGHT) {
-            column.getStyleClass().add("align-right");
-        } else {
-            column.getStyleClass().add("align-left");
+        switch (alignment) {
+            case Pos.CENTER -> column.getStyleClass().add("align-center");
+            case Pos.CENTER_RIGHT, Pos.BASELINE_RIGHT, Pos.TOP_RIGHT, Pos.BOTTOM_RIGHT ->
+                    column.getStyleClass().add("align-right");
+            default -> column.getStyleClass().add("align-left");
         }
     }
 
