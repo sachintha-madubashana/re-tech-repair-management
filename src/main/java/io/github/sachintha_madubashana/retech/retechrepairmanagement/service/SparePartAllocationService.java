@@ -14,6 +14,7 @@ public class SparePartAllocationService {
         this.sparePartAllocationRepository = sparePartAllocationRepository;
     }
 
+    // Service methods
     public Result<SparePartAllocation> add(SparePartAllocation allocation) {
         String validationError = validate(allocation);
         if (validationError != null) {
@@ -68,7 +69,7 @@ public class SparePartAllocationService {
     }
 
     public Result<List<SparePartAllocation>> findByRepairID(int repairID) {
-        if (repairID <= 0) {
+        if (!isValidRepairId(repairID)) {
             return Result.error("Invalid repair ID", "A valid repair ID is required.");
         }
 
@@ -81,7 +82,7 @@ public class SparePartAllocationService {
     }
 
     public Result<Long> countByRepairID(int repairID) {
-        if (repairID <= 0) {
+        if (!isValidRepairId(repairID)) {
             return Result.error("Invalid repair ID", "A valid repair ID is required.");
         }
 
@@ -91,6 +92,11 @@ public class SparePartAllocationService {
         } catch (RuntimeException _) {
             return Result.error("Unable to retrieve spare part allocation count", "The allocation count could not be retrieved.");
         }
+    }
+
+    // Util methods
+    private boolean isValidRepairId(int repairID) {
+        return repairID > 0;
     }
 
     private String validate(SparePartAllocation allocation) {
