@@ -20,7 +20,7 @@ public class InvoiceRepositoryImpl implements InvoiceRepository {
     public BigDecimal sumPaidAmountBetween(LocalDateTime from, LocalDateTime to) {
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             BigDecimal paidAmount = session.createQuery(
-                            "SELECT SUM(i.paidAmount) FROM InvoiceEntity i WHERE i.invoiceDate >= :from AND i.invoiceDate < :to",
+                            "SELECT SUM(i.grandTotal) FROM InvoiceEntity i WHERE i.invoiceDate >= :from AND i.invoiceDate < :to",
                             BigDecimal.class)
                     .setParameter("from", from)
                     .setParameter("to", to)
