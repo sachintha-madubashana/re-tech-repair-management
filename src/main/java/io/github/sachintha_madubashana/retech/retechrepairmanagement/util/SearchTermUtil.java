@@ -45,4 +45,15 @@ public final class SearchTermUtil {
                 .limit(10)
                 .toList();
     }
+
+    public static Integer ifIdInSearchTermsGetIndex(List<String> terms, IdFormatter.Type type) {
+        if (terms == null || terms.isEmpty()) {
+            return -1;
+        }
+        for (String term : terms) {
+            if (term == null || term.isBlank()) continue;
+            if (IdFormatter.isValidFormattedId(term, type)) return terms.indexOf(term);
+        }
+        return -1;
+    }
 }
