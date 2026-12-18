@@ -5,6 +5,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.en
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatus;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.RepairRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.IdFormatter;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.SearchTermUtil;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
@@ -45,6 +46,13 @@ public class RepairRepositoryImpl implements RepairRepository {
             throw new IllegalArgumentException("pageSize must be greater than zero");
         }
 
+        int idSearchIndex = SearchTermUtil.ifIdInSearchTermsGetIndex(terms, IdFormatter.Type.REPAIR);
+        if (idSearchIndex != -1) {
+            String idSearchTerm = terms.get(idSearchIndex);
+            int id = IdFormatter.getIdFromFormatedId(idSearchTerm);
+            return findById(id).stream().toList();
+        }
+
         StringBuilder queryString = new StringBuilder("FROM RepairRecordEntity r WHERE 1=1");
 
         List<String> searchTerms = SearchTermUtil.normalizeForLike(terms);
@@ -63,8 +71,6 @@ public class RepairRepositoryImpl implements RepairRepository {
                     .map(this::toDto)
                     .toList();
         }
-
-
     }
 
     @Override

@@ -151,7 +151,7 @@ public class RepairManagementController {
         repairTable = new DataTable<>();
         repairTable.setMinHeight(300.0);
         repairTable.addColumns(
-                DataColumn.<RepairRecord, String>of("REPAIR", this::formatRepairId)
+                DataColumn.<RepairRecord, String>of("REPAIR", RepairRecord::getFormattedId)
                         .width(125).minWidth(110).sortable(false).cellFactory(this::repairIdCell),
                 DataColumn.<RepairRecord, String>of("CUSTOMER / DEVICE", this::getCustomerName)
                         .width(205).minWidth(170).sortable(false).cellFactory(this::customerDeviceCell),
@@ -208,7 +208,7 @@ public class RepairManagementController {
                 if (repair == null) {
                     setGraphic(null);
                 } else {
-                    repairId.setText(formatRepairId(repair));
+                    repairId.setText(repair.getFormattedId());
                     receivedDate.setText(formatDate(repair.getReceivedDate()));
                     setGraphic(content);
                 }
@@ -388,7 +388,7 @@ public class RepairManagementController {
             hideRepairDetails();
             return;
         }
-        repairDetail.setRepairNumber(formatRepairId(repair));
+        repairDetail.setRepairNumber(repair.getFormattedId());
         repairDetail.setDeviceName(getDeviceName(repair));
         repairDetail.setCustomerDetails(getCustomerName(repair));
         repairDetail.setReportedFault(repair.getReportedFault());
@@ -486,10 +486,6 @@ public class RepairManagementController {
     private void showRepairUpdateNotification(String message, AlertMessage.Type type) {
         root.fireEvent(new NotificationEvent(new Notification("Repair Update", message, type)));
         hideRepairDetails();
-    }
-
-    private String formatRepairId(RepairRecord repair) {
-        return repair.getId() == null ? "—" : "REP-" + repair.getId();
     }
 
     private String getCustomerName(RepairRecord repair) {
