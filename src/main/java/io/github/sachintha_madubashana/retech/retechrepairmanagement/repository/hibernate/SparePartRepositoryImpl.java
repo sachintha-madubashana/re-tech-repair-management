@@ -6,6 +6,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.en
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SparePartCategory;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SpareParts;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.SparePartRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.IdFormatter;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.SearchTermUtil;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
@@ -32,6 +33,13 @@ public class SparePartRepositoryImpl implements SparePartRepository {
         if (page < 0) return List.of();
         if (pageSize <= 0) {
             throw new IllegalArgumentException("pageSize must be greater than zero");
+        }
+
+        int idSearchIndex = SearchTermUtil.ifIdInSearchTermsGetIndex(terms, IdFormatter.Type.PART);
+        if (idSearchIndex != -1) {
+            String idSearchTerm = terms.get(idSearchIndex);
+            int id = IdFormatter.getIdFromFormatedId(idSearchTerm);
+            return findById(id).stream().toList();
         }
 
         StringBuilder queryString = new StringBuilder("FROM SparePartEntity s JOIN FETCH s.category WHERE 1=1");

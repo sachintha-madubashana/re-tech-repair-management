@@ -26,7 +26,7 @@
                 <Separator prefWidth="200.0" />
                 <HBox alignment="TOP_LEFT" spacing="12.0">
                     <children>
-                        <InputField fx:id="partIdField" disable="true" iconEnabled="false" inputType="TEXT" labelText="Part ID" maxWidth="1.7976931348623157E308" promptText="PRT-042" HBox.hgrow="ALWAYS" />
+                        <InputField fx:id="partIdField" disable="true" iconEnabled="false" inputType="TEXT" labelText="Part ID" maxWidth="1.7976931348623157E308" promptText="P00000" HBox.hgrow="ALWAYS" />
                         <InputField fx:id="partNameField" iconEnabled="false" inputType="TEXT" labelText="Part Name" maxWidth="1.7976931348623157E308" promptText="Enter part name" required="true" HBox.hgrow="ALWAYS" />
                     </children>
                 </HBox>

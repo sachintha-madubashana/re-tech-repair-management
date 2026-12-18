@@ -321,7 +321,7 @@ public class SparePartsController {
 
     private void editPart(SpareParts part) {
         editingPart = part;
-        partIdField.setInputValue(part.getId() == null ? "" : "PRT" + part.getId());
+        partIdField.setInputValue(part.getId() == null ? "" : part.getFormattedId());
         partNameField.setInputValue(part.getName());
         categorySelect.setValue(part.getCategory());
         compatibleDeviceField.setInputValue(part.getCompatibleDevices());

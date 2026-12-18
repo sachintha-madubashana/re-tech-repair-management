@@ -22,7 +22,7 @@ public class SpareParts {
     private Integer reorderLevel;
 
     public String getFormattedId() {
-        return IdFormatter.formatRepair(id);
+        return IdFormatter.formatPart(id);
     }
 
     @Override
