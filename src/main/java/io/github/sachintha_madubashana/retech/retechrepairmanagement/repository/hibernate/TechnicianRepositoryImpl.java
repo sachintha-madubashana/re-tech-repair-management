@@ -1,0 +1,39 @@
+package io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate;
+
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.HibernateSessionFactory;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.TechnicianEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Technician;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.TechnicianRepository;
+import org.hibernate.Session;
+import org.modelmapper.ModelMapper;
+
+import java.util.List;
+import java.util.Optional;
+
+public class TechnicianRepositoryImpl implements TechnicianRepository {
+    @Override
+    public List<Technician> findAll() {
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            return session.createQuery("FROM TechnicianEntity t ORDER BY t.id", TechnicianEntity.class)
+                    .getResultList()
+                    .stream()
+                    .map(this::toDto)
+                    .toList();
+        }
+    }
+
+    @Override
+    public Optional<Technician> findById(int id) {
+        if (id <= 0) return Optional.empty();
+
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            return Optional.ofNullable(session.find(TechnicianEntity.class, id))
+                    .map(this::toDto);
+        }
+    }
+
+    // Converts a technician entity to the model representation.
+    private Technician toDto(TechnicianEntity technicianEntity) {
+        return new ModelMapper().map(technicianEntity, Technician.class);
+    }
+}

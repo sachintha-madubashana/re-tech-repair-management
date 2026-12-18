@@ -1,0 +1,202 @@
+.reports-period-panel {
+    -fx-background-color: -fx-card;
+    -fx-border-color: -fx-border;
+    -fx-border-width: 1px;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+    -fx-padding: 14px 18px;
+}
+
+.reports-period-title {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.reports-period-subtitle {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 12px;
+}
+
+.reports-generate-button {
+    -fx-min-height: 40px;
+}
+
+.reports-stats-card {
+    -fx-min-height: 112px;
+    -fx-pref-height: 112px;
+    -fx-padding: 18px;
+}
+
+.reports-stats-card .stats-card-content {
+    -fx-spacing: 8px;
+}
+
+.reports-stats-card .stats-card-title {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.reports-stats-card .stats-card-number {
+    -fx-font-size: 22px;
+}
+
+.reports-stats-card .stats-card-description {
+    -fx-font-size: 11px;
+}
+
+.reports-panel,
+.reports-alerts-panel {
+    -fx-background-color: -fx-card;
+    -fx-border-color: -fx-border;
+    -fx-border-width: 1px;
+    -fx-background-radius: 12px;
+    -fx-border-radius: 12px;
+}
+
+.reports-panel {
+    -fx-padding: 0 16px 14px 16px;
+    -fx-spacing: 0;
+}
+
+.reports-panel-header {
+    -fx-min-height: 56px;
+    -fx-pref-height: 56px;
+    -fx-border-color: transparent transparent -fx-border transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.reports-panel-title {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.reports-chart-period {
+    -fx-background-color: -fx-card;
+    -fx-border-color: -fx-border;
+    -fx-border-width: 1px;
+    -fx-background-radius: 7px;
+    -fx-border-radius: 7px;
+    -fx-padding: 5px 9px;
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 11px;
+}
+
+.reports-chart {
+    -fx-padding: 10px 0 0 0;
+}
+
+.reports-chart-no-data {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 13px;
+}
+
+.reports-chart .chart-plot-background {
+    -fx-background-color: transparent;
+}
+
+.reports-chart .chart-horizontal-grid-lines {
+    -fx-stroke: -fx-border;
+}
+
+.reports-chart .chart-vertical-grid-lines {
+    -fx-stroke: transparent;
+}
+
+.reports-chart .axis {
+    -fx-tick-label-fill: -fx-text-secondary;
+    -fx-font-size: 10px;
+}
+
+.reports-chart .axis-tick-mark,
+.reports-chart .axis-minor-tick-mark {
+    -fx-stroke: -fx-border;
+}
+
+.reports-chart .chart-bar {
+    -fx-background-radius: 7px 7px 0 0;
+}
+
+.reports-alerts-panel {
+    -fx-padding: 0 0 12px 0;
+    -fx-spacing: 0;
+}
+
+.reports-low-stock-list {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+}
+
+.reports-alerts-panel .scrollable-list-header-button {
+    -fx-background-color: -fx-destructive-muted-background;
+    -fx-border-color: transparent;
+    -fx-background-radius: 999px;
+    -fx-border-radius: 999px;
+    -fx-padding: 5px 9px;
+    -fx-text-fill: -fx-destructive;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-cursor: default;
+}
+
+.reports-alerts-panel .scrollable-list-header-button:hover,
+.reports-alerts-panel .scrollable-list-header-button:pressed {
+    -fx-background-color: -fx-destructive-muted-background;
+    -fx-underline: false;
+    -fx-scale-x: 1;
+    -fx-scale-y: 1;
+}
+
+.reports-stock-column-header {
+    -fx-spacing: 8px;
+    -fx-padding: 10px 14px;
+    -fx-border-color: transparent transparent -fx-border transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.reports-stock-column-label {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 9px;
+    -fx-font-weight: bold;
+}
+
+.reports-stock-alert-row {
+    -fx-spacing: 8px;
+    -fx-padding: 12px 14px;
+    -fx-border-color: transparent transparent -fx-border transparent;
+    -fx-border-width: 0 0 1px 0;
+}
+
+.reports-stock-part-name {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.reports-stock-part-code {
+    -fx-text-fill: -fx-text-secondary;
+    -fx-font-size: 10px;
+}
+
+.reports-stock-value {
+    -fx-text-fill: -fx-text-primary;
+    -fx-font-size: 11px;
+    -fx-alignment: CENTER;
+}
+
+.reports-stock-low {
+    -fx-text-fill: -fx-destructive;
+    -fx-font-weight: bold;
+}
+
+.reports-open-spare-parts-container {
+    -fx-padding: 8px 14px 0 14px;
+}
+
+.reports-open-spare-parts-button {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}

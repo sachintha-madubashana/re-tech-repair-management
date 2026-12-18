@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.lang.*?>
+<?import javafx.scene.layout.*?>
+
+
+<VBox fx:id="root" alignment="TOP_LEFT" spacing="24.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.DashboardController">
+   <styleClass>
+      <String fx:value="bg" />
+      <String fx:value="container-spacing-with-padding" />
+   </styleClass>
+</VBox>

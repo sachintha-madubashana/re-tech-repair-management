@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.*?>
+<?import java.lang.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<VBox fx:id="root" spacing="16.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.ReportsController">
+   <styleClass>
+      <String fx:value="bg" />
+      <String fx:value="container-spacing-with-padding" />
+   </styleClass>
+   <children>
+      <HBox alignment="CENTER_LEFT" spacing="16.0" styleClass="reports-period-panel">
+         <children>
+            <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+               <children>
+                  <Label styleClass="reports-period-title" text="Reporting period" />
+                  <Label styleClass="reports-period-subtitle" text="Analyze service center performance" />
+               </children>
+            </VBox>
+            <HBox alignment="BOTTOM_CENTER" spacing="12.0">
+               <children>
+                  <InputField fx:id="fromDateField" iconEnabled="false" inputType="DATE" labelText="From" maxWidth="160.0" prefWidth="160.0" />
+                  <InputField fx:id="toDateField" iconEnabled="false" inputType="DATE" labelText="To" maxWidth="160.0" prefWidth="160.0" />
+                  <Button fx:id="generateReportButton" mnemonicParsing="false" text="Generate Report">
+                     <styleClass>
+                        <String fx:value="button" />
+                        <String fx:value="button-primary" />
+                        <String fx:value="reports-generate-button" />
+                     </styleClass>
+                  </Button>
+               </children>
+            </HBox>
+         </children>
+      </HBox>
+      <HBox fx:id="statsCardContainer" spacing="16.0" />
+      <HBox fx:id="reportContentContainer" spacing="16.0" VBox.vgrow="ALWAYS" />
+   </children>
+</VBox>

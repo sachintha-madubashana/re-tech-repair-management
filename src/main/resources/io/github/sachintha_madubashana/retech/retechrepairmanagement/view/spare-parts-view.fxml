@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.*?>
+<?import java.lang.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<HBox fx:id="root" alignment="TOP_LEFT" spacing="24.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.SparePartsController">
+    <styleClass>
+        <String fx:value="bg" />
+        <String fx:value="container-spacing-with-padding" />
+    </styleClass>
+    <children>
+        <VBox fx:id="sparePartDetailsCard" alignment="TOP_LEFT" minWidth="360.0" prefWidth="400.0" spacing="12.0" styleClass="card" HBox.hgrow="NEVER">
+            <padding>
+                <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+            </padding>
+            <children>
+                <VBox alignment="CENTER_LEFT" spacing="4.0">
+                    <children>
+                        <Label styleClass="text-h4" text="Spare Part Details" />
+                        <Label styleClass="text-caption" text="* Required fields" />
+                    </children>
+                </VBox>
+                <Separator prefWidth="200.0" />
+                <HBox alignment="TOP_LEFT" spacing="12.0">
+                    <children>
+                        <InputField fx:id="partIdField" disable="true" iconEnabled="false" inputType="TEXT" labelText="Part ID" maxWidth="1.7976931348623157E308" promptText="P00000" HBox.hgrow="ALWAYS" />
+                        <InputField fx:id="partNameField" iconEnabled="false" inputType="TEXT" labelText="Part Name" maxWidth="1.7976931348623157E308" promptText="Enter part name" required="true" HBox.hgrow="ALWAYS" />
+                    </children>
+                </HBox>
+                <HBox alignment="TOP_LEFT" spacing="12.0">
+                    <children>
+                        <DropdownSelect fx:id="categorySelect" labelText="Category" maxWidth="1.7976931348623157E308" required="true" HBox.hgrow="ALWAYS" />
+                        <InputField fx:id="compatibleDeviceField" iconEnabled="false" inputType="TEXT" labelText="Compatible Device" maxWidth="1.7976931348623157E308" promptText="Brand / model" HBox.hgrow="ALWAYS" />
+                    </children>
+                </HBox>
+                <HBox alignment="TOP_LEFT" spacing="12.0">
+                    <children>
+                        <InputField fx:id="unitPriceField" iconEnabled="false" inputType="NUMBER" labelText="Unit Price (LKR)" maxWidth="1.7976931348623157E308" promptText="000.00" HBox.hgrow="ALWAYS" />
+                        <InputField fx:id="stockQuantityField" iconEnabled="false" inputType="NUMBER" labelText="Stock Quantity" maxWidth="1.7976931348623157E308" promptText="00" HBox.hgrow="ALWAYS" />
+                    </children>
+                </HBox>
+                  <InputField fx:id="reorderLevelField" iconEnabled="false" inputType="NUMBER" labelText="Reorder Level" maxWidth="1.7976931348623157E308" promptText="00" />
+                <Separator prefWidth="200.0" />
+                <HBox alignment="CENTER" spacing="10.0">
+                    <children>
+                        <Button fx:id="saveButton" maxWidth="1.7976931348623157E308" text="Save Part" HBox.hgrow="ALWAYS">
+                            <styleClass>
+                                <String fx:value="button" />
+                                <String fx:value="button-primary" />
+                            </styleClass>
+                        </Button>
+                        <Button fx:id="clearButton" text="Clear">
+                            <styleClass>
+                                <String fx:value="button" />
+                                <String fx:value="button-outline" />
+                            </styleClass>
+                        </Button>
+                    </children>
+                </HBox>
+            </children>
+        </VBox>
+        <VBox alignment="TOP_LEFT" minWidth="0.0" spacing="16.0" HBox.hgrow="ALWAYS">
+            <HBox alignment="BOTTOM_LEFT" spacing="16.0">
+                <InputField fx:id="searchField" iconEnabled="false" inputType="TEXT" labelText="Search inventory" maxWidth="1.7976931348623157E308" promptText="Search inventory..." HBox.hgrow="ALWAYS" />
+                <Button fx:id="searchButton" text="Search">
+                    <styleClass>
+                        <String fx:value="button" />
+                        <String fx:value="button-primary" />
+                    </styleClass>
+                </Button>
+            </HBox>
+            <VBox fx:id="sparePartsTablePanel" alignment="TOP_LEFT" spacing="16.0" VBox.vgrow="ALWAYS" />
+        </VBox>
+    </children>
+</HBox>

@@ -1,0 +1,210 @@
+.repair-detail {
+    -fx-background-color: -fx-card;
+    -fx-border-color: -fx-border;
+    -fx-border-width: 1px;
+    -fx-background-radius: 10px;
+    -fx-border-radius: 10px;
+    -fx-padding: 0;
+    -fx-spacing: 0;
+}
+
+.repair-detail .repair-detail-header {
+    -fx-padding: 12px 16px;
+}
+
+.repair-detail .repair-detail-title {
+    -fx-text-fill: -fx-foreground;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.repair-detail .repair-detail-summary {
+    -fx-padding: 14px 16px;
+}
+
+
+.repair-detail .repair-detail-device {
+    -fx-text-fill: -fx-foreground;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.repair-detail .repair-detail-customer {
+    -fx-text-fill: -fx-muted-foreground;
+    -fx-font-size: 11px;
+}
+
+.repair-detail .repair-detail-status-badge {
+    -fx-border-radius: 18px;
+    -fx-background-radius: 18px;
+    -fx-padding: 8px 10px;
+}
+
+.repair-detail .repair-detail-status-dot {
+    -fx-min-width: 5px;
+    -fx-min-height: 5px;
+    -fx-max-width: 5px;
+    -fx-max-height: 5px;
+    -fx-background-radius: 50%;
+}
+
+.repair-detail .repair-detail-status-badge.received {
+    -fx-background-color: derive(-fx-warning, 90%);
+    -fx-border-color: derive(-fx-warning, 65%);
+}
+
+.repair-detail .repair-detail-status-dot.received {
+    -fx-background-color: -fx-warning;
+}
+
+.repair-detail .repair-detail-status-badge.in-progress {
+    -fx-background-color: derive(-fx-info, 90%);
+    -fx-border-color: derive(-fx-info, 65%);
+}
+
+.repair-detail .repair-detail-status-dot.in-progress {
+    -fx-background-color: -fx-info;
+}
+
+.repair-detail .repair-detail-status-badge.diagnosing {
+    -fx-background-color: derive(-fx-info, 90%);
+    -fx-border-color: derive(-fx-info, 65%);
+}
+
+.repair-detail .repair-detail-status-dot.diagnosing {
+    -fx-background-color: -fx-info;
+}
+
+.repair-detail .repair-detail-status-badge.ready-for-collection {
+    -fx-background-color: derive(-fx-success, 90%);
+    -fx-border-color: derive(-fx-success, 65%);
+}
+
+.repair-detail .repair-detail-status-dot.ready-for-collection {
+    -fx-background-color: -fx-success;
+}
+
+.repair-detail .repair-detail-status-badge.collected {
+    -fx-background-color: derive(-fx-success, 80%);
+    -fx-border-color: derive(-fx-success, 55%);
+}
+
+.repair-detail .repair-detail-status-dot.collected {
+    -fx-background-color: -fx-success;
+}
+
+.repair-detail .repair-detail-status-badge.cancelled {
+    -fx-background-color: derive(-fx-destructive, 90%);
+    -fx-border-color: derive(-fx-destructive, 65%);
+}
+
+.repair-detail .repair-detail-status-dot.cancelled {
+    -fx-background-color: -fx-destructive;
+}
+
+.repair-detail .repair-detail-status-text {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+
+.repair-detail .repair-detail-status-text.received {
+    -fx-text-fill: -fx-warning;
+}
+
+.repair-detail .repair-detail-status-text.in-progress {
+    -fx-text-fill: -fx-info;
+}
+
+.repair-detail .repair-detail-status-text.diagnosing {
+    -fx-text-fill: -fx-info;
+}
+
+.repair-detail .repair-detail-status-text.ready-for-collection {
+    -fx-text-fill: -fx-success;
+}
+
+.repair-detail .repair-detail-status-text.collected {
+    -fx-text-fill: -fx-success;
+}
+
+.repair-detail .repair-detail-status-text.cancelled {
+    -fx-text-fill: -fx-destructive;
+}
+
+.repair-detail .repair-detail-fault {
+    -fx-padding: 12px 16px;
+}
+
+.repair-detail .repair-detail-section-label {
+    -fx-text-fill: -fx-muted-foreground;
+    -fx-font-size: 9px;
+    -fx-font-weight: bold;
+}
+
+.repair-detail .repair-detail-fault-text {
+    -fx-text-fill: -fx-foreground;
+    -fx-font-size: 12px;
+}
+
+.repair-detail .repair-detail-form {
+    -fx-padding: 14px 16px 16px;
+}
+
+.repair-detail .repair-detail-section {
+    -fx-padding: 14px 16px;
+}
+
+.repair-detail .repair-detail-value {
+    -fx-text-fill: -fx-foreground;
+    -fx-font-size: 12px;
+}
+
+.repair-detail .repair-detail-form .custom-input-field .input-label,
+.repair-detail .repair-detail-field-label {
+    -fx-text-fill: -fx-muted-foreground;
+    -fx-font-size: 11px;
+    -fx-font-weight: normal;
+}
+
+.repair-detail .repair-detail-form .input-text-area {
+    -fx-pref-height: 68px;
+    -fx-min-height: 68px;
+    -fx-max-height: 68px;
+    -fx-font-size: 11px;
+}
+
+.repair-detail .repair-detail-charge-box {
+    -fx-background-color: -fx-background;
+    -fx-border-color: -fx-border;
+    -fx-border-radius: 6px;
+    -fx-background-radius: 6px;
+    -fx-min-height: 38px;
+    -fx-max-height: 38px;
+}
+
+.repair-detail .repair-detail-currency {
+    -fx-text-fill: -fx-muted-foreground;
+    -fx-border-color: transparent -fx-border transparent transparent;
+    -fx-padding: 0 10px;
+    -fx-font-size: 10px;
+}
+
+.repair-detail .repair-detail-charge-box .custom-input-field {
+    -fx-spacing: 0;
+}
+
+.repair-detail .repair-detail-charge-box .input-box {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+}
+
+.repair-detail .repair-detail-charge-box .input-text-field {
+    -fx-font-size: 11px;
+}
+
+.repair-detail .dropdown-select .input-label {
+    -fx-font-size: 11px;
+    -fx-font-weight: normal;
+}

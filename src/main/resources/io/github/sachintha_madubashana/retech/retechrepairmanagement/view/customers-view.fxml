@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.*?>
+<?import java.lang.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<HBox fx:id="root" alignment="TOP_LEFT" spacing="24.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.CustomersController">
+    <styleClass>
+        <String fx:value="bg" />
+        <String fx:value="container-spacing-with-padding" />
+    </styleClass>
+    <children>
+        <VBox fx:id="customerDetailsCard" alignment="TOP_LEFT" minWidth="320.0" prefWidth="360.0" spacing="12.0" styleClass="card" HBox.hgrow="NEVER">
+            <padding>
+                <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+            </padding>
+            <children>
+                <VBox alignment="CENTER_LEFT" spacing="4.0">
+                    <children>
+                        <Label styleClass="text-h4" text="Customer Details" />
+                        <Label styleClass="text-caption" text="* Required fields" />
+                    </children>
+                </VBox>
+            <Separator prefWidth="200.0" />
+                <InputField fx:id="customerIdField" disable="true" iconEnabled="false" inputType="TEXT" labelText="Customer ID" maxWidth="1.7976931348623157E308" promptText="CUS-001" />
+                <InputField fx:id="fullNameField" iconEnabled="false" inputType="TEXT" labelText="Full Name" maxWidth="1.7976931348623157E308" promptText="Enter full name" required="true" />
+                <InputField fx:id="emailField" iconEnabled="false" inputType="EMAIL" labelText="Email" maxWidth="1.7976931348623157E308" promptText="Enter email address" />
+                <InputField fx:id="mobileField" iconEnabled="false" inputType="NUMBER" labelText="Mobile" maxWidth="1.7976931348623157E308" promptText="Enter mobile number" required="true" />
+                <InputField fx:id="addressField" iconEnabled="false" inputType="TEXT_AREA" labelText="Address" maxWidth="1.7976931348623157E308" prefHeight="110.0" promptText="Enter customer address" />
+            <Separator prefWidth="200.0" />
+                <HBox alignment="CENTER" spacing="10.0">
+                    <children>
+                        <Button fx:id="mainButton" maxWidth="1.7976931348623157E308" text="Add Customer" HBox.hgrow="ALWAYS">
+                            <styleClass>
+                                <String fx:value="button" />
+                                <String fx:value="button-primary" />
+                            </styleClass>
+                        </Button>
+                        <Button fx:id="clearButton" text="Clear">
+                            <styleClass>
+                                <String fx:value="button" />
+                                <String fx:value="button-outline" />
+                            </styleClass>
+                        </Button>
+                    </children>
+                </HBox>
+            </children>
+        </VBox>
+        <VBox alignment="TOP_LEFT" minWidth="0.0" spacing="16.0" HBox.hgrow="ALWAYS">
+            <HBox alignment="BOTTOM_CENTER" spacing="12.0">
+                <InputField fx:id="searchField" iconEnabled="false" inputType="TEXT" labelText="Search customers" maxWidth="1.7976931348623157E308" promptText="Name, email, mobile or ID" HBox.hgrow="ALWAYS" />
+                <Button fx:id="searchButton" text="Search">
+                    <styleClass>
+                        <String fx:value="button" />
+                        <String fx:value="button-primary" />
+                    </styleClass>
+                </Button>
+            </HBox>
+            <VBox fx:id="customerTablePanel" alignment="TOP_LEFT" spacing="16.0" VBox.vgrow="ALWAYS" />
+        </VBox>
+    </children>
+</HBox>

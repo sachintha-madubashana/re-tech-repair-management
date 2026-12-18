@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.*?>
+<?import java.lang.*?>
+<?import javafx.geometry.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<BorderPane minHeight="600.0" minWidth="1069.0" prefHeight="880.0" prefWidth="1069.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="io.github.sachintha_madubashana.retech.retechrepairmanagement.controller.LoginController">
+   <left>
+      <VBox alignment="CENTER_LEFT" fillWidth="false" prefHeight="880.0" prefWidth="407.0" spacing="8.0" BorderPane.alignment="CENTER">
+         <children>
+            <Label styleClass="text-caption" text="Re Tech — v0.0.1" />
+            <Label prefWidth="200.0" text="Repair Management Portal" textOverrun="CLIP" wrapText="true">
+               <font>
+                  <Font size="28.0" />
+               </font>
+               <styleClass>
+                  <String fx:value="text-h1" />
+                  <String fx:value="text-primary-inverted" />
+               </styleClass>
+            </Label>
+            <Separator prefHeight="40.0" prefWidth="40.0" styleClass="separator-inverted" />
+            <Label prefWidth="303.0" text="Manage repair requests, track service progress, and keep customer and technician records organized in one place." wrapText="true">
+               <font>
+                  <Font size="14.0" />
+               </font>
+               <styleClass>
+                  <String fx:value="text-description" />
+                  <String fx:value="text-primary-inverted" />
+               </styleClass>
+            </Label>
+         </children>
+         <padding>
+            <Insets bottom="52.0" left="52.0" right="52.0" top="52.0" />
+         </padding>
+      </VBox>
+   </left>
+   <center>
+      <VBox alignment="CENTER" BorderPane.alignment="CENTER">
+         <children>
+            <HBox alignment="CENTER_RIGHT" maxHeight="68.0" prefHeight="68.0" styleClass="close-button-container">
+               <children>
+                  <Button fx:id="closeBtn" alignment="CENTER" cancelButton="true" focusTraversable="false" mnemonicParsing="false" prefHeight="30.0">
+                     <styleClass>
+                        <String fx:value="button-destructive" />
+                        <String fx:value="button-icon-sm" />
+                     </styleClass></Button>
+               </children>
+               <VBox.margin>
+                  <Insets />
+               </VBox.margin>
+            </HBox>
+            <VBox alignment="CENTER" fillWidth="false">
+               <children>
+                  <VBox alignment="CENTER_LEFT" minWidth="400.0" prefHeight="880.0" spacing="16.0">
+                     <children>
+                        <Label styleClass="text-h2" text="Sign In">
+                           <font>
+                              <Font size="18.0" />
+                           </font>
+                        </Label>
+                        <Label styleClass="text-description" text="Enter your Re Tech account credentials to continue">
+                           <font>
+                              <Font size="13.0" />
+                           </font>
+                        </Label>
+                        <VBox fx:id="errorContainer" maxWidth="1.7976931348623157E308" />
+                        <InputField fx:id="usernameField" errorMessage="" iconLiteral="fth-user" inputType="TEXT" labelText="Username" layoutX="38.0" layoutY="38.0" promptText="admin" required="true" />
+                        <InputField fx:id="passwordField" errorMessage="" iconLiteral="" inputType="PASSWORD" labelText="Password" layoutX="10.0" layoutY="401.0" promptText="password" required="true" />
+                        <HBox alignment="CENTER_LEFT" prefHeight="30.0" prefWidth="200.0" spacing="10.0">
+                           <children>
+                              <LoadingButton fx:id="loginBtn" alignment="CENTER" contentDisplay="CENTER" mnemonicParsing="false" prefHeight="30.0" prefWidth="322.0" styleClass="button-primary" text="Login" HBox.hgrow="ALWAYS" />
+                              <Button fx:id="clearBtn" alignment="CENTER" mnemonicParsing="false" styleClass="button-outline" text="Clear" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+               </children>
+            </VBox>
+         </children>
+         <styleClass>
+            <String fx:value="right-bar" />
+            <String fx:value="bg" />
+         </styleClass>
+      </VBox>
+   </center>
+   <styleClass>
+      <String fx:value="login-page" />
+      <String fx:value="bg-primary" />
+   </styleClass>
+</BorderPane>
