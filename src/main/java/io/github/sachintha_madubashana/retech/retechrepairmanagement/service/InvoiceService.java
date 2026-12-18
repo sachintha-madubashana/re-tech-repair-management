@@ -6,6 +6,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Payme
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SparePartAllocation;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.InvoiceRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.IdFormatter;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertDialog;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
@@ -22,7 +23,10 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 @Slf4j
 public class InvoiceService {
@@ -138,7 +142,7 @@ public class InvoiceService {
 
     private Map<String, Object> createReportParameters(Invoice invoice, RepairRecord repair) {
         Map<String, Object> parameters = new HashMap<>();
-        parameters.put("invoiceId", formatInvoiceNumber(invoice.getId()));
+        parameters.put("invoiceId", IdFormatter.formatInvoice(invoice.getId()));
         parameters.put("invoiceDate", invoice.getInvoiceDate() == null ? "" : invoice.getInvoiceDate()
                 .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
         parameters.put("customerName", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getName()));
@@ -155,10 +159,6 @@ public class InvoiceService {
         PaymentMethod paymentMethod = invoice.getPaymentMethod();
         parameters.put("paymentMethod", paymentMethod == null ? "" : valueOrEmpty(paymentMethod.getMethod()));
         return parameters;
-    }
-
-    private String formatInvoiceNumber(Integer invoiceId) {
-        return invoiceId == null ? "INV—" : String.format(Locale.ROOT, "INV-%06d", invoiceId);
     }
 
     private String formatAmount(BigDecimal amount) {
