@@ -1,5 +1,6 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.model;
 
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.IdFormatter;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -23,4 +24,9 @@ public class Invoice {
     private BigDecimal balance;
     private PaymentMethod paymentMethod;
     private LocalDateTime invoiceDate;
+
+    public String getFormattedId() {
+        return IdFormatter.formatInvoice(id);
+    }
+
 }

@@ -38,61 +38,43 @@ public class SparePartsController {
 
     @FXML
     private HBox root;
-
     @FXML
     private InputField partIdField;
-
     @FXML
     private InputField partNameField;
-
     @FXML
     private DropdownSelect<SparePartCategory> categorySelect;
-
     @FXML
     private InputField compatibleDeviceField;
-
     @FXML
     private InputField unitPriceField;
-
     @FXML
     private InputField stockQuantityField;
-
     @FXML
     private InputField reorderLevelField;
-
     @FXML
     private VBox sparePartsTablePanel;
-
     @FXML
     private InputField searchField;
-
     @FXML
     private Button saveButton;
-
     @FXML
     private Button clearButton;
-
     @FXML
     private Button searchButton;
 
     private Pagination pagination;
-
     private Label paginationLabel;
 
-    private ObservableList<SpareParts> spareParts;
-
-    private ObservableList<SparePartCategory> categories;
+    private final ObservableList<SpareParts> spareParts = FXCollections.observableArrayList();
+    private final ObservableList<SparePartCategory> categories = FXCollections.observableArrayList();
 
     private String searchTerms = "";
-
     private int loadRequestId;
-
     private SpareParts editingPart;
 
     @FXML
     private void initialize() {
-        spareParts = FXCollections.observableArrayList();
-        categories = FXCollections.observableArrayList();
         categorySelect.setItems(categories);
 
         loadCategories();
@@ -126,12 +108,12 @@ public class SparePartsController {
         table.setMinHeight(360);
 
         table.addColumns(
-                DataColumn.of("Part", SpareParts::getName).width(300).sortable(false).cellFactory(this::partCell),
-                DataColumn.of("Compatible Devices", SpareParts::getCompatibleDevices).width(200),
-                DataColumn.of("Unit Price", SpareParts::getUnitPrice).width(80),
-                DataColumn.of("Stock", SpareParts::getStockQuantity).width(80),
-                DataColumn.of("Status", this::partStatus).width(100),
-                DataColumn.actions("Action", this::sparePartActionCell).minWidth(130)
+                DataColumn.of("Part", SpareParts::getName).width(280).sortable(false).cellFactory(this::partCell),
+                DataColumn.of("Compatible Devices", SpareParts::getCompatibleDevices).width(180),
+                DataColumn.of("Unit Price", SpareParts::getUnitPrice).width(80).alignment(Pos.CENTER_RIGHT),
+                DataColumn.of("Stock", SpareParts::getStockQuantity).width(60).alignment(Pos.CENTER),
+                DataColumn.of("Status", this::partStatus).width(80),
+                DataColumn.actions("Action", this::sparePartActionCell).minWidth(80)
         );
 
         table.setItems(spareParts);
@@ -484,7 +466,7 @@ public class SparePartsController {
         if (part == null || part.getId() == null || part.getCategory() == null) {
             return "—";
         }
-        return "PRT" + part.getId() + " • " + part.getCategory().getName();
+        return part.getFormattedId() + " • " + part.getCategory().getName();
     }
 
     private record SparePartPageResult(long totalSpareParts, List<SpareParts> spareParts) {

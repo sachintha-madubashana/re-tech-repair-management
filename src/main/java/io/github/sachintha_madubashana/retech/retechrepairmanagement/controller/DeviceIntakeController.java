@@ -5,6 +5,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.Dialo
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.*;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.IdFormatter;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.RepairRecordValidator;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.*;
 import javafx.concurrent.Task;
@@ -275,7 +276,7 @@ public class DeviceIntakeController {
     }
 
     private void refreshRepairId() {
-        repairId.setText("REP-" + repairRecordService.getNextId());
+        repairId.setText(IdFormatter.formatRepair(repairRecordService.getNextId()));
     }
 
     private void showSearchedResult(Customer customer) {
