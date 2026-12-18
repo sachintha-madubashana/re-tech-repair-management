@@ -11,7 +11,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.Rep
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.Pagination;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.RepairDetail;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.RepairForm;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataColumn;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataTable;
 import javafx.collections.FXCollections;
@@ -68,7 +68,7 @@ public class RepairManagementController {
     @FXML
     private VBox repairDetailPanel;
     @FXML
-    private RepairDetail repairDetail;
+    private RepairForm repairDetail;
 
     private final ObservableList<RepairRecord> repairRecords = FXCollections.observableArrayList();
     private final RepairRecordService repairService = AppServices.getInstance().getRepairRecordService();
