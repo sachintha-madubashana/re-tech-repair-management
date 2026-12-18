@@ -1,70 +1,112 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.*?>
-<?import java.lang.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 <?import org.kordamp.ikonli.javafx.*?>
 
 <fx:root styleClass="repair-detail" type="VBox" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1">
     <HBox alignment="CENTER_LEFT" styleClass="repair-detail-header">
-        <Label styleClass="repair-detail-title" text="Repair Detail" />
-        <Region HBox.hgrow="ALWAYS" />
-        <Button fx:id="closeButton" mnemonicParsing="false" styleClass="button-ghost">
-            <graphic>
-                <FontIcon iconLiteral="fth-x" iconSize="16" />
-            </graphic>
-        </Button>
+        <Label styleClass="repair-detail-title" text="Repair History Details" />
     </HBox>
 
     <Separator />
 
     <HBox alignment="CENTER_LEFT" spacing="12" styleClass="repair-detail-summary">
         <VBox spacing="4" HBox.hgrow="ALWAYS">
-         <HBox alignment="BOTTOM_LEFT">
-            <children>
-                  <Label fx:id="repairNumberLabel">
-                  <styleClass>
-                     <String fx:value="text-caption" />
-                     <String fx:value="text-bold" />
-                  </styleClass></Label>
-               <Region HBox.hgrow="ALWAYS" />
-                 <HBox fx:id="statusBadge" alignment="CENTER" spacing="6" styleClass="repair-detail-status-badge">
-                     <Region fx:id="statusDot" styleClass="repair-detail-status-dot" />
-                     <Label fx:id="statusLabel" styleClass="repair-detail-status-text" />
-                 </HBox>
-            </children>
-         </HBox>
-            <Label fx:id="deviceNameLabel" styleClass="repair-detail-device" />
-            <Label fx:id="customerDetailsLabel" styleClass="repair-detail-customer" />
+            <HBox alignment="CENTER_LEFT" spacing="8">
+                <Label fx:id="repairNumberLabel" styleClass="text-caption" />
+                <Region HBox.hgrow="ALWAYS" />
+                <HBox fx:id="statusBadge" alignment="CENTER" spacing="6" styleClass="repair-detail-status-badge">
+                    <Region fx:id="statusDot" styleClass="repair-detail-status-dot" />
+                    <Label fx:id="statusLabel" styleClass="repair-detail-status-text" />
+                </HBox>
+            </HBox>
+            <Label fx:id="deviceNameLabel" styleClass="repair-detail-device" wrapText="true" />
         </VBox>
     </HBox>
 
     <Separator />
 
-    <VBox spacing="6" styleClass="repair-detail-fault">
-        <Label styleClass="repair-detail-section-label" text="REPORTED FAULT" />
-        <Label fx:id="reportedFaultLabel" styleClass="repair-detail-fault-text" wrapText="true" />
+    <VBox spacing="10" styleClass="repair-detail-section">
+        <Label styleClass="repair-detail-section-label" text="CUSTOMER" />
+        <GridPane hgap="24" vgap="10">
+            <columnConstraints>
+                <ColumnConstraints hgrow="ALWAYS" />
+                <ColumnConstraints hgrow="ALWAYS" />
+            </columnConstraints>
+            <children>
+                <VBox spacing="3" GridPane.columnIndex="0" GridPane.rowIndex="0"><Label styleClass="repair-detail-field-label" text="Name" /><Label fx:id="customerNameLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                <VBox spacing="3" GridPane.columnIndex="1" GridPane.rowIndex="0"><Label styleClass="repair-detail-field-label" text="Email" /><Label fx:id="customerEmailLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                <VBox spacing="3" GridPane.columnIndex="0" GridPane.rowIndex="1"><Label styleClass="repair-detail-field-label" text="Phone" /><Label fx:id="customerPhoneLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                <VBox spacing="3" GridPane.columnIndex="1" GridPane.rowIndex="1"><Label styleClass="repair-detail-field-label" text="Address" /><Label fx:id="customerAddressLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                <VBox spacing="3" GridPane.columnIndex="0" GridPane.rowIndex="2"><Label styleClass="repair-detail-field-label" text="Registered By" /><Label fx:id="createdByLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+            </children>
+        </GridPane>
     </VBox>
 
     <Separator />
 
-    <VBox spacing="12" styleClass="repair-detail-form">
-        <InputField fx:id="diagnosisField" iconEnabled="false" />
-        <InputField fx:id="technicianNotesField" iconEnabled="false" />
-
-        <VBox spacing="6">
-            <Label styleClass="repair-detail-field-label" text="Final Service Charge (LKR)" />
-             <InputField fx:id="serviceChargeField" iconEnabled="false" />
+    <VBox spacing="10" styleClass="repair-detail-section">
+        <Label styleClass="repair-detail-section-label" text="DEVICE &amp; SERVICE" />
+        <GridPane hgap="24" vgap="10">
+            <columnConstraints>
+                <ColumnConstraints hgrow="ALWAYS" />
+                <ColumnConstraints hgrow="ALWAYS" />
+            </columnConstraints>
+            <children>
+                <VBox spacing="3" GridPane.columnIndex="0" GridPane.rowIndex="0"><Label styleClass="repair-detail-field-label" text="Device Type" /><Label fx:id="deviceTypeLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                <VBox spacing="3" GridPane.columnIndex="1" GridPane.rowIndex="0"><Label styleClass="repair-detail-field-label" text="Brand" /><Label fx:id="brandLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                <VBox spacing="3" GridPane.columnIndex="0" GridPane.rowIndex="1"><Label styleClass="repair-detail-field-label" text="Model" /><Label fx:id="modelLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                <VBox spacing="3" GridPane.columnIndex="1" GridPane.rowIndex="1"><Label styleClass="repair-detail-field-label" text="Serial Number" /><Label fx:id="serialNumberLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                <VBox spacing="3" GridPane.columnIndex="0" GridPane.rowIndex="2"><Label styleClass="repair-detail-field-label" text="Technician" /><Label fx:id="technicianLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                <VBox spacing="3" GridPane.columnIndex="1" GridPane.rowIndex="2"><Label styleClass="repair-detail-field-label" text="Received" /><Label fx:id="receivedDateLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                <VBox spacing="3" GridPane.columnIndex="0" GridPane.rowIndex="3"><Label styleClass="repair-detail-field-label" text="Estimated Completion" /><Label fx:id="estimatedCompletionDateLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                <VBox spacing="3" GridPane.columnIndex="1" GridPane.rowIndex="3"><Label styleClass="repair-detail-field-label" text="Estimated Service Charge" /><Label fx:id="estimatedServiceChargeLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                <VBox spacing="3" GridPane.columnIndex="0" GridPane.rowIndex="4"><Label styleClass="repair-detail-field-label" text="Final Service Charge" /><Label fx:id="finalServiceChargeLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+            </children>
+        </GridPane>
+        <VBox spacing="3">
+            <Label styleClass="repair-detail-field-label" text="Reported Fault" />
+            <Label fx:id="reportedFaultLabel" styleClass="repair-detail-value" wrapText="true" />
         </VBox>
+        <VBox spacing="3">
+            <Label styleClass="repair-detail-field-label" text="Diagnosis" />
+            <Label fx:id="diagnosisLabel" styleClass="repair-detail-value" wrapText="true" />
+        </VBox>
+        <VBox spacing="3">
+            <Label styleClass="repair-detail-field-label" text="Technician Notes" />
+            <Label fx:id="technicianNotesLabel" styleClass="repair-detail-value" wrapText="true" />
+        </VBox>
+    </VBox>
 
-        <DropdownSelect fx:id="statusSelect" />
+    <Separator />
 
-        <Button fx:id="saveButton" maxWidth="Infinity" mnemonicParsing="false" styleClass="button-primary">
+    <VBox spacing="10" styleClass="repair-detail-section">
+        <Label styleClass="repair-detail-section-label" text="INVOICE" />
+        <Label fx:id="invoiceMessageLabel" styleClass="repair-detail-customer" text="No invoice is available for this repair." wrapText="true" />
+        <VBox fx:id="invoiceDetails" spacing="10">
+            <GridPane hgap="24" vgap="10">
+                <columnConstraints>
+                    <ColumnConstraints hgrow="ALWAYS" />
+                    <ColumnConstraints hgrow="ALWAYS" />
+                </columnConstraints>
+                <children>
+                    <VBox spacing="3" GridPane.columnIndex="0" GridPane.rowIndex="0"><Label styleClass="repair-detail-field-label" text="Invoice Number" /><Label fx:id="invoiceNumberLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                    <VBox spacing="3" GridPane.columnIndex="1" GridPane.rowIndex="0"><Label styleClass="repair-detail-field-label" text="Invoice Date" /><Label fx:id="invoiceDateLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                    <VBox spacing="3" GridPane.columnIndex="0" GridPane.rowIndex="1"><Label styleClass="repair-detail-field-label" text="Processed By" /><Label fx:id="processedByLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                    <VBox spacing="3" GridPane.columnIndex="1" GridPane.rowIndex="1"><Label styleClass="repair-detail-field-label" text="Payment Method" /><Label fx:id="paymentMethodLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                    <VBox spacing="3" GridPane.columnIndex="0" GridPane.rowIndex="2"><Label styleClass="repair-detail-field-label" text="Parts Total" /><Label fx:id="partsTotalLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                    <VBox spacing="3" GridPane.columnIndex="1" GridPane.rowIndex="2"><Label styleClass="repair-detail-field-label" text="Service Charge" /><Label fx:id="invoiceServiceChargeLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                    <VBox spacing="3" GridPane.columnIndex="0" GridPane.rowIndex="3"><Label styleClass="repair-detail-field-label" text="Grand Total" /><Label fx:id="grandTotalLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                    <VBox spacing="3" GridPane.columnIndex="1" GridPane.rowIndex="3"><Label styleClass="repair-detail-field-label" text="Amount Paid" /><Label fx:id="amountPaidLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                    <VBox spacing="3" GridPane.columnIndex="0" GridPane.rowIndex="4"><Label styleClass="repair-detail-field-label" text="Balance" /><Label fx:id="balanceLabel" styleClass="repair-detail-value" wrapText="true" /></VBox>
+                </children>
+            </GridPane>
+        </VBox>
+        <Button fx:id="viewInvoiceButton" maxWidth="Infinity" mnemonicParsing="false" styleClass="button-primary" text="View Invoice" visible="false" managed="false">
             <graphic>
-                <FontIcon iconLiteral="fth-check" iconSize="16" />
+                <FontIcon iconLiteral="fth-file-text" iconSize="16" />
             </graphic>
-            <text>Save Repair Updates</text>
         </Button>
     </VBox>
 </fx:root>

@@ -76,7 +76,7 @@
         </VBox>
         <VBox fx:id="repairDetailPanel" alignment="TOP_LEFT" managed="false" minHeight="0.0" minWidth="330.0" prefWidth="350.0" visible="false">
             <children>
-                <RepairDetail fx:id="repairDetail" />
+                <RepairForm fx:id="repairDetail" />
             </children>
         </VBox>
     </children>

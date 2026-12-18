@@ -150,6 +150,15 @@
     -fx-padding: 14px 16px 16px;
 }
 
+.repair-detail .repair-detail-section {
+    -fx-padding: 14px 16px;
+}
+
+.repair-detail .repair-detail-value {
+    -fx-text-fill: -fx-foreground;
+    -fx-font-size: 12px;
+}
+
 .repair-detail .repair-detail-form .custom-input-field .input-label,
 .repair-detail .repair-detail-field-label {
     -fx-text-fill: -fx-muted-foreground;
