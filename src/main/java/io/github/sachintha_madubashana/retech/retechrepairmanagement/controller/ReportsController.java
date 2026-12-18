@@ -451,7 +451,7 @@ public class ReportsController {
                 return result.data().stream()
                         .map(sparePart -> new StockAlert(
                                 sparePart.getName(),
-                                sparePart.getId().toString(),
+                                sparePart.getFormattedId(),
                                 sparePart.getStockQuantity(),
                                 sparePart.getReorderLevel()
                         ))
