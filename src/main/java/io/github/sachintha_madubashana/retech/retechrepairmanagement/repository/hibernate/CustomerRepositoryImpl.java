@@ -38,6 +38,13 @@ public class CustomerRepositoryImpl implements CustomerRepository {
             throw new IllegalArgumentException("pageSize must be greater than zero");
         }
 
+        int idSearchIndex = ifIdSearchGetTerm(terms);
+        if (idSearchIndex != -1) {
+            String idSearchTerm = terms.get(idSearchIndex);
+            int id = Integer.parseInt(idSearchTerm.replaceAll("\\D", ""));
+            return findById(id).stream().toList();
+        }
+
         StringBuilder queryString = new StringBuilder("FROM CustomerEntity c WHERE 1=1");
 
         List<String> searchTerms = SearchTermUtil.normalizeForLike(terms);
@@ -152,6 +159,16 @@ public class CustomerRepositoryImpl implements CustomerRepository {
             params.put(paramKey, terms.get(i));
         }
         return params;
+    }
+
+    private Integer ifIdSearchGetTerm(List<String> terms) {
+        if (terms.isEmpty()) return -1;
+        for (String term : terms) {
+            if (term == null || term.isBlank()) return -1;
+
+            if (term.matches("%?[cC]\\d+%?")) return terms.indexOf(term);
+        }
+        return -1;
     }
 
     // Helper methods to convert between Customer and CustomerEntity
