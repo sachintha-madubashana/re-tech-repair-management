@@ -4,15 +4,17 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.Hi
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.CustomerEntity;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Customer;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.CustomerRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.IdFormatter;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.SearchTermUtil;
 import org.hibernate.Session;
 import org.modelmapper.ModelMapper;
 
 import java.util.*;
 
-public class HibernateCustomerRepository implements CustomerRepository {
+public class CustomerRepositoryImpl implements CustomerRepository {
     private final ModelMapper modelMapper = new ModelMapper();
 
-    public HibernateCustomerRepository() {
+    public CustomerRepositoryImpl() {
         modelMapper.typeMap(Customer.class, CustomerEntity.class);
     }
 
@@ -21,17 +23,14 @@ public class HibernateCustomerRepository implements CustomerRepository {
         if (id <= 0) return Optional.empty();
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
-            CustomerEntity customerEntity = session.find(CustomerEntity.class, id);
-            if (customerEntity != null) return Optional.of(toDto(customerEntity));
-            return Optional.empty();
+            return Optional.ofNullable(session.find(CustomerEntity.class, id))
+                    .map(this::toDto);
         }
     }
 
     @Override
     public boolean existsById(int id) {
-        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
-            return session.find(CustomerEntity.class, id) != null;
-        }
+        return findById(id).isPresent();
     }
 
     @Override
@@ -40,9 +39,16 @@ public class HibernateCustomerRepository implements CustomerRepository {
             throw new IllegalArgumentException("pageSize must be greater than zero");
         }
 
+        int idSearchIndex = SearchTermUtil.ifIdInSearchTermsGetIndex(terms, IdFormatter.Type.CUSTOMER);
+        if (idSearchIndex != -1) {
+            String idSearchTerm = terms.get(idSearchIndex);
+            int id = IdFormatter.getIdFromFormatedId(idSearchTerm);
+            return findById(id).stream().toList();
+        }
+
         StringBuilder queryString = new StringBuilder("FROM CustomerEntity c WHERE 1=1");
 
-        List<String> searchTerms = normalizeTerms(terms);
+        List<String> searchTerms = SearchTermUtil.normalizeForLike(terms);
         Map<String, Object> params = appendWhereClause(queryString, searchTerms);
 
         queryString.append(" ORDER BY c.id");
@@ -63,7 +69,7 @@ public class HibernateCustomerRepository implements CustomerRepository {
     @Override
     public long count(List<String> terms) {
         StringBuilder queryString = new StringBuilder("SELECT COUNT(c.id) FROM CustomerEntity c WHERE 1=1");
-        List<String> searchTerms = normalizeTerms(terms);
+        List<String> searchTerms = SearchTermUtil.normalizeForLike(terms);
         Map<String, Object> params = appendWhereClause(queryString, searchTerms);
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
@@ -138,18 +144,7 @@ public class HibernateCustomerRepository implements CustomerRepository {
         }
     }
 
-    private List<String> normalizeTerms(List<String> terms) {
-        if (terms == null) {
-            return List.of();
-        }
-        return terms.stream()
-                .filter(Objects::nonNull)
-                .map(String::trim)
-                .filter(term -> !term.isEmpty())
-                .map(term -> "%" + term.toLowerCase(Locale.ROOT) + "%")
-                .toList();
-    }
-
+    // Helper method to append WHERE clause for search terms
     private Map<String, Object> appendWhereClause(StringBuilder queryString, List<String> terms) {
         Map<String, Object> params = new HashMap<>();
 
@@ -158,18 +153,16 @@ public class HibernateCustomerRepository implements CustomerRepository {
             String paramKey = "term" + i;
             queryString
                     .append(" AND (lower(cast(c.id as String)) LIKE :").append(paramKey)
-                    .append(" OR lower(c.name) LIKE :").append(paramKey).append("_name")
-                    .append(" OR lower(c.email) LIKE :").append(paramKey).append("_email")
-                    .append(" OR lower(c.phone) LIKE :").append(paramKey).append("_phone")
+                    .append(" OR lower(c.name) LIKE :").append(paramKey)
+                    .append(" OR lower(c.email) LIKE :").append(paramKey)
+                    .append(" OR lower(c.phone) LIKE :").append(paramKey)
                     .append(')');
             params.put(paramKey, terms.get(i));
-            params.put(paramKey + "_name", terms.get(i));
-            params.put(paramKey + "_email", terms.get(i));
-            params.put(paramKey + "_phone", terms.get(i));
         }
         return params;
     }
-
+    
+    // Helper methods to convert between Customer and CustomerEntity
     private Customer toDto(CustomerEntity customerEntity) {
         return modelMapper.map(customerEntity, Customer.class);
     }

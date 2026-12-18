@@ -6,13 +6,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.geometry.VPos;
 import javafx.scene.control.Label;
-import javafx.scene.layout.ColumnConstraints;
-import javafx.scene.layout.GridPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.RowConstraints;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 
 public class RecentRepairRow extends GridPane {
 
@@ -23,7 +17,7 @@ public class RecentRepairRow extends GridPane {
         configureColumns(this);
         getStyleClass().add("recent-activity-row");
 
-        Label repairCodeLabel = new Label(repairRecord.getId() == null ? "—" : "REP" + repairRecord.getId());
+        Label repairCodeLabel = new Label(repairRecord.getId() == null ? "—" : repairRecord.getFormattedId());
         repairCodeLabel.setWrapText(true);
         repairCodeLabel.getStyleClass().addAll("recent-activity-title", "recent-repair-id");
 

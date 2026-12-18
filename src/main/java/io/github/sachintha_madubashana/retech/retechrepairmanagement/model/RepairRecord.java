@@ -1,5 +1,6 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.model;
 
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.IdFormatter;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -29,6 +30,10 @@ public class RepairRecord {
     private BigDecimal estimatedServiceCharge;
     private BigDecimal finalServiceCharge;
     private RepairStatus repairStatus;
+
+    public String getFormattedId() {
+        return IdFormatter.formatRepair(id);
+    }
 
     @Override
     public String toString() {

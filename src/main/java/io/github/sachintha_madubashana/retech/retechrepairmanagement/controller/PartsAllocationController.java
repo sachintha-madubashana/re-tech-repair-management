@@ -5,6 +5,8 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.Dialo
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.SparePartAllocationService;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.SparePartService;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CurrencyFormater;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertDialog;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
@@ -14,22 +16,27 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.compon
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataTable;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.math.BigDecimal;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
+@Slf4j
 public class PartsAllocationController {
+
+    private final SparePartAllocationService sparePartAllocationService = AppServices.getInstance().getSparePartAllocationService();
+    private final SparePartService sparePartService = AppServices.getInstance().getSparePartService();
+    private final ObservableList<SparePartAllocation> allocatedParts = FXCollections.observableArrayList();
+    private final Set<SparePartAllocation> modifiedAllocations = Collections.newSetFromMap(new IdentityHashMap<>());
+
     @FXML
     private VBox root;
     @FXML
@@ -60,21 +67,17 @@ public class PartsAllocationController {
     private Button clearButton;
 
     private DataTable<SparePartAllocation> allocatedPartsTable;
-
     private RepairRecord selectedRepair;
-
     private SpareParts selectedPart;
 
-    private ObservableList<SparePartAllocation> allocatedParts;
-
-    private final Set<SparePartAllocation> modifiedAllocations = Collections.newSetFromMap(new IdentityHashMap<>());
-
     private boolean restoringRepairSelection;
+    private boolean isLoadingSpareParts;
+    private boolean isSparePartReloadPending;
+    private boolean isLoadingAllocations;
+    private boolean isAllocationReloadPending;
 
     @FXML
     private void initialize() {
-        allocatedParts = FXCollections.observableArrayList();
-
         configureDropdowns();
         configureAllocatedPartsTable();
         quantityField.setInputValue("1");
@@ -85,7 +88,6 @@ public class PartsAllocationController {
     }
 
     private void configureDropdowns() {
-        repairDropdown.getItems().setAll(getRepairRecords());
         repairDropdown.setOnSelectionChanged(event -> {
             if (restoringRepairSelection) {
                 return;
@@ -115,49 +117,141 @@ public class PartsAllocationController {
             showAllocationsForSelectedRepair();
         });
 
-        sparePartDropdown.getItems().setAll(getSpareParts());
         sparePartDropdown.setOnSelectionChanged(event -> {
             selectedPart = sparePartDropdown.getValue();
             updateSelectedPartDetails(selectedPart);
         });
+
+        loadRepairRecords();
+        loadSpareParts();
     }
 
-    private List<RepairRecord> getRepairRecords() {
-        Result<List<RepairRecord>> result = AppServices.getInstance().getRepairRecordService().findByStatus(
-                List.of(new RepairStatus("Received"),
-                        new RepairStatus("Diagnosing"),
-                        new RepairStatus("In Progress")), 0, 10);
-        if (result.isSuccess()) {
-            return result.data();
-        } else {
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Unable to retrieve repair records.", AlertMessage.Type.ERROR)));
-            return Collections.emptyList();
-        }
+    // Loads repairs asynchronously
+    private void loadRepairRecords() {
+        repairDropdown.setDisable(true);
+        Task<Result<List<RepairRecord>>> loadTask = new Task<>() {
+            @Override
+            protected Result<List<RepairRecord>> call() {
+                return AppServices.getInstance().getRepairRecordService().findByStatus(
+                        List.of(RepairStatusCode.RECEIVED.toRepairStatus(),
+                                RepairStatusCode.DIAGNOSING.toRepairStatus(),
+                                RepairStatusCode.IN_PROGRESS.toRepairStatus()), 0, 10);
+            }
+        };
+
+        loadTask.setOnSucceeded(event -> {
+            repairDropdown.setDisable(false);
+            Result<List<RepairRecord>> result = loadTask.getValue();
+            if (result == null || result.isError() || result.data() == null) {
+                showErrorNotification(
+                        "Error",
+                        result == null ? "Unable to retrieve repair records." : result.message()
+                );
+                return;
+            }
+
+            repairDropdown.getItems().setAll(result.data());
+        });
+
+        loadTask.setOnFailed(event -> {
+            repairDropdown.setDisable(false);
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load repairs for spare-part allocation.", exception);
+            showErrorNotification(
+                    "Error",
+                    exception == null ? "Unable to retrieve repair records." : exception.getMessage()
+            );
+        });
+
+        Thread thread = new Thread(loadTask, "Load Repair Records Thread");
+        thread.setDaemon(true);
+        thread.start();
     }
 
-    private List<SpareParts> getSpareParts() {
-        Result<List<SpareParts>> result = AppServices.getInstance().getSparePartService().find(null, null, 0, 10);
-        if (result.isSuccess()) {
-            return result.data();
-        } else {
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Unable to retrieve spare parts.", AlertMessage.Type.ERROR)));
-            return Collections.emptyList();
+    // Loads spare parts asynchronously
+    private void loadSpareParts() {
+        if (isLoadingSpareParts) {
+            isSparePartReloadPending = true;
+            return;
         }
+
+        isLoadingSpareParts = true;
+        startSparePartLoad();
+    }
+
+    private void startSparePartLoad() {
+        sparePartDropdown.setDisable(true);
+        Task<Result<List<SpareParts>>> loadTask = new Task<>() {
+            @Override
+            protected Result<List<SpareParts>> call() {
+                return sparePartService.find(null, null, 0, 10);
+            }
+        };
+
+        loadTask.setOnSucceeded(event -> {
+            if (startPendingSparePartLoad()) {
+                return;
+            }
+
+            isLoadingSpareParts = false;
+            sparePartDropdown.setDisable(false);
+            Result<List<SpareParts>> result = loadTask.getValue();
+            if (result == null || result.isError() || result.data() == null) {
+                showErrorNotification(
+                        "Error",
+                        result == null ? "Unable to retrieve spare parts." : result.message()
+                );
+                return;
+            }
+
+            sparePartDropdown.getItems().setAll(result.data());
+        });
+
+        loadTask.setOnFailed(event -> {
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load spare parts for allocation.", exception);
+            if (startPendingSparePartLoad()) {
+                return;
+            }
+
+            isLoadingSpareParts = false;
+            sparePartDropdown.setDisable(false);
+            showErrorNotification(
+                    "Error",
+                    exception == null ? "Unable to retrieve spare parts." : exception.getMessage()
+            );
+        });
+
+        Thread thread = new Thread(loadTask, "Load Spare Parts Thread");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private boolean startPendingSparePartLoad() {
+        if (!isSparePartReloadPending) {
+            return false;
+        }
+
+        isSparePartReloadPending = false;
+        startSparePartLoad();
+        return true;
     }
 
     private void refreshSparePartDropdown() {
-        sparePartDropdown.getItems().setAll(getSpareParts());
+        sparePartDropdown.getItems().clear();
         sparePartDropdown.clearSelection();
         selectedPart = null;
         updateSelectedPartDetails(null);
+        loadSpareParts();
     }
 
+    // Configures the allocated parts table
     private void configureAllocatedPartsTable() {
         allocatedPartsTable = new DataTable<>();
         allocatedPartsTable.setMinHeight(170.0);
         allocatedPartsTable.setPrefHeight(225.0);
         allocatedPartsTable.addColumns(
-                DataColumn.<SparePartAllocation, String>of("PART ID", item -> item.getId() == null || item.getId() <= 0 ? "NEW" : "PRT" + item.getId())
+                DataColumn.<SparePartAllocation, String>of("PART ID", item -> item.getId() == null || item.getId() <= 0 ? "NEW" : item.getSparePart().getFormattedId())
                         .width(125).minWidth(100).sortable(false),
                 DataColumn.<SparePartAllocation, String>of("PART NAME", item -> item.getSparePart().getName())
                         .width(250).minWidth(170).sortable(false).cellFactory(this::partNameCell),
@@ -177,6 +271,7 @@ public class PartsAllocationController {
         allocatedTableContainer.getChildren().setAll(allocatedPartsTable);
     }
 
+    // Creates a name column
     private TableCell<SparePartAllocation, String> partNameCell(TableColumn<SparePartAllocation, String> column) {
         return new TableCell<>() {
             private final Label nameLabel = new Label();
@@ -254,19 +349,91 @@ public class PartsAllocationController {
     }
 
     private void showAllocationsForSelectedRepair() {
-        if (selectedRepair == null || allocatedPartsTable == null) {
-            return;
-        }
-
-        Result<List<SparePartAllocation>> result = AppServices.getInstance().getSparePartAllocationService().findByRepairID(selectedRepair.getId());
-        if (result.isError()) {
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Unable to retrieve allocated parts for the selected repair.", AlertMessage.Type.ERROR)));
-            allocatedParts.clear();
-            return;
-        }
-
-        allocatedParts.setAll(result.data());
+        allocatedParts.clear();
         updateAllocationSummary(allocatedParts);
+
+        if (selectedRepair == null || allocatedPartsTable == null) {
+            if (isLoadingAllocations) {
+                isAllocationReloadPending = true;
+            }
+            return;
+        }
+
+        if (isLoadingAllocations) {
+            isAllocationReloadPending = true;
+            return;
+        }
+
+        isLoadingAllocations = true;
+        setAllocationLoading(true);
+        startAllocationLoad(selectedRepair);
+    }
+
+    private void startAllocationLoad(RepairRecord repair) {
+        Task<Result<List<SparePartAllocation>>> loadTask = new Task<>() {
+            @Override
+            protected Result<List<SparePartAllocation>> call() {
+                return sparePartAllocationService.findByRepairID(repair.getId());
+            }
+        };
+
+        loadTask.setOnSucceeded(event -> {
+            if (startPendingAllocationLoad()) {
+                return;
+            }
+
+            isLoadingAllocations = false;
+            setAllocationLoading(false);
+            Result<List<SparePartAllocation>> result = loadTask.getValue();
+            if (result == null || result.isError() || result.data() == null) {
+                showErrorNotification(
+                        "Error",
+                        result == null ? "Unable to retrieve allocated parts for the selected repair." : result.message()
+                );
+                return;
+            }
+
+            allocatedParts.setAll(result.data());
+            updateAllocationSummary(allocatedParts);
+        });
+
+        loadTask.setOnFailed(event -> {
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load allocated parts for the selected repair.", exception);
+            if (startPendingAllocationLoad()) {
+                return;
+            }
+
+            isLoadingAllocations = false;
+            setAllocationLoading(false);
+            showErrorNotification("Error", exception == null ? "Unable to retrieve allocated parts for the selected repair." : exception.getMessage());
+        });
+
+        Thread thread = new Thread(loadTask, "Load Repair Allocations Thread");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private boolean startPendingAllocationLoad() {
+        if (!isAllocationReloadPending) {
+            return false;
+        }
+
+        isAllocationReloadPending = false;
+        if (selectedRepair == null || allocatedPartsTable == null) {
+            isLoadingAllocations = false;
+            setAllocationLoading(false);
+            return true;
+        }
+
+        startAllocationLoad(selectedRepair);
+        return true;
+    }
+
+    private void setAllocationLoading(boolean isLoading) {
+        addPartButton.setDisable(isLoading);
+        confermActionButton.setDisable(isLoading);
+        clearButton.setDisable(isLoading);
     }
 
     private void addPart() {
@@ -293,7 +460,7 @@ public class PartsAllocationController {
             return;
         }
 
-        if(part.getStockQuantity() < quantity) {
+        if (part.getStockQuantity() < quantity) {
             quantityField.setErrorMessage("Requested quantity exceeds available stock.");
             return;
         }
@@ -320,22 +487,22 @@ public class PartsAllocationController {
 
     private void confirmAllocation() {
         if (selectedRepair == null) {
-            root.fireEvent(new NotificationEvent(new Notification("Select a repair", "Select a repair before confirming its parts allocation.", AlertMessage.Type.ERROR)));
+            showErrorNotification("Select a repair", "Select a repair before confirming its parts allocation.");
             return;
         }
         if (allocatedParts.isEmpty()) {
-            root.fireEvent(new NotificationEvent(new Notification("No parts to allocate", "Add at least one spare part before confirming.", AlertMessage.Type.ERROR)));
+            showErrorNotification("No parts to allocate", "Add at least one spare part before confirming.");
             return;
         }
 
         for (SparePartAllocation allocation : allocatedParts) {
             allocation.setRepairRecord(selectedRepair);
             Result<SparePartAllocation> result = allocation.getId() == null || allocation.getId() <= 0
-                    ? AppServices.getInstance().getSparePartAllocationService().add(allocation)
-                    : AppServices.getInstance().getSparePartAllocationService().update(allocation);
+                    ? sparePartAllocationService.add(allocation)
+                    : sparePartAllocationService.update(allocation);
             if (result.isError()) {
                 allocatedPartsTable.refresh();
-                root.fireEvent(new NotificationEvent(new Notification(result.message(), result.description(), AlertMessage.Type.ERROR)));
+                showErrorNotification(result.message(), result.description());
                 return;
             }
             modifiedAllocations.remove(allocation);
@@ -343,7 +510,7 @@ public class PartsAllocationController {
         }
 
         modifiedAllocations.clear();
-        root.fireEvent(new NotificationEvent(new Notification("Allocation saved", "Spare parts have been allocated to the selected repair.", AlertMessage.Type.SUCCESS)));
+        showSuccessNotification("Allocation saved", "Spare parts have been allocated to the selected repair.");
         showAllocationsForSelectedRepair();
     }
 
@@ -378,9 +545,9 @@ public class PartsAllocationController {
         dialogData.setCancelButtonText("Cancel");
         dialogData.setOnConfirm(() -> {
             if (item.getId() != null && item.getId() > 0) {
-                Result<Void> result = AppServices.getInstance().getSparePartAllocationService().delete(item.getId());
+                Result<Void> result = sparePartAllocationService.delete(item.getId());
                 if (result.isError()) {
-                    root.fireEvent(new NotificationEvent(new Notification(result.message(), result.description(), AlertMessage.Type.ERROR)));
+                    showErrorNotification(result.message(), result.description());
                     return;
                 }
             }
@@ -404,6 +571,15 @@ public class PartsAllocationController {
         totalCostLabel.setText(CurrencyFormater.formatAmount(total));
     }
 
+    private void showErrorNotification(String title, String message) {
+        root.fireEvent(new NotificationEvent(new Notification(title, message, AlertMessage.Type.ERROR)));
+    }
+
+    private void showSuccessNotification(String title, String message) {
+        root.fireEvent(new NotificationEvent(new Notification(title, message, AlertMessage.Type.SUCCESS)));
+    }
+
+    // Clears the form and resets the state
     private void clear() {
         if (hasUnsavedAllocations() && !confirmDiscardUnsavedAllocations("Clearing the form")) {
             return;

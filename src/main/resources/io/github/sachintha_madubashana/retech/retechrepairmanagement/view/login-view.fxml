@@ -67,8 +67,8 @@
                            </font>
                         </Label>
                         <VBox fx:id="errorContainer" maxWidth="1.7976931348623157E308" />
-                        <InputField fx:id="usernameField" errorMessage="" iconLiteral="fth-user" inputType="TEXT" inputValue="admin" labelText="Username" layoutX="38.0" layoutY="38.0" promptText="admin" required="true" />
-                        <InputField fx:id="passwordField" errorMessage="" iconLiteral="" inputType="PASSWORD" inputValue="admin" labelText="Password" layoutX="10.0" layoutY="401.0" promptText="123456" required="true" />
+                        <InputField fx:id="usernameField" errorMessage="" iconLiteral="fth-user" inputType="TEXT" labelText="Username" layoutX="38.0" layoutY="38.0" promptText="admin" required="true" />
+                        <InputField fx:id="passwordField" errorMessage="" iconLiteral="" inputType="PASSWORD" labelText="Password" layoutX="10.0" layoutY="401.0" promptText="password" required="true" />
                         <HBox alignment="CENTER_LEFT" prefHeight="30.0" prefWidth="200.0" spacing="10.0">
                            <children>
                               <LoadingButton fx:id="loginBtn" alignment="CENTER" contentDisplay="CENTER" mnemonicParsing="false" prefHeight="30.0" prefWidth="322.0" styleClass="button-primary" text="Login" HBox.hgrow="ALWAYS" />

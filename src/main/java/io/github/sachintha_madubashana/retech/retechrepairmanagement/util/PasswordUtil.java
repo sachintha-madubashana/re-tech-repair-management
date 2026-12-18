@@ -7,6 +7,7 @@ public class PasswordUtil {
     private static final BcryptFunction BCRYPT = BcryptFunction.getInstance(com.password4j.types.Bcrypt.A, 12);
 
     private PasswordUtil() {
+        // Utility class
     }
 
     public static String hash(String rawPassword) {

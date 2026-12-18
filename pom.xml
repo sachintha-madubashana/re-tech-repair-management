@@ -15,11 +15,13 @@
         <ikonli.version>12.3.1</ikonli.version>
         <ikonli.feather.version>12.4.0</ikonli.feather.version>
         <mysql.connector.version>26.10.0</mysql.connector.version>
-        <hibernate.version>7.4.15.Final</hibernate.version>
+        <hibernate.version>7.4.17.Final</hibernate.version>
         <password4j.version>1.8.4</password4j.version>
         <lombok.version>1.18.48</lombok.version>
         <modelmapper.version>3.2.8</modelmapper.version>
         <jasperreports.version>7.1.1</jasperreports.version>
+        <slf4j.version>2.0.17</slf4j.version>
+        <logback.version>1.5.18</logback.version>
     </properties>
 
     <dependencies>
@@ -74,6 +76,16 @@
             <groupId>net.sf.jasperreports</groupId>
             <artifactId>jasperreports</artifactId>
             <version>${jasperreports.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>${slf4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <version>${logback.version}</version>
         </dependency>
     </dependencies>
 

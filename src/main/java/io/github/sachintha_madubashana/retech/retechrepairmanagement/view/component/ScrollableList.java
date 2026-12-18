@@ -83,7 +83,7 @@ public class ScrollableList<T> extends VBox {
         }
 
         header = createHeader(text, headerButton);
-        getChildren().add(0, header);
+        getChildren().addFirst(header);
     }
 
     public void removeHeader() {

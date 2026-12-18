@@ -4,10 +4,13 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.resu
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SparePartCategory;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SpareParts;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.SparePartRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.SearchTermUtil;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.util.List;
 
+@Slf4j
 public class SparePartService {
     private final SparePartRepository sparePartRepository;
 
@@ -15,6 +18,7 @@ public class SparePartService {
         this.sparePartRepository = sparePartRepository;
     }
 
+    // Service methods
     public Result<SpareParts> findById(int id) {
         if (id <= 0) {
             return Result.error("Invalid spare part ID", "A valid spare part ID is required.");
@@ -24,24 +28,27 @@ public class SparePartService {
             return sparePartRepository.findById(id)
                     .map(sparePart -> Result.success("Spare part retrieved successfully", sparePart))
                     .orElseGet(() -> Result.error("Spare part not found", "A spare part with this ID does not exist."));
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve spare part.", exception);
             return Result.error("Unable to retrieve spare part", "The spare part could not be retrieved.");
         }
     }
 
     public Result<List<SpareParts>> find(String query, SparePartCategory category, int page, int pageSize) {
-        List<String> searchTerms = searchTerms(query);
+        List<String> searchTerms = SearchTermUtil.toTerms(query);
         try {
             return Result.success("Spare parts retrieved successfully", sparePartRepository.find(searchTerms, category, page, pageSize));
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve spare parts.", exception);
             return Result.error("Unable to retrieve spare parts", "Spare parts could not be retrieved.");
         }
     }
 
     public Result<Long> count(String query, SparePartCategory category) {
         try {
-            return Result.success("Spare part count retrieved successfully", sparePartRepository.count(searchTerms(query), category));
-        } catch (RuntimeException _) {
+            return Result.success("Spare part count retrieved successfully", sparePartRepository.count(SearchTermUtil.toTerms(query), category));
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve spare part count.", exception);
             return Result.error("Unable to retrieve spare part count", "The spare part count could not be retrieved.");
         }
     }
@@ -49,7 +56,8 @@ public class SparePartService {
     public Result<Long> count(SparePartCategory category) {
         try {
             return Result.success("Spare part count retrieved successfully", sparePartRepository.count(category));
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve spare part count.", exception);
             return Result.error("Unable to retrieve spare part count", "The spare part count could not be retrieved.");
         }
     }
@@ -57,7 +65,8 @@ public class SparePartService {
     public Result<Integer> getNextId() {
         try {
             return Result.success("Next spare part ID retrieved successfully", sparePartRepository.getNextId());
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve next spare part ID.", exception);
             return Result.error("Unable to retrieve next spare part ID", "The next spare part ID could not be retrieved.");
         }
     }
@@ -73,7 +82,8 @@ public class SparePartService {
             if (!sparePartRepository.save(sparePart)) {
                 return Result.error("Unable to add spare part", "The spare part could not be saved.");
             }
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to register spare part.", exception);
             return Result.error("Unable to add spare part", "The spare part could not be saved.");
         }
 
@@ -97,7 +107,8 @@ public class SparePartService {
             if (!sparePartRepository.update(sparePart)) {
                 return Result.error("Unable to update spare part", "The spare part could not be updated.");
             }
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to update spare part.", exception);
             return Result.error("Unable to update spare part", "The spare part could not be updated.");
         }
 
@@ -113,22 +124,25 @@ public class SparePartService {
             if (!sparePartRepository.deleteById(id)) {
                 return Result.error("Spare part not found", "A spare part with this ID does not exist.");
             }
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to delete spare part.", exception);
             return Result.error("Unable to delete spare part", "The spare part could not be deleted.");
         }
 
         return Result.success("Spare part deleted successfully", "The spare part has been deleted.");
     }
 
-    public Result<List<SpareParts>> findLowStockSpareParts(){
+    public Result<List<SpareParts>> findLowStockSpareParts() {
         try {
             List<SpareParts> lowStockSpareParts = sparePartRepository.findLowStockSpareParts();
             return Result.success("Low stock spare parts retrieved successfully", lowStockSpareParts);
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve low stock spare parts.", exception);
             return Result.error("Unable to retrieve low stock spare parts", "Low stock spare parts could not be retrieved.");
         }
     }
 
+    // Util methods
     private String validate(SpareParts sparePart) {
         if (sparePart == null) {
             return "Spare part information is required.";
@@ -155,10 +169,6 @@ public class SparePartService {
             return "Reorder level must be a non-negative number.";
         }
         return null;
-    }
-
-    private List<String> searchTerms(String query) {
-        return query == null || query.isBlank() ? List.of() : List.of(query.trim().split("\\s+"));
     }
 
     private void normalize(SpareParts sparePart) {

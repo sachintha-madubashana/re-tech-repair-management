@@ -1,28 +1,56 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.HibernateSessionFactory;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.InvoiceEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.PaymentMethodEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairRecordEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairStatusEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.UserEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Invoice;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.PaymentMethod;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatusCode;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.User;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.InvoiceRepository;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
+import org.modelmapper.ModelMapper;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 
 public class InvoiceRepositoryImpl implements InvoiceRepository {
+    private final ModelMapper modelMapper = new ModelMapper();
+
+    @Override
+    public Optional<Invoice> findByRepairId(int repairId) {
+        if (repairId <= 0) return Optional.empty();
+
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            InvoiceEntity invoiceEntity = session.createQuery(
+                            "SELECT i FROM InvoiceEntity i " +
+                                    "JOIN FETCH i.repairRecord r " +
+                                    "LEFT JOIN FETCH r.customer " +
+                                    "LEFT JOIN FETCH r.createdBy " +
+                                    "LEFT JOIN FETCH r.deviceType " +
+                                    "LEFT JOIN FETCH r.technician " +
+                                    "LEFT JOIN FETCH r.repairStatus " +
+                                    "LEFT JOIN FETCH i.processedBy " +
+                                    "LEFT JOIN FETCH i.paymentMethod " +
+                                    "WHERE r.id = :repairId",
+                            InvoiceEntity.class)
+                    .setParameter("repairId", repairId)
+                    .uniqueResult();
+            return Optional.ofNullable(invoiceEntity).map(this::toModel);
+        }
+    }
+
     @Override
     public BigDecimal sumPaidAmountBetween(LocalDateTime from, LocalDateTime to) {
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             BigDecimal paidAmount = session.createQuery(
-                            "SELECT SUM(i.paidAmount) FROM InvoiceEntity i WHERE i.invoiceDate >= :from AND i.invoiceDate < :to",
+                            "SELECT SUM(i.grandTotal) FROM InvoiceEntity i WHERE i.invoiceDate >= :from AND i.invoiceDate < :to",
                             BigDecimal.class)
                     .setParameter("from", from)
                     .setParameter("to", to)
@@ -41,7 +69,7 @@ public class InvoiceRepositoryImpl implements InvoiceRepository {
                 mapToEntity(session, invoice, invoiceEntity);
                 RepairRecordEntity repairRecord = session.find(RepairRecordEntity.class, invoice.getRepairRecord().getId());
                 if (repairRecord == null || repairRecord.getRepairStatus() == null
-                        || !"Ready for Collection".equalsIgnoreCase(repairRecord.getRepairStatus().getStatus())) {
+                        || !RepairStatusCode.READY_FOR_COLLECTION.displayName().equalsIgnoreCase(repairRecord.getRepairStatus().getStatus())) {
                     throw new IllegalArgumentException("Only repairs ready for collection can be invoiced.");
                 }
 
@@ -55,7 +83,7 @@ public class InvoiceRepositoryImpl implements InvoiceRepository {
 
                 RepairStatusEntity collectedStatus = session.createQuery(
                                 "FROM RepairStatusEntity s WHERE lower(s.status) = :status", RepairStatusEntity.class)
-                        .setParameter("status", "collected")
+                        .setParameter("status", RepairStatusCode.COLLECTED.displayName().toLowerCase(Locale.ROOT))
                         .uniqueResult();
                 if (collectedStatus == null) {
                     throw new IllegalStateException("The Collected repair status is not configured.");
@@ -70,7 +98,6 @@ public class InvoiceRepositoryImpl implements InvoiceRepository {
                 return true;
             } catch (RuntimeException exception) {
                 if (transaction.isActive()) transaction.rollback();
-                exception.printStackTrace();
                 throw new RuntimeException("Failed to add invoice.", exception);
             }
         }
@@ -90,6 +117,31 @@ public class InvoiceRepositoryImpl implements InvoiceRepository {
             throw new RuntimeException("Failed to count invoices between the specified dates.", e);
         }
     }
+
+    private Invoice toModel(InvoiceEntity invoiceEntity) {
+        Invoice invoice = new Invoice();
+        invoice.setId(invoiceEntity.getId());
+        RepairRecord repairRecord = modelMapper.map(invoiceEntity.getRepairRecord(), RepairRecord.class);
+        UserEntity createdBy = invoiceEntity.getRepairRecord().getCreatedBy();
+        repairRecord.setCreatedBy(createdBy == null ? null : new User(createdBy.getUsername(), null));
+        invoice.setRepairRecord(repairRecord);
+        invoice.setProcessedBy(invoiceEntity.getProcessedBy() == null
+                ? null
+                : new User(invoiceEntity.getProcessedBy().getUsername(), null));
+        invoice.setPartsTotal(invoiceEntity.getPartsTotal());
+        invoice.setServiceCharge(invoiceEntity.getServiceCharge());
+        invoice.setGrandTotal(invoiceEntity.getGrandTotal());
+        invoice.setAmountPaid(invoiceEntity.getPaidAmount());
+        invoice.setBalance(invoiceEntity.getBalance());
+        PaymentMethodEntity paymentMethodEntity = invoiceEntity.getPaymentMethod();
+        invoice.setPaymentMethod(paymentMethodEntity == null
+                ? null
+                : new PaymentMethod(paymentMethodEntity.getId(), paymentMethodEntity.getMethod()));
+        invoice.setInvoiceDate(invoiceEntity.getInvoiceDate());
+        return invoice;
+    }
+
+    // Validates and resolves invoice references before populating the entity.
     private void mapToEntity(Session session, Invoice invoice, InvoiceEntity invoiceEntity) {
         if (invoice.getRepairRecord() == null || invoice.getRepairRecord().getId() == null
                 || invoice.getRepairRecord().getId() <= 0) {

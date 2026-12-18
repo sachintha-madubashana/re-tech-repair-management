@@ -2,10 +2,16 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.controller
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notification;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatus;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatusCode;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.RepairRecordService;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.*;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.Pagination;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.RepairForm;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataColumn;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataTable;
 import javafx.collections.FXCollections;
@@ -20,6 +26,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -28,10 +35,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
+@Slf4j
 public class RepairManagementController {
 
     private static final int PAGE_SIZE = 10;
-
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
 
     @FXML
@@ -61,32 +68,26 @@ public class RepairManagementController {
     @FXML
     private VBox repairDetailPanel;
     @FXML
-    private RepairDetail repairDetail;
+    private RepairForm repairDetail;
+
+    private final ObservableList<RepairRecord> repairRecords = FXCollections.observableArrayList();
+    private final RepairRecordService repairService = AppServices.getInstance().getRepairRecordService();
 
     private DataTable<RepairRecord> repairTable;
-
     private Pagination pagination;
-
     private Label paginationLabel;
 
-    private ObservableList<RepairRecord> repairRecords;
-
-    private boolean isLoadingRepairs = false;
-
-    private RepairRecordService repairService;
+    private boolean isLoadingRepairs;
+    private boolean isRepairReloadPending;
+    private boolean isUpdatingRepair;
 
     private RepairStatus selectedRepairStatus;
-
     private RepairRecord selectedRepair;
 
     @FXML
     private void initialize() {
-        repairRecords = FXCollections.observableArrayList();
-        repairService = AppServices.getInstance().getRepairRecordService();
-
         generateTable();
         loadRepairs();
-
         initListener();
     }
 
@@ -109,120 +110,48 @@ public class RepairManagementController {
 
         receivedFilterButton.setOnAction(event -> {
             searchField.clear();
-            selectedRepairStatus = new RepairStatus("Received");
+            selectedRepairStatus = RepairStatusCode.RECEIVED.toRepairStatus();
             loadRepairs();
         });
 
         diagnosingFilterButton.setOnAction(event -> {
             searchField.clear();
-            selectedRepairStatus = new RepairStatus("Diagnosing");
+            selectedRepairStatus = RepairStatusCode.DIAGNOSING.toRepairStatus();
             loadRepairs();
         });
 
         inProgressFilterButton.setOnAction(event -> {
             searchField.clear();
-            selectedRepairStatus = new RepairStatus("In Progress");
+            selectedRepairStatus = RepairStatusCode.IN_PROGRESS.toRepairStatus();
             loadRepairs();
         });
 
         readyForCollectionFilterButton.setOnAction(event -> {
             searchField.clear();
-            selectedRepairStatus = new RepairStatus("Ready for Collection");
+            selectedRepairStatus = RepairStatusCode.READY_FOR_COLLECTION.toRepairStatus();
             loadRepairs();
         });
 
         collectedFilterButton.setOnAction(event -> {
             searchField.clear();
-            selectedRepairStatus = new RepairStatus("Collected");
+            selectedRepairStatus = RepairStatusCode.COLLECTED.toRepairStatus();
             loadRepairs();
         });
 
         cancelledFilterButton.setOnAction(event -> {
             searchField.clear();
-            selectedRepairStatus = new RepairStatus("Cancelled");
+            selectedRepairStatus = RepairStatusCode.CANCELLED.toRepairStatus();
             loadRepairs();
         });
 
     }
 
-    private void filterRepairs() {
-        if (pagination.getCurrentPage() == 1) {
-            loadRepairs();
-        } else {
-            pagination.setCurrentPage(1);
-        }
-    }
-
-    private void loadRepairs() {
-        if(isLoadingRepairs){
-            return;
-        }
-
-        isLoadingRepairs = true;
-
-        final int pageIndex = pagination.getCurrentPage() - 1;
-        buttonSelectorByStatus(selectedRepairStatus != null ? selectedRepairStatus : new RepairStatus("All"));
-        hideRepairDetails();
-        Task<RepairPagerResult> loadRepairsTask = getLoadRepairsTask(pageIndex);
-
-        loadRepairsTask.setOnSucceeded(event -> {
-            isLoadingRepairs = false;
-            RepairPagerResult records = loadRepairsTask.getValue();
-            if(records == null){
-                root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load repair records.", AlertMessage.Type.ERROR)));
-                return;
-            }
-
-            repairRecords.setAll(records.records);
-
-            int firstRecordIndex = pageIndex * PAGE_SIZE + 1;
-            int lastRecordIndex = firstRecordIndex + records.records.size() - 1;
-
-            pagination.setPageCount((int) Math.ceil((double) records.totalRecords / PAGE_SIZE));
-
-            paginationLabel.setText("Showing %d-%d of %d repairs".formatted(firstRecordIndex, lastRecordIndex, records.totalRecords));
-        });
-
-        loadRepairsTask.setOnFailed(event -> {
-            isLoadingRepairs = false;
-            paginationLabel.setText("Failed to load customers.");
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load repair records.", AlertMessage.Type.ERROR)));
-        });
-
-        Thread thread = new Thread(loadRepairsTask, "load-repaires-task");
-        thread.setDaemon(true);
-        thread.start();
-    }
-
-    private Task<RepairPagerResult> getLoadRepairsTask(int pageIndex) {
-        String searchQuery = searchField.getInputValue().trim();
-
-        return new Task<>() {
-            @Override
-            protected RepairPagerResult call() {
-                Result<Long> total = repairService.getTotalCount(searchQuery, selectedRepairStatus != null? List.of(selectedRepairStatus) : null);
-                Result<List<RepairRecord>> items = repairService.find(searchQuery, selectedRepairStatus != null? List.of(selectedRepairStatus) : null, pageIndex, PAGE_SIZE);
-
-                if(total.isError()) {
-                    root.fireEvent(new NotificationEvent(new Notification("Error", total.message(), AlertMessage.Type.ERROR)));
-                    return null;
-                }
-
-                if(items.isError()) {
-                    root.fireEvent(new NotificationEvent(new Notification("Error", items.message(), AlertMessage.Type.ERROR)));
-                    return null;
-                }
-
-                return new RepairPagerResult(items.data(), Math.toIntExact(total.data()));
-            }
-        };
-    }
-
-    private void generateTable(){
+    // Creates the repair table and pagination UI
+    private void generateTable() {
         repairTable = new DataTable<>();
         repairTable.setMinHeight(300.0);
         repairTable.addColumns(
-                DataColumn.<RepairRecord, String>of("REPAIR", this::formatRepairId)
+                DataColumn.<RepairRecord, String>of("REPAIR", RepairRecord::getFormattedId)
                         .width(125).minWidth(110).sortable(false).cellFactory(this::repairIdCell),
                 DataColumn.<RepairRecord, String>of("CUSTOMER / DEVICE", this::getCustomerName)
                         .width(205).minWidth(170).sortable(false).cellFactory(this::customerDeviceCell),
@@ -279,7 +208,7 @@ public class RepairManagementController {
                 if (repair == null) {
                     setGraphic(null);
                 } else {
-                    repairId.setText(formatRepairId(repair));
+                    repairId.setText(repair.getFormattedId());
                     receivedDate.setText(formatDate(repair.getReceivedDate()));
                     setGraphic(content);
                 }
@@ -333,7 +262,125 @@ public class RepairManagementController {
         };
     }
 
+    // Repair filtering and loading methods
+    private void filterRepairs() {
+        if (pagination.getCurrentPage() == 1) {
+            loadRepairs();
+        } else {
+            pagination.setCurrentPage(1);
+        }
+    }
+
+    // Loads the repair page asynchronously
+    private void loadRepairs() {
+        buttonSelectorByStatus(selectedRepairStatus != null ? selectedRepairStatus : new RepairStatus("All"));
+        hideRepairDetails();
+
+        if (isLoadingRepairs) {
+            isRepairReloadPending = true;
+            return;
+        }
+
+        isLoadingRepairs = true;
+        startRepairLoad();
+    }
+
+    // Starts the async task to load repairs
+    private void startRepairLoad() {
+        final int pageIndex = pagination.getCurrentPage() - 1;
+        String searchQuery = searchField.getInputValue().trim();
+        List<RepairStatus> statuses = selectedRepairStatus == null ? List.of() : List.of(selectedRepairStatus);
+
+        Task<RepairPagerResult> loadRepairsTask = getLoadRepairsTask(searchQuery, statuses, pageIndex);
+
+        loadRepairsTask.setOnSucceeded(event -> handleRepairLoadSucceeded(loadRepairsTask, pageIndex));
+        loadRepairsTask.setOnFailed(event -> handleRepairLoadFailed(loadRepairsTask));
+
+        Thread thread = new Thread(loadRepairsTask, "Load Repairs Thread");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    // Handles the successful completion of the repair load task
+    private void handleRepairLoadSucceeded(Task<RepairPagerResult> loadRepairsTask, int pageIndex) {
+        if (startPendingRepairLoad()) {
+            return;
+        }
+
+        RepairPagerResult result = loadRepairsTask.getValue();
+        repairRecords.setAll(result.records());
+
+        long firstRecordIndex = result.records().isEmpty() ? 0 : (long) pageIndex * PAGE_SIZE + 1;
+        long lastRecordIndex = result.records().isEmpty() ? 0 : firstRecordIndex + result.records().size() - 1;
+
+        long pageCount = result.totalRecords() == 0 ? 1 : (result.totalRecords() - 1) / PAGE_SIZE + 1;
+        pagination.setPageCount((int) Math.min(pageCount, Integer.MAX_VALUE));
+
+        paginationLabel.setText("Showing %d-%d of %d repairs".formatted(firstRecordIndex, lastRecordIndex, result.totalRecords()));
+        finishRepairLoad();
+    }
+
+    // Handles the failure of the repair load task
+    private void handleRepairLoadFailed(Task<RepairPagerResult> loadRepairsTask) {
+        Throwable exception = loadRepairsTask.getException();
+        log.error("Failed to load repair records.", exception);
+        if (startPendingRepairLoad()) {
+            return;
+        }
+
+        paginationLabel.setText("Failed to load repair records.");
+        root.fireEvent(new NotificationEvent(new Notification(
+                "Error",
+                Objects.toString(exception == null ? null : exception.getMessage(), "Failed to load repair records."),
+                AlertMessage.Type.ERROR
+        )));
+        finishRepairLoad();
+    }
+
+    private boolean startPendingRepairLoad() {
+        if (!isRepairReloadPending) {
+            return false;
+        }
+
+        isRepairReloadPending = false;
+        startRepairLoad();
+        return true;
+    }
+
+    private void finishRepairLoad() {
+        if (startPendingRepairLoad()) {
+            return;
+        }
+
+        isLoadingRepairs = false;
+    }
+
+    // Creates a task to load repairs asynchronously
+    private Task<RepairPagerResult> getLoadRepairsTask(String searchQuery, List<RepairStatus> statuses, int pageIndex) {
+        return new Task<>() {
+            @Override
+            protected RepairPagerResult call() {
+                Result<Long> total = repairService.getTotalCount(searchQuery, statuses);
+                if (total.isError() || total.data() == null) {
+                    throw new IllegalStateException(Objects.toString(total.message(), "Failed to load repair count."));
+                }
+
+                Result<List<RepairRecord>> items = repairService.find(searchQuery, statuses, pageIndex, PAGE_SIZE);
+                if (items.isError() || items.data() == null) {
+                    throw new IllegalStateException(Objects.toString(items.message(), "Failed to load repair records."));
+                }
+
+                return new RepairPagerResult(items.data(), total.data());
+            }
+        };
+    }
+
+    // Displays the details of a selected repair record
     private void showRepairDetails(RepairRecord repair) {
+        if (isUpdatingRepair) {
+            return;
+        }
+
         RepairRecord previousSelectedRepair = selectedRepair;
         selectedRepair = repair;
 
@@ -341,7 +388,7 @@ public class RepairManagementController {
             hideRepairDetails();
             return;
         }
-        repairDetail.setRepairNumber(formatRepairId(repair));
+        repairDetail.setRepairNumber(repair.getFormattedId());
         repairDetail.setDeviceName(getDeviceName(repair));
         repairDetail.setCustomerDetails(getCustomerName(repair));
         repairDetail.setReportedFault(repair.getReportedFault());
@@ -355,8 +402,9 @@ public class RepairManagementController {
         repairDetailPanel.setManaged(true);
     }
 
+    // Saves repair detail changes asynchronously
     private void updateRepairDetails() {
-        if (selectedRepair == null) {
+        if (selectedRepair == null || isUpdatingRepair) {
             return;
         }
 
@@ -394,28 +442,50 @@ public class RepairManagementController {
                 new RepairStatus(status)
         );
 
-        Result<RepairRecord> result = repairService.update(repairToUpdate);
-        if (result.isError()) {
-            showRepairUpdateNotification(result.message(), AlertMessage.Type.ERROR);
-            return;
-        }
+        isUpdatingRepair = true;
+        repairDetail.setDisable(true);
+        Task<Result<RepairRecord>> updateTask = new Task<>() {
+            @Override
+            protected Result<RepairRecord> call() {
+                return repairService.update(repairToUpdate);
+            }
+        };
 
-        int selectedIndex = repairRecords.indexOf(selectedRepair);
-        selectedRepair = result.data();
-        if (selectedIndex >= 0) {
-            repairRecords.set(selectedIndex, selectedRepair);
-        }
-        repairDetail.setStatus(getStatusName(selectedRepair));
-        showRepairUpdateNotification(result.message(), AlertMessage.Type.SUCCESS);
+        updateTask.setOnSucceeded(event -> {
+            isUpdatingRepair = false;
+            repairDetail.setDisable(false);
+            Result<RepairRecord> result = updateTask.getValue();
+            if (result == null || result.isError() || result.data() == null) {
+                showRepairUpdateNotification(
+                        result == null ? "Failed to update repair details." : result.message(),
+                        AlertMessage.Type.ERROR
+                );
+                return;
+            }
+
+            showRepairUpdateNotification(result.message(), AlertMessage.Type.SUCCESS);
+            loadRepairs();
+        });
+
+        updateTask.setOnFailed(event -> {
+            isUpdatingRepair = false;
+            repairDetail.setDisable(false);
+            log.error("Failed to update repair details.", updateTask.getException());
+            showRepairUpdateNotification(
+                    "Failed to update repair details: " + Objects.toString(updateTask.getException().getMessage(), "Unknown error."),
+                    AlertMessage.Type.ERROR
+            );
+        });
+
+        Thread thread = new Thread(updateTask, "Update Repair Thread");
+        thread.setDaemon(true);
+        thread.start();
     }
 
+    // Helper methods for formatting and displaying repair details
     private void showRepairUpdateNotification(String message, AlertMessage.Type type) {
         root.fireEvent(new NotificationEvent(new Notification("Repair Update", message, type)));
         hideRepairDetails();
-    }
-
-    private String formatRepairId(RepairRecord repair) {
-        return repair.getId() == null ? "—" : "REP-" + repair.getId();
     }
 
     private String getCustomerName(RepairRecord repair) {
@@ -452,6 +522,7 @@ public class RepairManagementController {
         repairDetailPanel.setManaged(false);
     }
 
+    // Button selection methods for filtering repairs by status
     private void buttonSelectorByStatus(RepairStatus status) {
         resetButtonStyles(allFilterButton, receivedFilterButton, diagnosingFilterButton, inProgressFilterButton, readyForCollectionFilterButton, collectedFilterButton, cancelledFilterButton);
         switch (status.getStatus().toLowerCase(Locale.ROOT)) {
@@ -481,6 +552,7 @@ public class RepairManagementController {
         button.getStyleClass().addAll("button", "button-secondary", "button-sm");
     }
 
-    private record RepairPagerResult(List<RepairRecord> records, int totalRecords) {
+    // Holds the result of records and the total number of records.
+    private record RepairPagerResult(List<RepairRecord> records, long totalRecords) {
     }
 }

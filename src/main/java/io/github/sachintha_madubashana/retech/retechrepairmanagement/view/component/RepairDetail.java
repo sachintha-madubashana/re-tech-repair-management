@@ -1,9 +1,8 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.Launcher;
-import javafx.beans.property.SimpleStringProperty;
-import javafx.beans.property.StringProperty;
-import javafx.collections.FXCollections;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Invoice;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.control.Button;
@@ -13,22 +12,23 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public class RepairDetail extends VBox {
-    private final StringProperty repairNumber = new SimpleStringProperty(this, "repairNumber", "");
-    private final StringProperty deviceName = new SimpleStringProperty(this, "deviceName", "");
-    private final StringProperty customerDetails = new SimpleStringProperty(this, "customerDetails", "");
-    private final StringProperty reportedFault = new SimpleStringProperty(this, "reportedFault", "");
-    private final StringProperty status = new SimpleStringProperty(this, "status", "In Progress");
+    private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
+    private static final DateTimeFormatter DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", Locale.ENGLISH);
+    private static final List<String> STATUS_STYLE_CLASSES = List.of("received", "diagnosing", "in-progress", "ready-for-collection", "collected", "cancelled");
 
     @FXML
     private Label repairNumberLabel;
     @FXML
     private Label deviceNameLabel;
-    @FXML
-    private Label customerDetailsLabel;
     @FXML
     private HBox statusBadge;
     @FXML
@@ -36,19 +36,63 @@ public class RepairDetail extends VBox {
     @FXML
     private Label statusLabel;
     @FXML
+    private Label customerNameLabel;
+    @FXML
+    private Label customerEmailLabel;
+    @FXML
+    private Label customerPhoneLabel;
+    @FXML
+    private Label customerAddressLabel;
+    @FXML
+    private Label createdByLabel;
+    @FXML
+    private Label deviceTypeLabel;
+    @FXML
+    private Label brandLabel;
+    @FXML
+    private Label modelLabel;
+    @FXML
+    private Label serialNumberLabel;
+    @FXML
+    private Label technicianLabel;
+    @FXML
+    private Label receivedDateLabel;
+    @FXML
+    private Label estimatedCompletionDateLabel;
+    @FXML
+    private Label estimatedServiceChargeLabel;
+    @FXML
+    private Label finalServiceChargeLabel;
+    @FXML
     private Label reportedFaultLabel;
     @FXML
-    private InputField diagnosisField;
+    private Label diagnosisLabel;
     @FXML
-    private InputField technicianNotesField;
+    private Label technicianNotesLabel;
     @FXML
-    private InputField serviceChargeField;
+    private VBox invoiceDetails;
     @FXML
-    private DropdownSelect<String> statusSelect;
+    private Label invoiceMessageLabel;
     @FXML
-    private Button closeButton;
+    private Label invoiceNumberLabel;
     @FXML
-    private Button saveButton;
+    private Label invoiceDateLabel;
+    @FXML
+    private Label processedByLabel;
+    @FXML
+    private Label paymentMethodLabel;
+    @FXML
+    private Label partsTotalLabel;
+    @FXML
+    private Label invoiceServiceChargeLabel;
+    @FXML
+    private Label grandTotalLabel;
+    @FXML
+    private Label amountPaidLabel;
+    @FXML
+    private Label balanceLabel;
+    @FXML
+    private Button viewInvoiceButton;
 
     public RepairDetail() {
         FXMLLoader loader = new FXMLLoader(Launcher.class.getResource("view/component/repair-detail.fxml"));
@@ -62,175 +106,87 @@ public class RepairDetail extends VBox {
         }
     }
 
-    @FXML
-    private void initialize() {
-        repairNumberLabel.textProperty().bind(repairNumber);
-        deviceNameLabel.textProperty().bind(deviceName);
-        customerDetailsLabel.textProperty().bind(customerDetails);
-        reportedFaultLabel.textProperty().bind(reportedFault);
-        statusLabel.textProperty().bind(status);
+    public void setRepairRecord(RepairRecord repair) {
+        Objects.requireNonNull(repair, "repair must not be null");
+        repairNumberLabel.setText(repair.getId() == null ? "—" : repair.getFormattedId());
+        deviceNameLabel.setText(joinNonBlank(
+                repair.getDeviceType() == null ? null : repair.getDeviceType().getType(),
+                repair.getBrand(), repair.getModel()));
+        setStatus(repair.getRepairStatus() == null ? null : repair.getRepairStatus().getStatus());
 
-        updateStatusStyle(status.get());
-        status.addListener((observable, oldValue, newValue) -> updateStatusStyle(newValue));
+        var customer = repair.getCustomer();
+        customerNameLabel.setText(valueOrDash(customer == null ? null : customer.getName()));
+        customerEmailLabel.setText(valueOrDash(customer == null ? null : customer.getEmail()));
+        customerPhoneLabel.setText(valueOrDash(customer == null ? null : customer.getPhone()));
+        customerAddressLabel.setText(valueOrDash(customer == null ? null : customer.getAddress()));
+        createdByLabel.setText(valueOrDash(repair.getCreatedBy() == null ? null : repair.getCreatedBy().username()));
 
-        diagnosisField.setLabelText("Diagnosis");
-        diagnosisField.setInputType(InputField.InputType.TEXT_AREA);
-        diagnosisField.setPromptText("Enter diagnosis");
-
-        technicianNotesField.setLabelText("Technician Notes");
-        technicianNotesField.setInputType(InputField.InputType.TEXT_AREA);
-        technicianNotesField.setPromptText("Enter technician notes");
-
-        serviceChargeField.setInputType(InputField.InputType.TEXT);
-        serviceChargeField.setIconEnabled(false);
-        serviceChargeField.setPromptText("Enter service charge");
-
-        statusSelect.setLabelText("Update Repair Status");
-        statusSelect.setItems(FXCollections.observableArrayList(
-                "Received","Diagnosing", "In Progress", "Ready for Collection", "Collected", "Cancelled"
-        ));
-        statusSelect.valueProperty().addListener((observable, oldValue, newValue) -> setStatus(newValue));
-        status.addListener((observable, oldValue, newValue) -> {
-            String value = normalize(newValue);
-            if (!Objects.equals(statusSelect.getValue(), value)) {
-                statusSelect.setValue(value.isEmpty() ? null : value);
-            }
-        });
-        statusSelect.setValue(status.get());
+        deviceTypeLabel.setText(valueOrDash(repair.getDeviceType() == null ? null : repair.getDeviceType().getType()));
+        brandLabel.setText(valueOrDash(repair.getBrand()));
+        modelLabel.setText(valueOrDash(repair.getModel()));
+        serialNumberLabel.setText(valueOrDash(repair.getSerialNumber()));
+        technicianLabel.setText(valueOrDash(repair.getTechnician() == null ? null : repair.getTechnician().getName()));
+        receivedDateLabel.setText(repair.getReceivedDate() == null ? "—" : DATE_FORMAT.format(repair.getReceivedDate()));
+        estimatedCompletionDateLabel.setText(repair.getEstimatedCompletionDate() == null ? "—" : DATE_FORMAT.format(repair.getEstimatedCompletionDate()));
+        estimatedServiceChargeLabel.setText(formatAmount(repair.getEstimatedServiceCharge()));
+        finalServiceChargeLabel.setText(formatAmount(repair.getFinalServiceCharge()));
+        reportedFaultLabel.setText(valueOrDash(repair.getReportedFault()));
+        diagnosisLabel.setText(valueOrDash(repair.getDiagnosis()));
+        technicianNotesLabel.setText(valueOrDash(repair.getTechnicianNotes()));
     }
 
-    private void updateStatusStyle(String status) {
-        statusLabel.getStyleClass().removeAll("received", "diagnosing", "in-progress", "ready-for-collection", "collected", "cancelled");
-        statusDot.getStyleClass().removeAll("received", "diagnosing", "in-progress", "ready-for-collection", "collected", "cancelled");
-        statusBadge.getStyleClass().removeAll("received", "diagnosing", "in-progress", "ready-for-collection", "collected", "cancelled");
-        if (status != null) {
-            String normalizedStatus = status.toLowerCase().replace(" ", "-");
-            statusBadge.getStyleClass().add(normalizedStatus);
-            statusLabel.getStyleClass().add(normalizedStatus);
-            statusDot.getStyleClass().add(normalizedStatus);
+    public void setInvoice(Invoice invoice) {
+        boolean hasInvoice = invoice != null;
+        invoiceMessageLabel.setVisible(!hasInvoice);
+        invoiceMessageLabel.setManaged(!hasInvoice);
+        invoiceDetails.setVisible(hasInvoice);
+        invoiceDetails.setManaged(hasInvoice);
+        viewInvoiceButton.setVisible(hasInvoice);
+        viewInvoiceButton.setManaged(hasInvoice);
+        if (!hasInvoice) {
+            return;
+        }
+
+        invoiceNumberLabel.setText(invoice.getId() == null ? "—" : invoice.getFormattedId());
+        invoiceDateLabel.setText(invoice.getInvoiceDate() == null ? "—" : DATE_TIME_FORMAT.format(invoice.getInvoiceDate()));
+        processedByLabel.setText(valueOrDash(invoice.getProcessedBy() == null ? null : invoice.getProcessedBy().username()));
+        paymentMethodLabel.setText(valueOrDash(invoice.getPaymentMethod() == null ? null : invoice.getPaymentMethod().getMethod()));
+        partsTotalLabel.setText(formatAmount(invoice.getPartsTotal()));
+        invoiceServiceChargeLabel.setText(formatAmount(invoice.getServiceCharge()));
+        grandTotalLabel.setText(formatAmount(invoice.getGrandTotal()));
+        amountPaidLabel.setText(formatAmount(invoice.getAmountPaid()));
+        balanceLabel.setText(formatAmount(invoice.getBalance()));
+    }
+
+    public void setOnViewInvoice(Runnable action) {
+        viewInvoiceButton.setOnAction(action == null ? null : event -> action.run());
+    }
+
+    private void setStatus(String status) {
+        String displayStatus = valueOrDash(status);
+        statusLabel.setText(displayStatus);
+        statusLabel.getStyleClass().removeAll(STATUS_STYLE_CLASSES);
+        statusDot.getStyleClass().removeAll(STATUS_STYLE_CLASSES);
+        statusBadge.getStyleClass().removeAll(STATUS_STYLE_CLASSES);
+        if (status != null && !status.isBlank()) {
+            String styleClass = status.toLowerCase().replace(" ", "-");
+            statusBadge.getStyleClass().add(styleClass);
+            statusLabel.getStyleClass().add(styleClass);
+            statusDot.getStyleClass().add(styleClass);
         }
     }
 
-    public String getRepairNumber() {
-        return repairNumber.get();
+    private String formatAmount(BigDecimal amount) {
+        return amount == null ? "—" : "LKR " + amount.toPlainString();
     }
 
-    public void setRepairNumber(String value) {
-        repairNumber.set(normalize(value));
+    private String valueOrDash(String value) {
+        return value == null || value.isBlank() ? "—" : value;
     }
 
-    public StringProperty repairNumberProperty() {
-        return repairNumber;
-    }
-
-    public String getDeviceName() {
-        return deviceName.get();
-    }
-
-    public void setDeviceName(String value) {
-        deviceName.set(normalize(value));
-    }
-
-    public StringProperty deviceNameProperty() {
-        return deviceName;
-    }
-
-    public String getCustomerDetails() {
-        return customerDetails.get();
-    }
-
-    public void setCustomerDetails(String value) {
-        customerDetails.set(normalize(value));
-    }
-
-    public StringProperty customerDetailsProperty() {
-        return customerDetails;
-    }
-
-    public String getReportedFault() {
-        return reportedFault.get();
-    }
-
-    public void setReportedFault(String value) {
-        reportedFault.set(normalize(value));
-    }
-
-    public StringProperty reportedFaultProperty() {
-        return reportedFault;
-    }
-
-    public String getStatus() {
-        return status.get();
-    }
-
-    public void setStatus(String value) {
-        status.set(normalize(value));
-    }
-
-    public StringProperty statusProperty() {
-        return status;
-    }
-
-    public void setStatusOptions(List<String> options) {
-        statusSelect.setItems(FXCollections.observableArrayList(Objects.requireNonNull(options)));
-    }
-
-    public void setEditableDetails(String diagnosis, String technicianNotes, String serviceCharge, String selectedStatus) {
-        setDiagnosis(diagnosis);
-        setTechnicianNotes(technicianNotes);
-        setServiceCharge(serviceCharge);
-        setStatus(selectedStatus);
-    }
-
-    public String getDiagnosis() {
-        return diagnosisField.getInputValue();
-    }
-
-    public void setDiagnosis(String value) {
-        diagnosisField.setInputValue(value);
-    }
-
-    public String getTechnicianNotes() {
-        return technicianNotesField.getInputValue();
-    }
-
-    public void setTechnicianNotes(String value) {
-        technicianNotesField.setInputValue(value);
-    }
-
-    public String getServiceCharge() {
-        return serviceChargeField.getInputValue();
-    }
-
-    public void setServiceCharge(String value) {
-        serviceChargeField.setInputValue(value);
-    }
-
-    public String getSelectedStatus() {
-        return statusSelect.getValue();
-    }
-
-    public void setOnSave(Runnable action) {
-        saveButton.setOnAction(action == null ? null : event -> action.run());
-    }
-
-    public void setOnClose(Runnable action) {
-        closeButton.setOnAction(action == null ? null : event -> action.run());
-    }
-
-    public void setReadOnly(boolean readOnly) {
-        diagnosisField.setDisable(readOnly);
-        technicianNotesField.setDisable(readOnly);
-        serviceChargeField.setDisable(readOnly);
-        statusSelect.setDisable(readOnly);
-
-        closeButton.setVisible(!readOnly);
-        closeButton.setManaged(!readOnly);
-        saveButton.setVisible(!readOnly);
-        saveButton.setManaged(!readOnly);
-    }
-
-    private String normalize(String value) {
-        return value == null ? "" : value;
+    private String joinNonBlank(String... values) {
+        return Stream.of(values)
+                .filter(value -> value != null && !value.isBlank())
+                .collect(Collectors.joining(" "));
     }
 }

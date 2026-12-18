@@ -23,12 +23,15 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import lombok.extern.slf4j.Slf4j;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
+@Slf4j
 public class SparePartsController {
     private static final int PAGE_SIZE = 10;
 
@@ -36,61 +39,43 @@ public class SparePartsController {
 
     @FXML
     private HBox root;
-
     @FXML
     private InputField partIdField;
-
     @FXML
     private InputField partNameField;
-
     @FXML
     private DropdownSelect<SparePartCategory> categorySelect;
-
     @FXML
     private InputField compatibleDeviceField;
-
     @FXML
     private InputField unitPriceField;
-
     @FXML
     private InputField stockQuantityField;
-
     @FXML
     private InputField reorderLevelField;
-
     @FXML
     private VBox sparePartsTablePanel;
-
     @FXML
     private InputField searchField;
-
     @FXML
     private Button saveButton;
-
     @FXML
     private Button clearButton;
-
     @FXML
     private Button searchButton;
 
     private Pagination pagination;
-
     private Label paginationLabel;
 
-    private ObservableList<SpareParts> spareParts;
-
-    private ObservableList<SparePartCategory> categories;
+    private final ObservableList<SpareParts> spareParts = FXCollections.observableArrayList();
+    private final ObservableList<SparePartCategory> categories = FXCollections.observableArrayList();
 
     private String searchTerms = "";
-
     private int loadRequestId;
-
     private SpareParts editingPart;
 
     @FXML
     private void initialize() {
-        spareParts = FXCollections.observableArrayList();
-        categories = FXCollections.observableArrayList();
         categorySelect.setItems(categories);
 
         loadCategories();
@@ -111,12 +96,31 @@ public class SparePartsController {
     }
 
     private void loadCategories() {
-        Result<List<SparePartCategory>> categoryResult = AppServices.getInstance().getSparePartCategoryService().findAll();
-        if (categoryResult.isError()) {
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load spare part categories: " + categoryResult.message(), AlertMessage.Type.ERROR)));
-            return;
-        }
-        categories.addAll(categoryResult.data());
+        Task<List<SparePartCategory>> loadTask = new Task<>() {
+            @Override
+            protected List<SparePartCategory> call() {
+                Result<List<SparePartCategory>> categoryResult = AppServices.getInstance()
+                        .getSparePartCategoryService().findAll();
+                if (categoryResult.isError() || categoryResult.data() == null) {
+                    throw new IllegalStateException(Objects.toString(
+                            categoryResult.message(), "Failed to load spare part categories."));
+                }
+                return categoryResult.data();
+            }
+        };
+
+        loadTask.setOnSucceeded(event -> categories.setAll(loadTask.getValue()));
+        loadTask.setOnFailed(event -> {
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load spare part categories.", exception);
+            root.fireEvent(new NotificationEvent(new Notification(
+                    "Error", exception == null ? "Failed to load spare part categories." : exception.getMessage(), AlertMessage.Type.ERROR
+            )));
+        });
+
+        Thread thread = new Thread(loadTask, "Load Spare Part Categories Thread");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private void generateSparePartsTable() {
@@ -124,12 +128,12 @@ public class SparePartsController {
         table.setMinHeight(360);
 
         table.addColumns(
-                DataColumn.of("Part", SpareParts::getName).width(300).sortable(false).cellFactory(this::partCell),
-                DataColumn.of("Compatible Devices", SpareParts::getCompatibleDevices).width(200),
-                DataColumn.of("Unit Price", SpareParts::getUnitPrice).width(80),
-                DataColumn.of("Stock", SpareParts::getStockQuantity).width(80),
-                DataColumn.of("Status", this::partStatus).width(100),
-                DataColumn.actions("Action", this::sparePartActionCell).minWidth(130)
+                DataColumn.of("Part", SpareParts::getName).width(280).sortable(false).cellFactory(this::partCell),
+                DataColumn.of("Compatible Devices", SpareParts::getCompatibleDevices).width(180),
+                DataColumn.of("Unit Price", SpareParts::getUnitPrice).width(80).alignment(Pos.CENTER_RIGHT),
+                DataColumn.of("Stock", SpareParts::getStockQuantity).width(60).alignment(Pos.CENTER),
+                DataColumn.of("Status", this::partStatus).width(80),
+                DataColumn.actions("Action", this::sparePartActionCell).minWidth(80)
         );
 
         table.setItems(spareParts);
@@ -254,7 +258,7 @@ public class SparePartsController {
 
         Task<SparePartPageResult> loadTask = new Task<>() {
             @Override
-            protected SparePartPageResult call() throws Exception {
+            protected SparePartPageResult call() {
                 Result<Long> countResult = sparePartService.count(query, null);
                 if (countResult.isError()) {
                     root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load spare part count: " + countResult.message(), AlertMessage.Type.ERROR)));
@@ -288,14 +292,16 @@ public class SparePartsController {
             int lastRecordIndex = firstRecordIndex + result.spareParts.size() - 1;
             pagination.setPageCount((int) Math.ceil((double) result.totalSpareParts / PAGE_SIZE));
 
-            paginationLabel.setText("Showing %d-%d of %d repairs".formatted(firstRecordIndex, lastRecordIndex, result.totalSpareParts()));
+            paginationLabel.setText("Showing %d-%d of %d spare parts".formatted(
+                    firstRecordIndex, lastRecordIndex, result.totalSpareParts()));
         });
 
         loadTask.setOnFailed(e -> {
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load spare parts.", exception);
             if (requestId != loadRequestId) {
                 return;
             }
-            Throwable exception = loadTask.getException();
             paginationLabel.setText("Failed to load spare parts.");
             root.fireEvent(new NotificationEvent(new Notification("Error", exception.getMessage(), AlertMessage.Type.ERROR)));
         });
@@ -336,7 +342,7 @@ public class SparePartsController {
 
     private void editPart(SpareParts part) {
         editingPart = part;
-        partIdField.setInputValue(part.getId() == null ? "" : "PRT" + part.getId());
+        partIdField.setInputValue(part.getId() == null ? "" : part.getFormattedId());
         partNameField.setInputValue(part.getName());
         categorySelect.setValue(part.getCategory());
         compatibleDeviceField.setInputValue(part.getCompatibleDevices());
@@ -481,7 +487,7 @@ public class SparePartsController {
         if (part == null || part.getId() == null || part.getCategory() == null) {
             return "—";
         }
-        return "PRT" + part.getId() + " • " + part.getCategory().getName();
+        return part.getFormattedId() + " • " + part.getCategory().getName();
     }
 
     private record SparePartPageResult(long totalSpareParts, List<SpareParts> spareParts) {

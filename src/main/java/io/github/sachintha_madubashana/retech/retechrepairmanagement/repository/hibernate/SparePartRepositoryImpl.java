@@ -6,16 +6,13 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.en
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SparePartCategory;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SpareParts;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.SparePartRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.IdFormatter;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.SearchTermUtil;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 import org.hibernate.query.Query;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 public class SparePartRepositoryImpl implements SparePartRepository {
     @Override
@@ -23,14 +20,12 @@ public class SparePartRepositoryImpl implements SparePartRepository {
         if (id <= 0) return Optional.empty();
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
-            SparePartEntity sparePartEntity = session.createQuery(
-                            "FROM SparePartEntity s JOIN FETCH s.category WHERE s.id = :id", SparePartEntity.class)
-                    .setParameter("id", id)
-                    .uniqueResult();
-            if (sparePartEntity != null) return Optional.of(toDto(sparePartEntity));
+            return Optional.ofNullable(session.createQuery(
+                                    "FROM SparePartEntity s JOIN FETCH s.category WHERE s.id = :id", SparePartEntity.class)
+                            .setParameter("id", id)
+                            .uniqueResult())
+                    .map(this::toDto);
         }
-
-        return Optional.empty();
     }
 
     @Override
@@ -40,8 +35,15 @@ public class SparePartRepositoryImpl implements SparePartRepository {
             throw new IllegalArgumentException("pageSize must be greater than zero");
         }
 
+        int idSearchIndex = SearchTermUtil.ifIdInSearchTermsGetIndex(terms, IdFormatter.Type.PART);
+        if (idSearchIndex != -1) {
+            String idSearchTerm = terms.get(idSearchIndex);
+            int id = IdFormatter.getIdFromFormatedId(idSearchTerm);
+            return findById(id).stream().toList();
+        }
+
         StringBuilder queryString = new StringBuilder("FROM SparePartEntity s JOIN FETCH s.category WHERE 1=1");
-        List<String> searchTerms = normalizeTerms(terms);
+        List<String> searchTerms = SearchTermUtil.normalizeForLikeLiteralTerms(terms);
 
         Map<String, Object> params = appendWhereClause(queryString, searchTerms, category);
         queryString.append(" ORDER BY s.id ASC");
@@ -67,7 +69,7 @@ public class SparePartRepositoryImpl implements SparePartRepository {
     @Override
     public long count(List<String> terms, SparePartCategory category) {
         StringBuilder queryString = new StringBuilder("SELECT COUNT(s.id) FROM SparePartEntity s WHERE 1=1");
-        Map<String, Object> params = appendWhereClause(queryString, normalizeTerms(terms), category);
+        Map<String, Object> params = appendWhereClause(queryString, SearchTermUtil.normalizeForLikeLiteralTerms(terms), category);
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Query<Long> query = session.createQuery(queryString.toString(), Long.class);
@@ -148,7 +150,7 @@ public class SparePartRepositoryImpl implements SparePartRepository {
 
     @Override
     public List<SpareParts> findLowStockSpareParts() {
-        try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             List<SparePartEntity> lowStockSpareParts = session.createQuery(
                             "FROM SparePartEntity s JOIN FETCH s.category WHERE s.stockQuantity <= s.reorderLevel",
                             SparePartEntity.class)
@@ -161,24 +163,7 @@ public class SparePartRepositoryImpl implements SparePartRepository {
         }
     }
 
-    private List<String> normalizeTerms(List<String> terms) {
-        if (terms == null) {
-            return List.of();
-        }
-        return terms.stream()
-                .filter(Objects::nonNull)
-                .map(String::trim)
-                .filter(term -> !term.isEmpty())
-                .map(term -> term.toLowerCase(Locale.ROOT)
-                        .replace("\\", "\\\\")
-                        .replace("%", "\\%")
-                        .replace("_", "\\_"))
-                .map(escaped -> "%" + escaped + "%")
-                .distinct()
-                .limit(10)
-                .toList();
-    }
-
+    // Adds search and category filters to the query and returns their parameters.
     private Map<String, Object> appendWhereClause(StringBuilder queryString, List<String> terms, SparePartCategory category) {
         Map<String, Object> params = new HashMap<>();
 
@@ -204,6 +189,7 @@ public class SparePartRepositoryImpl implements SparePartRepository {
         return params;
     }
 
+    // Converts a spare part entity and its category to the model representation.
     private SpareParts toDto(SparePartEntity sparePartEntity) {
         SparePartCategoryEntity categoryEntity = sparePartEntity.getCategory();
         SparePartCategory category = new SparePartCategory(categoryEntity.getId(), categoryEntity.getName());
@@ -218,12 +204,14 @@ public class SparePartRepositoryImpl implements SparePartRepository {
         );
     }
 
+    // Creates a spare part entity and resolves its category in the current session.
     private SparePartEntity toEntity(Session session, SpareParts sparePart) {
         SparePartEntity sparePartEntity = new SparePartEntity();
         mapToEntity(session, sparePart, sparePartEntity);
         return sparePartEntity;
     }
 
+    // Validates and maps the spare part's category and fields onto the entity.
     private void mapToEntity(Session session, SpareParts sparePart, SparePartEntity sparePartEntity) {
         SparePartCategory category = sparePart.getCategory();
         if (category == null || category.getId() == null || category.getId() <= 0) {

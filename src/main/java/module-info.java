@@ -13,6 +13,8 @@ module io.github.sachintha_madubashana.retech.retechrepairmanagement {
     requires mysql.connector.j;
     requires java.desktop;
     requires net.sf.jasperreports.core;
+    requires org.slf4j;
+    requires ch.qos.logback.classic;
 
     opens io.github.sachintha_madubashana.retech.retechrepairmanagement to javafx.fxml;
     opens io.github.sachintha_madubashana.retech.retechrepairmanagement.controller to javafx.fxml;

@@ -20,6 +20,7 @@ public class DropdownSelect<T> extends VBox {
     private final StringProperty labelText = new SimpleStringProperty(this, "labelText", "");
     private final BooleanProperty required = new SimpleBooleanProperty(this, "required", false);
     private final StringProperty error = new SimpleStringProperty(this, "error", "");
+
     @FXML
     private HBox labelContainer;
     @FXML

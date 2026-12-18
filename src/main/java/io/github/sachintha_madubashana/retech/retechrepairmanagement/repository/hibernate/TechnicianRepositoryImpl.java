@@ -27,13 +27,12 @@ public class TechnicianRepositoryImpl implements TechnicianRepository {
         if (id <= 0) return Optional.empty();
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
-            TechnicianEntity technicianEntity = session.find(TechnicianEntity.class, id);
-            if (technicianEntity != null) return Optional.of(toDto(technicianEntity));
+            return Optional.ofNullable(session.find(TechnicianEntity.class, id))
+                    .map(this::toDto);
         }
-
-        return Optional.empty();
     }
 
+    // Converts a technician entity to the model representation.
     private Technician toDto(TechnicianEntity technicianEntity) {
         return new ModelMapper().map(technicianEntity, Technician.class);
     }

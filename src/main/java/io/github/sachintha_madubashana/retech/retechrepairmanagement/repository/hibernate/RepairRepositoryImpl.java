@@ -1,15 +1,12 @@
 package io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.hibernate;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.HibernateSessionFactory;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.CustomerEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.DeviceTypeEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairRecordEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.RepairStatusEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.TechnicianEntity;
-import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.UserEntity;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairRecord;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.RepairStatus;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.RepairRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.IdFormatter;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.SearchTermUtil;
 import org.hibernate.Session;
 import org.hibernate.Transaction;
 import org.hibernate.query.Query;
@@ -29,12 +26,10 @@ public class RepairRepositoryImpl implements RepairRepository {
     public Optional<RepairRecord> findById(int id) {
         if (id <= 0) return Optional.empty();
 
-        try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
-            RepairRecordEntity repairRecordEntity = session.find(RepairRecordEntity.class, id);
-            if (repairRecordEntity != null) return Optional.of(toDto(repairRecordEntity));
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+            return Optional.ofNullable(session.find(RepairRecordEntity.class, id))
+                    .map(this::toDto);
         }
-
-        return Optional.empty();
     }
 
     @Override
@@ -51,14 +46,21 @@ public class RepairRepositoryImpl implements RepairRepository {
             throw new IllegalArgumentException("pageSize must be greater than zero");
         }
 
+        int idSearchIndex = SearchTermUtil.ifIdInSearchTermsGetIndex(terms, IdFormatter.Type.REPAIR);
+        if (idSearchIndex != -1) {
+            String idSearchTerm = terms.get(idSearchIndex);
+            int id = IdFormatter.getIdFromFormatedId(idSearchTerm);
+            return findById(id).stream().toList();
+        }
+
         StringBuilder queryString = new StringBuilder("FROM RepairRecordEntity r WHERE 1=1");
 
-        List<String> searchTerms = normalizeTerms(terms);
+        List<String> searchTerms = SearchTermUtil.normalizeForLike(terms);
         Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses, from, to);
 
-        queryString.append(" ORDER BY r.receivedDate ASC");
+        queryString.append(" ORDER BY r.id DESC");
 
-        try(Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
+        try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Query<RepairRecordEntity> query = session.createQuery(queryString.toString(), RepairRecordEntity.class);
             params.forEach(query::setParameter);
 
@@ -69,14 +71,12 @@ public class RepairRepositoryImpl implements RepairRepository {
                     .map(this::toDto)
                     .toList();
         }
-
-
     }
 
     @Override
     public long count(List<String> terms, List<RepairStatus> statuses, LocalDate from, LocalDate to) {
         StringBuilder queryString = new StringBuilder("SELECT COUNT(r.id) FROM RepairRecordEntity r WHERE 1=1");
-        List<String> searchTerms = normalizeTerms(terms);
+        List<String> searchTerms = SearchTermUtil.normalizeForLike(terms);
         Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses, from, to);
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
@@ -188,18 +188,8 @@ public class RepairRepositoryImpl implements RepairRepository {
             throw new RuntimeException("Failed to count repair records by status.", e);
         }
     }
-    private List<String> normalizeTerms(List<String> terms) {
-        if (terms == null) {
-            return List.of();
-        }
-        return terms.stream()
-                .filter(Objects::nonNull)
-                .map(String::trim)
-                .filter(term -> !term.isEmpty())
-                .map(term -> "%" + term.toLowerCase(Locale.ROOT) + "%")
-                .toList();
-    }
 
+    // Helper method to append WHERE clause for search terms, statuses, and date range
     private Map<String, Object> appendWhereClause(StringBuilder queryString, List<String> terms, List<RepairStatus> statuses, LocalDate from, LocalDate to) {
         Map<String, Object> params = new HashMap<>();
 
@@ -217,17 +207,17 @@ public class RepairRepositoryImpl implements RepairRepository {
         }
         if (statuses != null && !statuses.isEmpty()) {
             queryString.append(" AND r.repairStatus.status IN (");
-            for(int i = 0; i < statuses.size(); i++) {
+            for (int i = 0; i < statuses.size(); i++) {
                 String paramName = "status" + i;
                 queryString.append(":").append(paramName);
-                if(i < statuses.size() - 1) {
+                if (i < statuses.size() - 1) {
                     queryString.append(", ");
                 }
                 params.put(paramName, statuses.get(i).getStatus());
             }
             queryString.append(")");
         }
-        if(from != null && to != null) {
+        if (from != null && to != null) {
             queryString.append(" AND r.receivedDate BETWEEN :from AND :to");
             params.put("from", from);
             params.put("to", to);
@@ -242,6 +232,7 @@ public class RepairRepositoryImpl implements RepairRepository {
         return params;
     }
 
+    // Helper methods to convert between RepairRecord and RepairRecordEntity
     private RepairRecord toDto(RepairRecordEntity repairRecordEntity) {
         return modelMapper.map(repairRecordEntity, RepairRecord.class);
     }
@@ -260,7 +251,17 @@ public class RepairRepositoryImpl implements RepairRepository {
         repairRecordEntity.setCreatedBy(createdBy);
         repairRecordEntity.setDeviceType(session.getReference(DeviceTypeEntity.class, repairRecord.getDeviceType().getId()));
         repairRecordEntity.setTechnician(session.getReference(TechnicianEntity.class, repairRecord.getTechnician().getId()));
-        repairRecordEntity.setRepairStatus(session.getReference(RepairStatusEntity.class, repairRecord.getRepairStatus().getId()));
+        String statusName = repairRecord.getRepairStatus().getStatus().trim();
+        RepairStatusEntity repairStatusEntity = session.createQuery(
+                        "FROM RepairStatusEntity WHERE status = :status", RepairStatusEntity.class)
+                .setParameter("status", statusName)
+                .uniqueResult();
+        if (repairStatusEntity == null) {
+            throw new IllegalArgumentException("Repair status does not exist: " + statusName);
+        }
+
+        repairRecordEntity.setRepairStatus(repairStatusEntity);
+        repairRecord.getRepairStatus().setId(repairStatusEntity.getId());
         return repairRecordEntity;
     }
 }

@@ -3,7 +3,9 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.util;
 import java.math.BigDecimal;
 
 public class RepairRecordValidator {
-    private RepairRecordValidator() {}
+    private RepairRecordValidator() {
+        // Utility class
+    }
 
     public static String validateRequiredText(String value, String fieldName) {
         if (value == null || value.isBlank()) {

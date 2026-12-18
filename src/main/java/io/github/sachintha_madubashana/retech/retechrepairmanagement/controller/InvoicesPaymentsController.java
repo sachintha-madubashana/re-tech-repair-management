@@ -4,7 +4,10 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.resu
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.NotificationEvent;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.RepairRecordService;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.SparePartAllocationService;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CurrencyFormater;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.IdFormatter;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertDialog;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.DropdownSelect;
@@ -13,33 +16,39 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.compon
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.table.DataTable;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
-import javafx.scene.control.*;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.control.ToggleButton;
+import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
+import net.sf.jasperreports.engine.JasperFillManager;
+import net.sf.jasperreports.engine.JasperPrint;
+import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
+import net.sf.jasperreports.view.JasperViewer;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import javax.swing.*;
+import java.io.InputStream;
 import java.math.BigDecimal;
-import java.util.List;
-import java.util.Locale;
-import java.util.Optional;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 
+@Slf4j
 public class InvoicesPaymentsController {
     private static final int REPAIR_PAGE_SIZE = 50;
     private static final BigDecimal ZERO = BigDecimal.ZERO;
-
-    private ObservableList<RepairRecord> repairsRecords;
-
-    private ObservableList<SparePartAllocation> invoiceItems;
-    private PaymentMethod cashPaymentMethod;
-    private PaymentMethod cardPaymentMethod;
-    private boolean allocationLoadFailed;
-    private BigDecimal partsTotal = ZERO;
-    private BigDecimal grandTotal = ZERO;
-
+    private static final String INVOICE_REPORT_RESOURCE = "/io/github/sachintha_madubashana/retech/retechrepairmanagement/report/re_tech_invoice.jasper";
+    private final RepairRecordService repairRecordService = AppServices.getInstance().getRepairRecordService();
+    private final SparePartAllocationService sparePartAllocationService = AppServices.getInstance().getSparePartAllocationService();
+    private final ObservableList<RepairRecord> repairsRecords = FXCollections.observableArrayList();
+    private final ObservableList<SparePartAllocation> invoiceItems = FXCollections.observableArrayList();
     @FXML
     private HBox root;
     @FXML
@@ -86,19 +95,38 @@ public class InvoicesPaymentsController {
     private ToggleButton cardMethodButton;
     @FXML
     private Button generateInvoiceButton;
+    @FXML
+    private Button clearButton;
+    private PaymentMethod cashPaymentMethod;
+    private PaymentMethod cardPaymentMethod;
+    private boolean allocationLoadFailed;
+    private boolean isLoadingRepairRecords = true;
+    private boolean isLoadingPaymentMethods = true;
+    private boolean isLoadingInvoiceItems;
+    private boolean isInvoiceItemReloadPending;
+    private boolean repairLoadFailed;
+    private boolean paymentMethodLoadFailed;
+    private BigDecimal partsTotal = ZERO;
+    private BigDecimal grandTotal = ZERO;
 
     @FXML
     private void initialize() {
-        repairsRecords = FXCollections.observableArrayList();
-        invoiceItems = FXCollections.observableArrayList();
-
         generateInvoiceItemsTable();
         setInitialValues();
         configureInputListeners();
         configurePaymentMethod();
         setDropdownData();
+
+        generateInvoiceButton.setOnAction(event -> handleGenerateInvoice());
+        clearButton.setOnAction(event -> handleClear());
     }
 
+    private void configureInputListeners() {
+        serviceChargeField.setOnInputChange((observable, oldValue, newValue) -> updateInvoiceTotals());
+        amountPaidField.setOnInputChange((observable, oldValue, newValue) -> updatePaymentSummary());
+    }
+
+    // Repairs ready for collection dropdown
     private void setDropdownData() {
         repairDropdown.setItems(repairsRecords);
         repairDropdown.setOnSelectionChanged(event -> {
@@ -106,27 +134,51 @@ public class InvoicesPaymentsController {
             updateRepairDetails(repairDropdown.getValue());
         });
 
-        for (int page = 0; ; page++) {
-            Result<List<RepairRecord>> result = AppServices.getInstance().getRepairRecordService()
-                    .findByStatus(List.of(new RepairStatus("Ready for Collection")), page, REPAIR_PAGE_SIZE);
-            if (result.isError() || result.data() == null) {
-                showError("Unable to load repairs", result.message());
-                generateInvoiceButton.setDisable(true);
-                return;
-            }
-
-            List<RepairRecord> pageRecords = result.data();
-            repairsRecords.addAll(pageRecords);
-            if (pageRecords.size() < REPAIR_PAGE_SIZE) {
-                break;
-            }
-        }
-
-        if (repairsRecords.isEmpty()) {
-            repairDropdown.setPromptText("No repairs ready for collection");
-        }
+        loadReadyRepairs();
     }
 
+    // Loads repairs ready for collection asynchronously
+    private void loadReadyRepairs() {
+        repairDropdown.setDisable(true);
+        Task<List<RepairRecord>> loadTask = new Task<>() {
+            @Override
+            protected List<RepairRecord> call() {
+                Result<List<RepairRecord>> result = repairRecordService.findByStatus(List.of(RepairStatusCode.READY_FOR_COLLECTION.toRepairStatus()), 0, REPAIR_PAGE_SIZE);
+                if (result.isError() || result.data() == null) {
+                    throw new IllegalStateException(Objects.toString(result.message(), "Unable to load repairs."));
+                }
+
+                return result.data();
+            }
+        };
+
+        loadTask.setOnSucceeded(event -> {
+            isLoadingRepairRecords = false;
+            repairDropdown.setDisable(false);
+            repairsRecords.setAll(loadTask.getValue());
+            if (repairsRecords.isEmpty()) {
+                repairDropdown.setPromptText("No repairs ready for collection");
+            }
+            updateGenerateInvoiceButtonState();
+        });
+
+        loadTask.setOnFailed(event -> {
+            isLoadingRepairRecords = false;
+            repairLoadFailed = true;
+            repairDropdown.setDisable(false);
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load repairs for invoice creation.", exception);
+            updateGenerateInvoiceButtonState();
+            showError("Unable to load repairs", Objects.toString(
+                    exception == null ? null : exception.getMessage(), "Unable to load repairs."));
+        });
+
+        Thread thread = new Thread(loadTask, "Load Invoice Repairs Thread");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    // Generates the invoice items table
     private void generateInvoiceItemsTable() {
         DataTable<SparePartAllocation> table = new DataTable<>();
         table.addColumns(
@@ -143,39 +195,66 @@ public class InvoicesPaymentsController {
         invoiceItemsTableContainer.getChildren().setAll(table);
     }
 
-    private void setInitialValues() {
-        invoiceNumberLabel.setText("DRAFT");
-        paymentInvoiceNumberLabel.setText("Invoice DRAFT");
-        updateInvoiceTotals();
-    }
-
+    // Load Payment Methods
     private void configurePaymentMethod() {
-        Result<List<PaymentMethod>> result = AppServices.getInstance().getPaymentMethodService().findAll();
-        if (result.isError() || result.data() == null) {
-            cashMethodButton.setDisable(true);
-            cardMethodButton.setDisable(true);
-            generateInvoiceButton.setDisable(true);
+        paymentMethodGroup.selectedToggleProperty().addListener((observable, oldToggle, newToggle) -> updatePaymentMethodView());
+        cashMethodButton.setDisable(true);
+        cardMethodButton.setDisable(true);
+        generateInvoiceButton.setDisable(true);
+
+        Task<Result<List<PaymentMethod>>> loadTask = new Task<>() {
+            @Override
+            protected Result<List<PaymentMethod>> call() {
+                return AppServices.getInstance().getPaymentMethodService().findAll();
+            }
+        };
+
+        loadTask.setOnSucceeded(event -> {
+            isLoadingPaymentMethods = false;
+            Result<List<PaymentMethod>> result = loadTask.getValue();
+            if (result == null || result.isError() || result.data() == null) {
+                paymentMethodLoadFailed = true;
+                paymentMethodGroup.selectToggle(null);
+                updatePaymentMethodView();
+                updateGenerateInvoiceButtonState();
+                showError("Unable to load payment methods", result == null
+                        ? "Unable to load payment methods."
+                        : Objects.toString(result.message(), "Unable to load payment methods."));
+                return;
+            }
+
+            cashPaymentMethod = findPaymentMethod(result.data(), "cash");
+            cardPaymentMethod = findPaymentMethod(result.data(), "card");
+            cashMethodButton.setDisable(cashPaymentMethod == null);
+            cardMethodButton.setDisable(cardPaymentMethod == null);
+
+            if (cashPaymentMethod != null) {
+                paymentMethodGroup.selectToggle(cashMethodButton);
+            } else if (cardPaymentMethod != null) {
+                paymentMethodGroup.selectToggle(cardMethodButton);
+            } else {
+                paymentMethodLoadFailed = true;
+                showError("Payment methods are not configured", "Add Cash and Card payment methods before recording an invoice.");
+            }
+            updatePaymentMethodView();
+            updateGenerateInvoiceButtonState();
+        });
+
+        loadTask.setOnFailed(event -> {
+            isLoadingPaymentMethods = false;
+            paymentMethodLoadFailed = true;
             paymentMethodGroup.selectToggle(null);
             updatePaymentMethodView();
-            showError("Unable to load payment methods", result.message());
-            return;
-        }
+            updateGenerateInvoiceButtonState();
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load payment methods for invoice creation.", exception);
+            showError("Unable to load payment methods", Objects.toString(
+                    exception == null ? null : exception.getMessage(), "Unable to load payment methods."));
+        });
 
-        cashPaymentMethod = findPaymentMethod(result.data(), "cash");
-        cardPaymentMethod = findPaymentMethod(result.data(), "card");
-        cashMethodButton.setDisable(cashPaymentMethod == null);
-        cardMethodButton.setDisable(cardPaymentMethod == null);
-        paymentMethodGroup.selectedToggleProperty().addListener((observable, oldToggle, newToggle) -> updatePaymentMethodView());
-
-        if (cashPaymentMethod != null) {
-            paymentMethodGroup.selectToggle(cashMethodButton);
-        } else if (cardPaymentMethod != null) {
-            paymentMethodGroup.selectToggle(cardMethodButton);
-        } else {
-            generateInvoiceButton.setDisable(true);
-            showError("Payment methods are not configured", "Add Cash and Card payment methods before recording an invoice.");
-        }
-        updatePaymentMethodView();
+        Thread thread = new Thread(loadTask, "Load Payment Methods Thread");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private PaymentMethod findPaymentMethod(List<PaymentMethod> paymentMethods, String name) {
@@ -183,11 +262,6 @@ public class InvoicesPaymentsController {
                 .filter(method -> method.getMethod() != null && method.getMethod().toLowerCase(Locale.ROOT).contains(name))
                 .findFirst()
                 .orElse(null);
-    }
-
-    private void configureInputListeners() {
-        serviceChargeField.setOnInputChange((observable, oldValue, newValue) -> updateInvoiceTotals());
-        amountPaidField.setOnInputChange((observable, oldValue, newValue) -> updatePaymentSummary());
     }
 
     private void updateRepairDetails(RepairRecord repair) {
@@ -205,7 +279,11 @@ public class InvoicesPaymentsController {
             repairStatusLabel.setText("—");
             serviceChargeField.clear();
             amountPaidField.clear();
+            if (isLoadingInvoiceItems) {
+                isInvoiceItemReloadPending = true;
+            }
             updateInvoiceTotals();
+            updateGenerateInvoiceButtonState();
             return;
         }
 
@@ -220,25 +298,90 @@ public class InvoicesPaymentsController {
                 : repair.getFinalServiceCharge().stripTrailingZeros().toPlainString());
         amountPaidField.clear();
 
-        if (repair.getId() != null) {
-            Result<List<SparePartAllocation>> result = AppServices.getInstance().getSparePartAllocationService()
-                    .findByRepairID(repair.getId());
-            if (result.isSuccess() && result.data() != null) {
-                invoiceItems.setAll(result.data());
-            } else {
-                allocationLoadFailed = true;
-                showError("Unable to load invoice items", result.message());
-            }
-        }
         updateInvoiceTotals();
+        loadInvoiceItems(repair);
     }
 
-    private String textOrDash(String value) {
-        return value == null || value.isBlank() ? "—" : value;
+    // Loads the selected repair's invoice items asynchronously
+    private void loadInvoiceItems(RepairRecord repair) {
+        if (isLoadingInvoiceItems) {
+            isInvoiceItemReloadPending = true;
+            return;
+        }
+
+        if (repair.getId() == null) {
+            updateGenerateInvoiceButtonState();
+            return;
+        }
+
+        isLoadingInvoiceItems = true;
+        updateGenerateInvoiceButtonState();
+        startInvoiceItemLoad(repair);
     }
 
-    private BigDecimal amountOrZero(BigDecimal amount) {
-        return amount == null ? ZERO : amount;
+    private void startInvoiceItemLoad(RepairRecord repair) {
+        Task<Result<List<SparePartAllocation>>> loadTask = new Task<>() {
+            @Override
+            protected Result<List<SparePartAllocation>> call() {
+                return AppServices.getInstance().getSparePartAllocationService().findByRepairID(repair.getId());
+            }
+        };
+
+        loadTask.setOnSucceeded(event -> {
+            if (startPendingInvoiceItemLoad()) {
+                return;
+            }
+
+            isLoadingInvoiceItems = false;
+            Result<List<SparePartAllocation>> result = loadTask.getValue();
+            if (result == null || result.isError() || result.data() == null) {
+                allocationLoadFailed = true;
+                updateGenerateInvoiceButtonState();
+                showError("Unable to load invoice items", result == null
+                        ? "Unable to load invoice items."
+                        : Objects.toString(result.message(), "Unable to load invoice items."));
+                return;
+            }
+
+            invoiceItems.setAll(result.data());
+            updateInvoiceTotals();
+            updateGenerateInvoiceButtonState();
+        });
+
+        loadTask.setOnFailed(event -> {
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load invoice items.", exception);
+            if (startPendingInvoiceItemLoad()) {
+                return;
+            }
+
+            isLoadingInvoiceItems = false;
+            allocationLoadFailed = true;
+            updateGenerateInvoiceButtonState();
+            showError("Unable to load invoice items", Objects.toString(
+                    exception == null ? null : exception.getMessage(), "Unable to load invoice items."));
+        });
+
+        Thread thread = new Thread(loadTask, "Load Invoice Items Thread");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private boolean startPendingInvoiceItemLoad() {
+        if (!isInvoiceItemReloadPending) {
+            return false;
+        }
+
+        isInvoiceItemReloadPending = false;
+        RepairRecord repair = repairDropdown.getValue();
+        if (repair == null || repair.getId() == null) {
+            isLoadingInvoiceItems = false;
+            updateGenerateInvoiceButtonState();
+            return true;
+        }
+
+        startInvoiceItemLoad(repair);
+        return true;
     }
 
     private void updateInvoiceTotals() {
@@ -277,7 +420,6 @@ public class InvoicesPaymentsController {
         }
     }
 
-    @FXML
     private void handleGenerateInvoice() {
         repairDropdown.clearError();
         serviceChargeField.clearError();
@@ -325,7 +467,7 @@ public class InvoicesPaymentsController {
             return;
         }
 
-        if(amountPaid.compareTo(BigDecimal.ZERO) <= 0) {
+        if (amountPaid.compareTo(BigDecimal.ZERO) <= 0) {
             showError("Invalid amount", "Amount paid cannot be negative or zero. Please enter a valid amount before saving the invoice.");
             return;
         }
@@ -358,14 +500,131 @@ public class InvoicesPaymentsController {
             return;
         }
 
+        boolean reportStarted = showInvoice(result.data());
         String invoiceNumber = formatInvoiceNumber(result.data().getId());
         repairDropdown.clearSelection();
         repairsRecords.remove(repair);
         updateRepairDetails(null);
         invoiceNumberLabel.setText(invoiceNumber);
         paymentInvoiceNumberLabel.setText("Invoice " + invoiceNumber);
+        String reportDescription = reportStarted
+                ? "The invoice report is opening."
+                : "The invoice was saved, but its report could not be prepared.";
         showInformation("Invoice saved", "Invoice %s was saved and the repair was marked as collected. %s"
-                .formatted(invoiceNumber, result.description()));
+                .formatted(invoiceNumber, reportDescription));
+    }
+
+    // Helper methods
+    private boolean showInvoice(Invoice invoice) {
+        try {
+            RepairRecord repair = invoice.getRepairRecord();
+            Result<List<SparePartAllocation>> allocationsResult = sparePartAllocationService.findByRepairID(repair.getId());
+            if (allocationsResult.isError() || allocationsResult.data() == null) {
+                return false;
+            }
+
+            showInvoice(createReportParameters(invoice, repair), new JRBeanCollectionDataSource(allocationsResult.data()));
+            return true;
+        } catch (RuntimeException exception) {
+            log.error("Failed to prepare invoice report.", exception);
+            return false;
+        }
+    }
+
+    private void showInvoice(Map<String, Object> parameters, JRBeanCollectionDataSource dataSource) {
+        Objects.requireNonNull(parameters, "parameters must not be null");
+        Objects.requireNonNull(dataSource, "dataSource must not be null");
+
+        Task<JasperPrint> reportTask = new Task<>() {
+            @Override
+            protected JasperPrint call() throws Exception {
+                try (InputStream reportStream = InvoicesPaymentsController.class.getResourceAsStream(INVOICE_REPORT_RESOURCE)) {
+                    if (reportStream == null) {
+                        throw new IllegalStateException("Invoice report resource was not found: " + INVOICE_REPORT_RESOURCE);
+                    }
+                    return JasperFillManager.fillReport(reportStream, parameters, dataSource);
+                }
+            }
+        };
+
+        reportTask.setOnSucceeded(event -> {
+            JasperPrint jasperPrint = reportTask.getValue();
+            SwingUtilities.invokeLater(() -> JasperViewer.viewReport(jasperPrint, false));
+        });
+        reportTask.setOnFailed(event -> {
+            Throwable exception = reportTask.getException();
+            if (exception != null) {
+                log.error("Invoice report generation failed.", exception);
+            }
+            AlertDialog alertDialog = new AlertDialog(null)
+                    .setIcon(FontIcon.of(Feather.INFO))
+                    .setTitle("Invoice report")
+                    .setDescription(exception == null || exception.getMessage() == null
+                            ? "The invoice report could not be generated."
+                            : exception.getMessage())
+                    .setCancelText("Cancel")
+                    .setConfirmText("OK");
+            alertDialog.showAndWait();
+        });
+
+        Thread thread = new Thread(reportTask, "invoice-report");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private Map<String, Object> createReportParameters(Invoice invoice, RepairRecord repair) {
+        Map<String, Object> parameters = new HashMap<>();
+        parameters.put("invoiceId", IdFormatter.formatInvoice(invoice.getId()));
+        parameters.put("invoiceDate", invoice.getInvoiceDate() == null ? "" : invoice.getInvoiceDate()
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+        parameters.put("customerName", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getName()));
+        parameters.put("email", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getEmail()));
+        parameters.put("mobile", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getPhone()));
+        parameters.put("address", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getAddress()));
+        parameters.put("deviceName", getDeviceName(repair));
+        parameters.put("fault", valueOrEmpty(repair.getReportedFault()));
+        parameters.put("subtotal", formatAmount(invoice.getPartsTotal()));
+        parameters.put("serviceCharge", formatAmount(invoice.getServiceCharge()));
+        parameters.put("total", formatAmount(invoice.getGrandTotal()));
+        parameters.put("balance", formatAmount(invoice.getBalance()));
+        parameters.put("paid", formatAmount(invoice.getAmountPaid()));
+        PaymentMethod paymentMethod = invoice.getPaymentMethod();
+        parameters.put("paymentMethod", paymentMethod == null ? "" : valueOrEmpty(paymentMethod.getMethod()));
+        return parameters;
+    }
+
+    private String formatAmount(BigDecimal amount) {
+        return amount == null ? "0.00" : amount.toPlainString();
+    }
+
+    private String getDeviceName(RepairRecord repair) {
+        String deviceType = repair.getDeviceType() == null ? "" : valueOrEmpty(repair.getDeviceType().getType());
+        return List.of(deviceType, valueOrEmpty(repair.getBrand()), valueOrEmpty(repair.getModel())).stream()
+                .filter(value -> !value.isBlank())
+                .collect(java.util.stream.Collectors.joining(" "));
+    }
+
+    private String valueOrEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
+    private void setInitialValues() {
+        invoiceNumberLabel.setText("DRAFT");
+        paymentInvoiceNumberLabel.setText("Invoice DRAFT");
+        updateInvoiceTotals();
+    }
+
+    private void updateGenerateInvoiceButtonState() {
+        generateInvoiceButton.setDisable(isLoadingRepairRecords || isLoadingPaymentMethods || isLoadingInvoiceItems
+                || repairLoadFailed || paymentMethodLoadFailed || (cashPaymentMethod == null && cardPaymentMethod == null));
+    }
+
+    private String textOrDash(String value) {
+        return value == null || value.isBlank() ? "—" : value;
+    }
+
+    private BigDecimal amountOrZero(BigDecimal amount) {
+        return amount == null ? ZERO : amount;
     }
 
     private BigDecimal readAmount(InputField field) {
@@ -380,7 +639,6 @@ public class InvoicesPaymentsController {
         return new BigDecimal(value);
     }
 
-    @FXML
     private void handleClear() {
         repairDropdown.clearError();
         serviceChargeField.clearError();
@@ -398,6 +656,7 @@ public class InvoicesPaymentsController {
         return invoiceId == null ? "INV—" : String.format(Locale.ROOT, "INV-%06d", invoiceId);
     }
 
+    // Error and information dialogs
     private void showError(String title, String message) {
         AlertDialog alertDialog = new AlertDialog(root.getScene().getWindow())
                 .setIcon(FontIcon.of(Feather.ALERT_CIRCLE))

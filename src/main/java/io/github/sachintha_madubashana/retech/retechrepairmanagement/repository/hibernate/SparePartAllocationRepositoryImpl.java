@@ -132,10 +132,12 @@ public class SparePartAllocationRepositoryImpl implements SparePartAllocationRep
         }
     }
 
+    // Converts an allocation entity to the model representation.
     private SparePartAllocation toDto(SparePartAllocationEntity allocationEntity) {
         return modelMapper.map(allocationEntity, SparePartAllocation.class);
     }
 
+    // Validates and resolves allocation references before populating the entity.
     private void mapToEntity(Session session, SparePartAllocation allocation, SparePartAllocationEntity allocationEntity) {
         if (allocation.getRepairRecord() == null || allocation.getRepairRecord().getId() == null
                 || allocation.getRepairRecord().getId() <= 0) {
@@ -162,6 +164,7 @@ public class SparePartAllocationRepositoryImpl implements SparePartAllocationRep
         allocationEntity.setLineTotalPrice(allocation.getLineTotalPrice());
     }
 
+    // Applies a stock adjustment while preventing invalid quantities.
     private void adjustStock(SparePartEntity sparePart, int quantityConsumed) {
         Integer stockQuantity = sparePart.getStockQuantity();
         if (stockQuantity == null || (quantityConsumed > 0 && stockQuantity < quantityConsumed)) {

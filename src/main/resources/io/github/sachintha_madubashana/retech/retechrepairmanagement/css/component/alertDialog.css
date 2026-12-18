@@ -15,7 +15,7 @@
 }
 
 /*  Dialog Pane  */
-.alert-dialog .dialog-pane {
+.alert-dialog-pane {
     -fx-background-color: transparent;
     -fx-padding: 0;
 }

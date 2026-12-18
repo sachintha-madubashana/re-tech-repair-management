@@ -2,6 +2,7 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.service;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
@@ -9,24 +10,17 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.temporal.TemporalAdjusters;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+@Slf4j
 public class DashboardService {
-    private static final int PAGE_SIZE = 100;
-
-    private static final RepairStatus RECEIVED_STATUS = new RepairStatus("Received");
-    private static final RepairStatus DIAGNOSING_STATUS = new RepairStatus("Diagnosing");
-    private static final RepairStatus IN_PROGRESS_STATUS = new RepairStatus("In Progress");
-    private static final RepairStatus READY_STATUS = new RepairStatus("Ready for Collection");
-
-    private static final List<RepairStatus> ACTIVE_STATUSES = List.of(
-            RECEIVED_STATUS,
-            DIAGNOSING_STATUS,
-            IN_PROGRESS_STATUS
+    private static final List<RepairStatusCode> ACTIVE_STATUSES = List.of(
+            RepairStatusCode.RECEIVED,
+            RepairStatusCode.DIAGNOSING,
+            RepairStatusCode.IN_PROGRESS
     );
-    private static final List<RepairStatus> READY_STATUSES = List.of(READY_STATUS);
+    private static final List<RepairStatusCode> READY_STATUSES = List.of(RepairStatusCode.READY_FOR_COLLECTION);
 
     private final CustomerService customerService;
     private final RepairRecordService repairRecordService;
@@ -40,12 +34,13 @@ public class DashboardService {
         this.invoiceService = invoiceService;
     }
 
-    public Result<DashboardStats> getStats() {
+    // Service methods
+    public Result<DashboardStats> getStats(int dataLimit) {
         try {
-            long totalCustomers = customerService.count("");
-            List<RepairRecord> activeRepairs = findRepairs(ACTIVE_STATUSES);
-            List<RepairRecord> readyRepairs = findRepairs(READY_STATUSES);
-            List<SpareParts> spareParts = findSpareParts();
+            long totalCustomers = customerService.count(null);
+            List<RepairRecord> activeRepairs = findRepairs(toRepairStatuses(ACTIVE_STATUSES), dataLimit);
+            List<RepairRecord> readyRepairs = findRepairs(toRepairStatuses(READY_STATUSES), dataLimit);
+            int lowStockParts = sparePartService.findLowStockSpareParts().data().size();
 
             LocalDate today = LocalDate.now(ZoneId.systemDefault());
             LocalDate endOfWeek = today.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
@@ -58,10 +53,6 @@ public class DashboardService {
                     .map(RepairRecord::getFinalServiceCharge)
                     .filter(Objects::nonNull)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
-            long lowStockParts = spareParts.stream()
-                    .filter(part -> part.getStockQuantity() != null && part.getReorderLevel() != null)
-                    .filter(part -> part.getStockQuantity() <= part.getReorderLevel())
-                    .count();
 
             Result<BigDecimal> todayRevenue = getRevenueFor(today);
             Result<BigDecimal> yesterdayRevenue = getRevenueFor(today.minusDays(1));
@@ -82,29 +73,42 @@ public class DashboardService {
                             yesterdayRevenue.data()
                     )
             );
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve dashboard statistics.", exception);
             return Result.error("Unable to retrieve dashboard statistics", "Dashboard statistics could not be retrieved.");
         }
     }
 
-    public Result<RepairStats> getSummaryRepairStats(){
-        Result<Long> receivedCount = repairRecordService.getTotalCount(null, List.of(RECEIVED_STATUS));
-        Result<Long> diagnosingCount = repairRecordService.getTotalCount(null, List.of(DIAGNOSING_STATUS));
-        Result<Long> inProgressCount = repairRecordService.getTotalCount(null, List.of(IN_PROGRESS_STATUS));
-        Result<Long> readyCount = repairRecordService.getTotalCount(null, List.of(READY_STATUS));
-        Result<Long> totalCount = repairRecordService.getTotalCount(null, List.of(RECEIVED_STATUS, DIAGNOSING_STATUS, IN_PROGRESS_STATUS, READY_STATUS));
+    public Result<RepairStats> getSummaryRepairStats() {
+        RepairStatus receivedStatus = RepairStatusCode.RECEIVED.toRepairStatus();
+        RepairStatus diagnosingStatus = RepairStatusCode.DIAGNOSING.toRepairStatus();
+        RepairStatus inProgressStatus = RepairStatusCode.IN_PROGRESS.toRepairStatus();
+        RepairStatus readyStatus = RepairStatusCode.READY_FOR_COLLECTION.toRepairStatus();
 
-        if(receivedCount.isError() || diagnosingCount.isError() || inProgressCount.isError() || readyCount.isError() || totalCount.isError()) {
+        Result<Long> receivedCount = repairRecordService.getTotalCount(null, List.of(receivedStatus));
+        Result<Long> diagnosingCount = repairRecordService.getTotalCount(null, List.of(diagnosingStatus));
+        Result<Long> inProgressCount = repairRecordService.getTotalCount(null, List.of(inProgressStatus));
+        Result<Long> readyCount = repairRecordService.getTotalCount(null, List.of(readyStatus));
+        Result<Long> totalCount = repairRecordService.getTotalCount(null, List.of(receivedStatus, diagnosingStatus, inProgressStatus, readyStatus));
+
+        if (receivedCount.isError() || diagnosingCount.isError() || inProgressCount.isError() || readyCount.isError() || totalCount.isError()) {
             return Result.error("Unable to retrieve repair statistics", "Repair statistics could not be retrieved.");
         }
 
-        return Result.success("Repair statistics retrieved successfully", new RepairStats(
-                receivedCount.data(),
-                diagnosingCount.data(),
-                inProgressCount.data(),
-                readyCount.data(),
-                totalCount.data()
-        ));
+        return Result.success("Repair statistics retrieved successfully",
+                new RepairStats(
+                        receivedCount.data(),
+                        diagnosingCount.data(),
+                        inProgressCount.data(),
+                        readyCount.data(),
+                        totalCount.data()
+                )
+        );
+    }
+
+    // Utility methods
+    private List<RepairStatus> toRepairStatuses(List<RepairStatusCode> statuses) {
+        return statuses.stream().map(RepairStatusCode::toRepairStatus).toList();
     }
 
     private Result<BigDecimal> getRevenueFor(LocalDate date) {
@@ -113,33 +117,12 @@ public class DashboardService {
         return invoiceService.getPaidAmountBetween(start, end);
     }
 
-    private List<RepairRecord> findRepairs(List<RepairStatus> statuses) {
-        List<RepairRecord> records = new ArrayList<>();
-        for (int page = 0; ; page++) {
-            Result<List<RepairRecord>> result = repairRecordService.findByStatus(statuses, page, PAGE_SIZE);
-            if (result.isError() || result.data() == null) {
-                throw new IllegalStateException("Repair records could not be retrieved.");
-            }
-
-            records.addAll(result.data());
-            if (result.data().size() < PAGE_SIZE) {
-                return records;
-            }
+    private List<RepairRecord> findRepairs(List<RepairStatus> statuses, int dataLimit) {
+        Result<List<RepairRecord>> result = repairRecordService.findByStatus(statuses, 0, dataLimit);
+        if (result.isError() || result.data() == null) {
+            throw new IllegalStateException("Repair records could not be retrieved.");
         }
-    }
 
-    private List<SpareParts> findSpareParts() {
-        List<SpareParts> spareParts = new ArrayList<>();
-        for (int page = 0; ; page++) {
-            Result<List<SpareParts>> result = sparePartService.find(null, null, page, PAGE_SIZE);
-            if (result.isError() || result.data() == null) {
-                throw new IllegalStateException("Spare parts could not be retrieved.");
-            }
-
-            spareParts.addAll(result.data());
-            if (result.data().size() < PAGE_SIZE) {
-                return spareParts;
-            }
-        }
+        return result.data();
     }
 }

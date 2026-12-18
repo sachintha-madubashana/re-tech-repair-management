@@ -43,3 +43,4 @@ build/
 /.idea
 /src/main/java/io/github/sachintha_madubashana/retech/retechrepairmanagement/bin
 /src/main/resources/io/github/sachintha_madubashana/retech/retechrepairmanagement/bin
+/logs

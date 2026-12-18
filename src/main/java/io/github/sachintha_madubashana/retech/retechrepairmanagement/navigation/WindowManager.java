@@ -17,50 +17,41 @@ public class WindowManager {
     private static final String MAIN_VIEW = "view/main-view.fxml";
     private static final String APP_ICON = "icon/icon.png";
 
-    private void openStage(String view, String title, double width, double height) {
-        try {
-            FXMLLoader loader = new FXMLLoader(Objects.requireNonNull(Launcher.class.getResource(view)));
-            Parent root = loader.load();
-            Scene scene = new Scene(root, width, height);
-            scene.getStylesheets().add(Objects.requireNonNull(Launcher.class.getResource("css/main.css")).toExternalForm());
+    private void openStage(String view, String title, double width, double height) throws IOException {
+        FXMLLoader loader = new FXMLLoader(Objects.requireNonNull(Launcher.class.getResource(view)));
+        Parent root = loader.load();
+        Scene scene = new Scene(root, width, height);
+        scene.getStylesheets().add(Objects.requireNonNull(Launcher.class.getResource("css/main.css")).toExternalForm());
 
-            Stage stage = new Stage();
-            stage.setTitle(title);
-            stage.setScene(scene);
-            stage.getIcons().add(new Image(Objects.requireNonNull(Launcher.class.getResourceAsStream(APP_ICON))));
+        Stage stage = new Stage();
+        stage.setTitle(title);
+        stage.setScene(scene);
+        stage.getIcons().add(new Image(Objects.requireNonNull(Launcher.class.getResourceAsStream(APP_ICON))));
 
-            stage.show();
-
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to open view: " + view, e);
-        }
+        stage.show();
     }
 
-    private void loginStage(Stage stage) {
+    private void loginStage(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(Launcher.class.getResource(LOGIN_VIEW));
-        try {
-            Scene scene = new Scene(fxmlLoader.load(), 1069, 600);
-            scene.getStylesheets().add(Objects.requireNonNull(Launcher.class.getResource("css/main.css")).toExternalForm());
-            scene.setFill(Color.TRANSPARENT);
-            stage.getIcons().add(new Image(Objects.requireNonNull(Launcher.class.getResourceAsStream(APP_ICON))));
-            stage.initStyle(StageStyle.TRANSPARENT);
-            stage.setScene(scene);
-            stage.setIconified(false);
-            stage.show();
-        } catch (IOException e) {
-            throw new RuntimeException("Failed to open view: " + LOGIN_VIEW, e);
-        }
+        Scene scene = new Scene(fxmlLoader.load(), 1069, 600);
+        scene.getStylesheets().add(Objects.requireNonNull(Launcher.class.getResource("css/main.css")).toExternalForm());
+        scene.setFill(Color.TRANSPARENT);
+        stage.getIcons().add(new Image(Objects.requireNonNull(Launcher.class.getResourceAsStream(APP_ICON))));
+        stage.initStyle(StageStyle.TRANSPARENT);
+        stage.setScene(scene);
+        stage.setIconified(false);
+        stage.show();
     }
 
-    public void openLoginStage(Stage stage) {
+    public void openLoginStage(Stage stage) throws IOException {
         loginStage(stage);
     }
 
-    public void openLoginStage() {
+    public void openLoginStage() throws IOException {
         loginStage(new Stage());
     }
 
-    public void openMainStage() {
+    public void openMainStage() throws IOException {
         openStage(MAIN_VIEW, "Re Tech Repair Management", 1069, 600);
     }
 }

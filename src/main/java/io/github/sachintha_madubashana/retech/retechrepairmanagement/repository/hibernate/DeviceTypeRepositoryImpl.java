@@ -26,13 +26,12 @@ public class DeviceTypeRepositoryImpl implements DeviceTypeRepository {
         if (id <= 0) return Optional.empty();
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
-            DeviceTypeEntity deviceTypeEntity = session.find(DeviceTypeEntity.class, id);
-            if (deviceTypeEntity != null) return Optional.of(toDto(deviceTypeEntity));
+            return Optional.ofNullable(session.find(DeviceTypeEntity.class, id))
+                    .map(this::toDto);
         }
-
-        return Optional.empty();
     }
 
+    // Helper method to convert between DeviceType and DeviceTypeEntity
     private DeviceType toDto(DeviceTypeEntity deviceTypeEntity) {
         return new DeviceType(deviceTypeEntity.getId(), deviceTypeEntity.getType());
     }
