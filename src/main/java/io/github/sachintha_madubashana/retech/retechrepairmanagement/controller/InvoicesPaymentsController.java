@@ -5,7 +5,9 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.event.Notif
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.RepairRecordService;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.SparePartAllocationService;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CurrencyFormater;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.IdFormatter;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertDialog;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.DropdownSelect;
@@ -25,19 +27,28 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import lombok.extern.slf4j.Slf4j;
+import net.sf.jasperreports.engine.JasperFillManager;
+import net.sf.jasperreports.engine.JasperPrint;
+import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
+import net.sf.jasperreports.view.JasperViewer;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import javax.swing.*;
+import java.io.InputStream;
 import java.math.BigDecimal;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 
 @Slf4j
 public class InvoicesPaymentsController {
     private static final int REPAIR_PAGE_SIZE = 50;
     private static final BigDecimal ZERO = BigDecimal.ZERO;
-
+    private static final String INVOICE_REPORT_RESOURCE = "/io/github/sachintha_madubashana/retech/retechrepairmanagement/report/re_tech_invoice.jasper";
+    private final RepairRecordService repairRecordService = AppServices.getInstance().getRepairRecordService();
+    private final SparePartAllocationService sparePartAllocationService = AppServices.getInstance().getSparePartAllocationService();
+    private final ObservableList<RepairRecord> repairsRecords = FXCollections.observableArrayList();
+    private final ObservableList<SparePartAllocation> invoiceItems = FXCollections.observableArrayList();
     @FXML
     private HBox root;
     @FXML
@@ -86,11 +97,6 @@ public class InvoicesPaymentsController {
     private Button generateInvoiceButton;
     @FXML
     private Button clearButton;
-
-    private final RepairRecordService repairRecordService = AppServices.getInstance().getRepairRecordService();
-    private final ObservableList<RepairRecord> repairsRecords = FXCollections.observableArrayList();
-    private final ObservableList<SparePartAllocation> invoiceItems = FXCollections.observableArrayList();
-
     private PaymentMethod cashPaymentMethod;
     private PaymentMethod cardPaymentMethod;
     private boolean allocationLoadFailed;
@@ -494,17 +500,114 @@ public class InvoicesPaymentsController {
             return;
         }
 
+        boolean reportStarted = showInvoice(result.data());
         String invoiceNumber = formatInvoiceNumber(result.data().getId());
         repairDropdown.clearSelection();
         repairsRecords.remove(repair);
         updateRepairDetails(null);
         invoiceNumberLabel.setText(invoiceNumber);
         paymentInvoiceNumberLabel.setText("Invoice " + invoiceNumber);
+        String reportDescription = reportStarted
+                ? "The invoice report is opening."
+                : "The invoice was saved, but its report could not be prepared.";
         showInformation("Invoice saved", "Invoice %s was saved and the repair was marked as collected. %s"
-                .formatted(invoiceNumber, result.description()));
+                .formatted(invoiceNumber, reportDescription));
     }
 
     // Helper methods
+    private boolean showInvoice(Invoice invoice) {
+        try {
+            RepairRecord repair = invoice.getRepairRecord();
+            Result<List<SparePartAllocation>> allocationsResult = sparePartAllocationService.findByRepairID(repair.getId());
+            if (allocationsResult.isError() || allocationsResult.data() == null) {
+                return false;
+            }
+
+            showInvoice(createReportParameters(invoice, repair), new JRBeanCollectionDataSource(allocationsResult.data()));
+            return true;
+        } catch (RuntimeException exception) {
+            log.error("Failed to prepare invoice report.", exception);
+            return false;
+        }
+    }
+
+    private void showInvoice(Map<String, Object> parameters, JRBeanCollectionDataSource dataSource) {
+        Objects.requireNonNull(parameters, "parameters must not be null");
+        Objects.requireNonNull(dataSource, "dataSource must not be null");
+
+        Task<JasperPrint> reportTask = new Task<>() {
+            @Override
+            protected JasperPrint call() throws Exception {
+                try (InputStream reportStream = InvoicesPaymentsController.class.getResourceAsStream(INVOICE_REPORT_RESOURCE)) {
+                    if (reportStream == null) {
+                        throw new IllegalStateException("Invoice report resource was not found: " + INVOICE_REPORT_RESOURCE);
+                    }
+                    return JasperFillManager.fillReport(reportStream, parameters, dataSource);
+                }
+            }
+        };
+
+        reportTask.setOnSucceeded(event -> {
+            JasperPrint jasperPrint = reportTask.getValue();
+            SwingUtilities.invokeLater(() -> JasperViewer.viewReport(jasperPrint, false));
+        });
+        reportTask.setOnFailed(event -> {
+            Throwable exception = reportTask.getException();
+            if (exception != null) {
+                log.error("Invoice report generation failed.", exception);
+            }
+            AlertDialog alertDialog = new AlertDialog(null)
+                    .setIcon(FontIcon.of(Feather.INFO))
+                    .setTitle("Invoice report")
+                    .setDescription(exception == null || exception.getMessage() == null
+                            ? "The invoice report could not be generated."
+                            : exception.getMessage())
+                    .setCancelText("Cancel")
+                    .setConfirmText("OK");
+            alertDialog.showAndWait();
+        });
+
+        Thread thread = new Thread(reportTask, "invoice-report");
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private Map<String, Object> createReportParameters(Invoice invoice, RepairRecord repair) {
+        Map<String, Object> parameters = new HashMap<>();
+        parameters.put("invoiceId", IdFormatter.formatInvoice(invoice.getId()));
+        parameters.put("invoiceDate", invoice.getInvoiceDate() == null ? "" : invoice.getInvoiceDate()
+                .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")));
+        parameters.put("customerName", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getName()));
+        parameters.put("email", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getEmail()));
+        parameters.put("mobile", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getPhone()));
+        parameters.put("address", repair.getCustomer() == null ? "" : valueOrEmpty(repair.getCustomer().getAddress()));
+        parameters.put("deviceName", getDeviceName(repair));
+        parameters.put("fault", valueOrEmpty(repair.getReportedFault()));
+        parameters.put("subtotal", formatAmount(invoice.getPartsTotal()));
+        parameters.put("serviceCharge", formatAmount(invoice.getServiceCharge()));
+        parameters.put("total", formatAmount(invoice.getGrandTotal()));
+        parameters.put("balance", formatAmount(invoice.getBalance()));
+        parameters.put("paid", formatAmount(invoice.getAmountPaid()));
+        PaymentMethod paymentMethod = invoice.getPaymentMethod();
+        parameters.put("paymentMethod", paymentMethod == null ? "" : valueOrEmpty(paymentMethod.getMethod()));
+        return parameters;
+    }
+
+    private String formatAmount(BigDecimal amount) {
+        return amount == null ? "0.00" : amount.toPlainString();
+    }
+
+    private String getDeviceName(RepairRecord repair) {
+        String deviceType = repair.getDeviceType() == null ? "" : valueOrEmpty(repair.getDeviceType().getType());
+        return List.of(deviceType, valueOrEmpty(repair.getBrand()), valueOrEmpty(repair.getModel())).stream()
+                .filter(value -> !value.isBlank())
+                .collect(java.util.stream.Collectors.joining(" "));
+    }
+
+    private String valueOrEmpty(String value) {
+        return value == null ? "" : value;
+    }
+
     private void setInitialValues() {
         invoiceNumberLabel.setText("DRAFT");
         paymentInvoiceNumberLabel.setText("Invoice DRAFT");
