@@ -23,12 +23,14 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import lombok.extern.slf4j.Slf4j;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.math.BigDecimal;
 import java.util.List;
 
+@Slf4j
 public class SparePartsController {
     private static final int PAGE_SIZE = 10;
 
@@ -292,10 +294,11 @@ public class SparePartsController {
         });
 
         loadTask.setOnFailed(e -> {
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load spare parts.", exception);
             if (requestId != loadRequestId) {
                 return;
             }
-            Throwable exception = loadTask.getException();
             paginationLabel.setText("Failed to load spare parts.");
             root.fireEvent(new NotificationEvent(new Notification("Error", exception.getMessage(), AlertMessage.Type.ERROR)));
         });

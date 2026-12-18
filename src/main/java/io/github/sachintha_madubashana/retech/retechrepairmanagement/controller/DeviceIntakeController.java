@@ -13,6 +13,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.input.KeyCode;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -20,6 +21,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
+@Slf4j
 public class DeviceIntakeController {
     private final AuthenticationService authenticationService = AppServices.getInstance().getAuthenticationService();
     private final DeviceTypeService deviceTypeService = AppServices.getInstance().getDeviceTypeService();
@@ -111,11 +113,15 @@ public class DeviceIntakeController {
         };
 
         loadTask.setOnSucceeded(event -> deviceTypeSelect.getItems().setAll(loadTask.getValue()));
-        loadTask.setOnFailed(event -> fireNotification(
-                "Failed to load device types",
-                loadTask.getException().getMessage(),
-                AlertMessage.Type.ERROR
-        ));
+        loadTask.setOnFailed(event -> {
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load device types.", exception);
+            fireNotification(
+                    "Failed to load device types",
+                    exception.getMessage(),
+                    AlertMessage.Type.ERROR
+            );
+        });
 
         Thread thread = new Thread(loadTask, "Load Device Types Thread");
         thread.setDaemon(true);
@@ -139,11 +145,15 @@ public class DeviceIntakeController {
                 fireNotification("Failed to load technicians", result.description(), AlertMessage.Type.ERROR);
             }
         });
-        loadTask.setOnFailed(event -> fireNotification(
-                "Failed to load technicians",
-                loadTask.getException().getMessage(),
-                AlertMessage.Type.ERROR
-        ));
+        loadTask.setOnFailed(event -> {
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load technicians.", exception);
+            fireNotification(
+                    "Failed to load technicians",
+                    exception.getMessage(),
+                    AlertMessage.Type.ERROR
+            );
+        });
 
         Thread thread = new Thread(loadTask, "Load Technicians Thread");
         thread.setDaemon(true);

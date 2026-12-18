@@ -25,6 +25,7 @@ import javafx.scene.control.Button;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
 import org.kordamp.ikonli.feather.Feather;
 
 import java.math.BigDecimal;
@@ -33,6 +34,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 
+@Slf4j
 public class DashboardController {
 
     private static final int RECENT_REPAIRS_LIMIT = 20;
@@ -184,6 +186,7 @@ public class DashboardController {
         });
 
         loadStatsTask.setOnFailed(e -> {
+            log.error("Failed to load dashboard data.", loadStatsTask.getException());
             triggerNotification("Failed to load dashboard data: " + loadStatsTask.getException().getMessage());
         });
 

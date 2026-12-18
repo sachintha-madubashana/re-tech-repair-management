@@ -29,12 +29,14 @@ import javafx.scene.chart.XYChart;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.*;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.*;
 
+@Slf4j
 public class ReportsController {
 
     @FXML
@@ -182,9 +184,10 @@ public class ReportsController {
         });
 
         loadStatsTask.setOnFailed(event -> {
+            Throwable exception = loadStatsTask.getException();
+            log.error("Failed to load report statistics.", exception);
             try {
                 if (requestId == reportRequestId) {
-                    Throwable exception = loadStatsTask.getException();
                     showErrorNotification("Error", exception == null ? "Failed to load report statistics." : exception.getMessage());
                 }
             } finally {
@@ -291,9 +294,10 @@ public class ReportsController {
         });
 
         loadRepairCountsTask.setOnFailed(event -> {
+            Throwable exception = loadRepairCountsTask.getException();
+            log.error("Failed to load repair counts for the report.", exception);
             try {
                 if (requestId == reportRequestId) {
-                    Throwable exception = loadRepairCountsTask.getException();
                     showErrorNotification("Error", exception == null ? "Failed to load repair counts." : exception.getMessage());
                     showChartMessage("Unable to load repair counts.");
                 }
@@ -461,6 +465,7 @@ public class ReportsController {
 
         loadAlertsTask.setOnFailed(event -> {
             Throwable exception = loadAlertsTask.getException();
+            log.error("Failed to load low-stock alerts.", exception);
             showErrorNotification("Error", exception == null ? "Failed to load low-stock alerts." : exception.getMessage());
         });
 

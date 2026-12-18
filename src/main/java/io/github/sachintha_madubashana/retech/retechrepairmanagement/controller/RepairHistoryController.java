@@ -24,6 +24,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import lombok.extern.slf4j.Slf4j;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -33,6 +34,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
+@Slf4j
 public class RepairHistoryController {
 
     private static final int PAGE_SIZE = 10;
@@ -158,6 +160,7 @@ public class RepairHistoryController {
 
         task.setOnFailed(event -> {
             isRepairHistoryLoading = false;
+            log.error("Failed to load repair history.", task.getException());
             paginationLabel.setText("Failed to load customers.");
             showErrorNotification("Failed to load repair history.");
         });

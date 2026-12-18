@@ -18,9 +18,11 @@ import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import javafx.util.Duration;
+import lombok.extern.slf4j.Slf4j;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+@Slf4j
 public class LoginController {
     @FXML
     private Button closeBtn;
@@ -80,6 +82,7 @@ public class LoginController {
                     showError(result);
                 }
             } catch (Exception exception) {
+                log.error("Failed to complete login or open the main window.", exception);
                 showLoginFailure(exception);
             } finally {
                 loginBtn.setLoading(false);
@@ -88,7 +91,9 @@ public class LoginController {
 
         authenticationTask.setOnFailed(event -> {
             loginBtn.setLoading(false);
-            showLoginFailure(authenticationTask.getException());
+            Throwable exception = authenticationTask.getException();
+            log.error("Login authentication task failed.", exception);
+            showLoginFailure(exception);
         });
 
         authenticationTask.setOnCancelled(event -> loginBtn.setLoading(false));
@@ -98,6 +103,7 @@ public class LoginController {
             authenticationThread.start();
         } catch (RuntimeException exception) {
             loginBtn.setLoading(false);
+            log.error("Failed to start login authentication.", exception);
             showLoginFailure(exception);
         }
     }

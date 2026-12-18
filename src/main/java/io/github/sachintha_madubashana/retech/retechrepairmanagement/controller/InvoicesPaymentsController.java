@@ -24,6 +24,7 @@ import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -32,6 +33,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
+@Slf4j
 public class InvoicesPaymentsController {
     private static final int REPAIR_PAGE_SIZE = 50;
     private static final BigDecimal ZERO = BigDecimal.ZERO;
@@ -159,6 +161,7 @@ public class InvoicesPaymentsController {
             repairLoadFailed = true;
             repairDropdown.setDisable(false);
             Throwable exception = loadTask.getException();
+            log.error("Failed to load repairs for invoice creation.", exception);
             updateGenerateInvoiceButtonState();
             showError("Unable to load repairs", Objects.toString(
                     exception == null ? null : exception.getMessage(), "Unable to load repairs."));
@@ -238,6 +241,7 @@ public class InvoicesPaymentsController {
             updatePaymentMethodView();
             updateGenerateInvoiceButtonState();
             Throwable exception = loadTask.getException();
+            log.error("Failed to load payment methods for invoice creation.", exception);
             showError("Unable to load payment methods", Objects.toString(
                     exception == null ? null : exception.getMessage(), "Unable to load payment methods."));
         });
@@ -339,6 +343,8 @@ public class InvoicesPaymentsController {
         });
 
         loadTask.setOnFailed(event -> {
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load invoice items.", exception);
             if (startPendingInvoiceItemLoad()) {
                 return;
             }
@@ -346,7 +352,6 @@ public class InvoicesPaymentsController {
             isLoadingInvoiceItems = false;
             allocationLoadFailed = true;
             updateGenerateInvoiceButtonState();
-            Throwable exception = loadTask.getException();
             showError("Unable to load invoice items", Objects.toString(
                     exception == null ? null : exception.getMessage(), "Unable to load invoice items."));
         });

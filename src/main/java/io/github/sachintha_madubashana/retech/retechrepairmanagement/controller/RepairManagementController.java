@@ -26,6 +26,7 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -34,6 +35,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 
+@Slf4j
 public class RepairManagementController {
 
     private static final int PAGE_SIZE = 10;
@@ -320,12 +322,13 @@ public class RepairManagementController {
 
     // Handles the failure of the repair load task
     private void handleRepairLoadFailed(Task<RepairPagerResult> loadRepairsTask) {
+        Throwable exception = loadRepairsTask.getException();
+        log.error("Failed to load repair records.", exception);
         if (startPendingRepairLoad()) {
             return;
         }
 
         paginationLabel.setText("Failed to load repair records.");
-        Throwable exception = loadRepairsTask.getException();
         root.fireEvent(new NotificationEvent(new Notification(
                 "Error",
                 Objects.toString(exception == null ? null : exception.getMessage(), "Failed to load repair records."),
@@ -467,6 +470,7 @@ public class RepairManagementController {
         updateTask.setOnFailed(event -> {
             isUpdatingRepair = false;
             repairDetail.setDisable(false);
+            log.error("Failed to update repair details.", updateTask.getException());
             showRepairUpdateNotification(
                     "Failed to update repair details: " + Objects.toString(updateTask.getException().getMessage(), "Unknown error."),
                     AlertMessage.Type.ERROR

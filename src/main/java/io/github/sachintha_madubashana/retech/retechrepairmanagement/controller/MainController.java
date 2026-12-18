@@ -26,11 +26,14 @@ import javafx.scene.input.ScrollEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
+import lombok.extern.slf4j.Slf4j;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
+import java.io.IOException;
 import java.util.Objects;
 
+@Slf4j
 public class MainController {
     private final ScenesManager scenesManager;
 
@@ -150,7 +153,11 @@ public class MainController {
                 () -> {
                     Stage currentStage = (Stage) signOutBtn.getScene().getWindow();
                     currentStage.close();
-                    new WindowManager().openLoginStage();
+                    try {
+                        new WindowManager().openLoginStage();
+                    } catch (IOException exception) {
+                        log.error("Failed to reopen the login window during sign-out.", exception);
+                    }
                 },
                 () -> {
                     showAlert(new Notification("Sign-out canceled", "You have canceled the sign-out process.", AlertMessage.Type.INFO));

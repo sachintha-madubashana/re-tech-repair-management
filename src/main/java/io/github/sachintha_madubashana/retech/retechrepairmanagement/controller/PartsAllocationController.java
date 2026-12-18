@@ -22,12 +22,14 @@ import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import lombok.extern.slf4j.Slf4j;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.math.BigDecimal;
 import java.util.*;
 
+@Slf4j
 public class PartsAllocationController {
 
     private final SparePartAllocationService sparePartAllocationService = AppServices.getInstance().getSparePartAllocationService();
@@ -154,6 +156,7 @@ public class PartsAllocationController {
         loadTask.setOnFailed(event -> {
             repairDropdown.setDisable(false);
             Throwable exception = loadTask.getException();
+            log.error("Failed to load repairs for spare-part allocation.", exception);
             showErrorNotification(
                     "Error",
                     exception == null ? "Unable to retrieve repair records." : exception.getMessage()
@@ -205,13 +208,14 @@ public class PartsAllocationController {
         });
 
         loadTask.setOnFailed(event -> {
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load spare parts for allocation.", exception);
             if (startPendingSparePartLoad()) {
                 return;
             }
 
             isLoadingSpareParts = false;
             sparePartDropdown.setDisable(false);
-            Throwable exception = loadTask.getException();
             showErrorNotification(
                     "Error",
                     exception == null ? "Unable to retrieve spare parts." : exception.getMessage()
@@ -394,13 +398,14 @@ public class PartsAllocationController {
         });
 
         loadTask.setOnFailed(event -> {
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load allocated parts for the selected repair.", exception);
             if (startPendingAllocationLoad()) {
                 return;
             }
 
             isLoadingAllocations = false;
             setAllocationLoading(false);
-            Throwable exception = loadTask.getException();
             showErrorNotification("Error", exception == null ? "Unable to retrieve allocated parts for the selected repair." : exception.getMessage());
         });
 

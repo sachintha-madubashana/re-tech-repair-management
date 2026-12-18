@@ -25,11 +25,13 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
+import lombok.extern.slf4j.Slf4j;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.util.List;
 
+@Slf4j
 public class CustomersController {
 
     private static final int PAGE_SIZE = 10;
@@ -209,6 +211,7 @@ public class CustomersController {
 
         loadTask.setOnFailed(event -> {
             loadingCustomers = false;
+            log.error("Failed to load customers.", loadTask.getException());
             paginationLabel.setText("Failed to load customers.");
         });
 
@@ -284,7 +287,7 @@ public class CustomersController {
     }
 
     private void deleteCustomer(Customer customer) {
-        System.out.println("Delete customer: " + customerService.formatCustomerId(customer.getId()));
+        log.info("Customer delete action invoked.");
     }
 
     // Validates the form fields and creates a customer from their values
