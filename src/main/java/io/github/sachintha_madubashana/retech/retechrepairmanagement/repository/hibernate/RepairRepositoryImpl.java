@@ -58,7 +58,7 @@ public class RepairRepositoryImpl implements RepairRepository {
         List<String> searchTerms = SearchTermUtil.normalizeForLike(terms);
         Map<String, Object> params = appendWhereClause(queryString, searchTerms, statuses, from, to);
 
-        queryString.append(" ORDER BY r.receivedDate ASC");
+        queryString.append(" ORDER BY r.id DESC");
 
         try (Session session = HibernateSessionFactory.getSessionFactory().openSession()) {
             Query<RepairRecordEntity> query = session.createQuery(queryString.toString(), RepairRecordEntity.class);
