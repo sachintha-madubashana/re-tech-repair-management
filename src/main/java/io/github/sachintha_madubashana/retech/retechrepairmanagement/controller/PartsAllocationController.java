@@ -251,7 +251,7 @@ public class PartsAllocationController {
         allocatedPartsTable.setMinHeight(170.0);
         allocatedPartsTable.setPrefHeight(225.0);
         allocatedPartsTable.addColumns(
-                DataColumn.<SparePartAllocation, String>of("PART ID", item -> item.getId() == null || item.getId() <= 0 ? "NEW" : "PRT" + item.getId())
+                DataColumn.<SparePartAllocation, String>of("PART ID", item -> item.getId() == null || item.getId() <= 0 ? "NEW" : item.getSparePart().getFormattedId())
                         .width(125).minWidth(100).sortable(false),
                 DataColumn.<SparePartAllocation, String>of("PART NAME", item -> item.getSparePart().getName())
                         .width(250).minWidth(170).sortable(false).cellFactory(this::partNameCell),
