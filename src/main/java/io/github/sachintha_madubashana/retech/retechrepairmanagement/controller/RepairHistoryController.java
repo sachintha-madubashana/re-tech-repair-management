@@ -126,7 +126,7 @@ public class RepairHistoryController {
         repairTablePanel.setFillWidth(true);
         repairTablePanel.getChildren().setAll(table, paginationContainer);
     }
-    
+
     private void filterRepairs() {
         if (pagination.getCurrentPage() == 1) {
             loadRepairHistory();
@@ -238,7 +238,7 @@ public class RepairHistoryController {
     // Displays the repair details in a dialog
     private void showRepairDetails(RepairRecord repair) {
         RepairDetail repairDetail = new RepairDetail();
-        repairDetail.setRepairNumber(repair.getId() == null ? "—" : "REP" + repair.getId());
+        repairDetail.setRepairNumber(repair.getId() == null ? "—" : repair.getFormattedId());
         repairDetail.setDeviceName(String.join(" ",
                 Objects.toString(repair.getBrand(), ""),
                 Objects.toString(repair.getModel(), "")
@@ -285,7 +285,7 @@ public class RepairHistoryController {
     }
 
     private String formatRepairId(RepairRecord repair) {
-        return repair.getId() == null ? "—" : "REP" + repair.getId();
+        return repair.getId() == null ? "—" : repair.getFormattedId();
     }
 
     private String getDeviceName(RepairRecord repair) {
