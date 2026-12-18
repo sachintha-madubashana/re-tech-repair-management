@@ -17,8 +17,7 @@ public class IdFormatter {
         return Pattern.compile("^%?" + Pattern.quote(prefix) + "\\d+%?$", Pattern.CASE_INSENSITIVE);
     }
 
-    private IdFormatter() {
-    }
+    private IdFormatter() {}
 
     private static String format(String prefix, int id) {
         return "%s%05d".formatted(prefix, id);
