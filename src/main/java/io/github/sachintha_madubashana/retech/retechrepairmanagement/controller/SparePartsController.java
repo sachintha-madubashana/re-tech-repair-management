@@ -29,6 +29,7 @@ import org.kordamp.ikonli.javafx.FontIcon;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Objects;
 
 @Slf4j
 public class SparePartsController {
@@ -95,12 +96,31 @@ public class SparePartsController {
     }
 
     private void loadCategories() {
-        Result<List<SparePartCategory>> categoryResult = AppServices.getInstance().getSparePartCategoryService().findAll();
-        if (categoryResult.isError()) {
-            root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load spare part categories: " + categoryResult.message(), AlertMessage.Type.ERROR)));
-            return;
-        }
-        categories.addAll(categoryResult.data());
+        Task<List<SparePartCategory>> loadTask = new Task<>() {
+            @Override
+            protected List<SparePartCategory> call() {
+                Result<List<SparePartCategory>> categoryResult = AppServices.getInstance()
+                        .getSparePartCategoryService().findAll();
+                if (categoryResult.isError() || categoryResult.data() == null) {
+                    throw new IllegalStateException(Objects.toString(
+                            categoryResult.message(), "Failed to load spare part categories."));
+                }
+                return categoryResult.data();
+            }
+        };
+
+        loadTask.setOnSucceeded(event -> categories.setAll(loadTask.getValue()));
+        loadTask.setOnFailed(event -> {
+            Throwable exception = loadTask.getException();
+            log.error("Failed to load spare part categories.", exception);
+            root.fireEvent(new NotificationEvent(new Notification(
+                    "Error", exception == null ? "Failed to load spare part categories." : exception.getMessage(), AlertMessage.Type.ERROR
+            )));
+        });
+
+        Thread thread = new Thread(loadTask, "Load Spare Part Categories Thread");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private void generateSparePartsTable() {
@@ -238,7 +258,7 @@ public class SparePartsController {
 
         Task<SparePartPageResult> loadTask = new Task<>() {
             @Override
-            protected SparePartPageResult call() throws Exception {
+            protected SparePartPageResult call() {
                 Result<Long> countResult = sparePartService.count(query, null);
                 if (countResult.isError()) {
                     root.fireEvent(new NotificationEvent(new Notification("Error", "Failed to load spare part count: " + countResult.message(), AlertMessage.Type.ERROR)));
@@ -272,7 +292,8 @@ public class SparePartsController {
             int lastRecordIndex = firstRecordIndex + result.spareParts.size() - 1;
             pagination.setPageCount((int) Math.ceil((double) result.totalSpareParts / PAGE_SIZE));
 
-            paginationLabel.setText("Showing %d-%d of %d repairs".formatted(firstRecordIndex, lastRecordIndex, result.totalSpareParts()));
+            paginationLabel.setText("Showing %d-%d of %d spare parts".formatted(
+                    firstRecordIndex, lastRecordIndex, result.totalSpareParts()));
         });
 
         loadTask.setOnFailed(e -> {
