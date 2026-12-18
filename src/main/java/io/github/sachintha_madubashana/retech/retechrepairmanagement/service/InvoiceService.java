@@ -6,6 +6,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.
 import lombok.extern.slf4j.Slf4j;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 @Slf4j
 public class InvoiceService {
@@ -32,6 +33,20 @@ public class InvoiceService {
         }
 
         return Result.success("Invoice added successfully", "The invoice has been added.", invoice);
+    }
+
+    public Result<Invoice> findByRepairId(int repairId) {
+        if (repairId <= 0) {
+            return Result.error("Invalid repair ID", "A valid repair ID is required.");
+        }
+
+        try {
+            Optional<Invoice> invoice = invoiceRepository.findByRepairId(repairId);
+            return Result.success("Invoice retrieved successfully", invoice.orElse(null));
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve invoice for repair {}.", repairId, exception);
+            return Result.error("Unable to retrieve invoice", "The invoice for this repair could not be retrieved.");
+        }
     }
 
     public Result<BigDecimal> getPaidAmountBetween(LocalDateTime from, LocalDateTime to) {
