@@ -4,6 +4,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.Hi
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.database.entity.CustomerEntity;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Customer;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.CustomerRepository;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.IdFormatter;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.SearchTermUtil;
 import org.hibernate.Session;
 import org.modelmapper.ModelMapper;
@@ -38,10 +39,10 @@ public class CustomerRepositoryImpl implements CustomerRepository {
             throw new IllegalArgumentException("pageSize must be greater than zero");
         }
 
-        int idSearchIndex = ifIdSearchGetTerm(terms);
+        int idSearchIndex = SearchTermUtil.ifIdInSearchTermsGetIndex(terms, IdFormatter.Type.CUSTOMER);
         if (idSearchIndex != -1) {
             String idSearchTerm = terms.get(idSearchIndex);
-            int id = Integer.parseInt(idSearchTerm.replaceAll("\\D", ""));
+            int id = IdFormatter.getIdFromFormatedId(idSearchTerm);
             return findById(id).stream().toList();
         }
 
@@ -160,17 +161,7 @@ public class CustomerRepositoryImpl implements CustomerRepository {
         }
         return params;
     }
-
-    private Integer ifIdSearchGetTerm(List<String> terms) {
-        if (terms.isEmpty()) return -1;
-        for (String term : terms) {
-            if (term == null || term.isBlank()) return -1;
-
-            if (term.matches("%?[cC]\\d+%?")) return terms.indexOf(term);
-        }
-        return -1;
-    }
-
+    
     // Helper methods to convert between Customer and CustomerEntity
     private Customer toDto(CustomerEntity customerEntity) {
         return modelMapper.map(customerEntity, Customer.class);

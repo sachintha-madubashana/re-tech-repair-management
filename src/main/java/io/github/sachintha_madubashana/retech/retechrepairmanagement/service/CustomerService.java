@@ -32,10 +32,6 @@ public class CustomerService {
         return customerRepository.getNextId();
     }
 
-    public String formatCustomerId(int id) {
-        return "C%05d".formatted(id);
-    }
-
     public Result<Customer> register(Customer customer) {
         if (customer == null) {
             return Result.error("Invalid customer", "Customer information is required.");
