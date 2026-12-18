@@ -17,7 +17,7 @@ public class RecentRepairRow extends GridPane {
         configureColumns(this);
         getStyleClass().add("recent-activity-row");
 
-        Label repairCodeLabel = new Label(repairRecord.getId() == null ? "—" : "REP" + repairRecord.getId());
+        Label repairCodeLabel = new Label(repairRecord.getId() == null ? "—" : repairRecord.getFormattedId());
         repairCodeLabel.setWrapText(true);
         repairCodeLabel.getStyleClass().addAll("recent-activity-title", "recent-repair-id");
 
