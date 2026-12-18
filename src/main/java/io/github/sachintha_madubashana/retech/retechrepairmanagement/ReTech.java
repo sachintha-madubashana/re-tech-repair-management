@@ -6,6 +6,7 @@ import javafx.application.Application;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.HibernateException;
 
 import java.io.IOException;
 
@@ -54,6 +55,10 @@ public class ReTech extends Application {
     @Override
     public void stop() {
         log.info("Application shutting down.");
-        HibernateSessionFactory.closeSessionFactory();
+        try {
+            HibernateSessionFactory.closeSessionFactory();
+        } catch (HibernateException e) {
+            log.error("Failed to close Hibernate session factory.", e);
+        }
     }
 }

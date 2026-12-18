@@ -9,6 +9,7 @@ import javafx.geometry.Orientation;
 import javafx.scene.Node;
 import javafx.scene.control.Separator;
 import javafx.scene.layout.BorderPane;
+import lombok.extern.slf4j.Slf4j;
 import org.kordamp.ikonli.feather.Feather;
 import org.kordamp.ikonli.javafx.FontIcon;
 
@@ -18,6 +19,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Locale;
 
+@Slf4j
 public class ScenesManager {
     public static final String DASHBOARD = "dashboard";
     public static final String CUSTOMERS = "customers";
@@ -59,7 +61,7 @@ public class ScenesManager {
                 contentArea.setCenter(newNode);
                 addPageHeader(contentArea, route.getTitle(), route.getSubtitle());
             } catch (Exception e) {
-                e.printStackTrace();
+                log.error("Failed to load scene '{}'.", scene, e);
             }
         }
     }
