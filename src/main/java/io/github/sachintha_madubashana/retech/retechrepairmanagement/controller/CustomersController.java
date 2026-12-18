@@ -9,6 +9,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Notif
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.AppServices;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.service.CustomerService;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CustomerValidator;
+import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.IdFormatter;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertDialog;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertMessage;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.InputField;
@@ -91,7 +92,7 @@ public class CustomersController {
         table.setMinHeight(360);
 
         table.addColumns(
-                DataColumn.of("CUSTOMER ID", (Customer customer) -> customerService.formatCustomerId(customer.getId())).width(120),
+                DataColumn.of("CUSTOMER ID", Customer::getFormattedId).width(120),
                 DataColumn.of("FULL NAME", Customer::getName).width(180),
                 DataColumn.of("EMAIL", Customer::getEmail).width(220),
                 DataColumn.of("MOBILE", Customer::getPhone).width(140),
@@ -336,11 +337,11 @@ public class CustomersController {
 
     // Helper methods
     private void refreshCustomerIdPreview() {
-        customerIdField.setInputValue(customerService.formatCustomerId(customerService.getNextId()));
+        customerIdField.setInputValue(IdFormatter.formatCustomer(customerService.getNextId()));
     }
 
     private void loadDataIntoInputs(Customer customer) {
-        customerIdField.setInputValue(customerService.formatCustomerId(customer.getId()));
+        customerIdField.setInputValue(customer.getFormattedId());
         fullNameField.setInputValue(customer.getName());
         emailField.setInputValue(customer.getEmail());
         mobileField.setInputValue(customer.getPhone());
