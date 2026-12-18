@@ -2,6 +2,7 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.service;
 
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.*;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
@@ -12,6 +13,7 @@ import java.time.temporal.TemporalAdjusters;
 import java.util.List;
 import java.util.Objects;
 
+@Slf4j
 public class DashboardService {
     private static final List<RepairStatusCode> ACTIVE_STATUSES = List.of(
             RepairStatusCode.RECEIVED,
@@ -71,7 +73,8 @@ public class DashboardService {
                             yesterdayRevenue.data()
                     )
             );
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve dashboard statistics.", exception);
             return Result.error("Unable to retrieve dashboard statistics", "Dashboard statistics could not be retrieved.");
         }
     }

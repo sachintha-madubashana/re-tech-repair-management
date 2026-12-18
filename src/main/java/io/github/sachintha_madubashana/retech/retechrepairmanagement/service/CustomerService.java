@@ -5,9 +5,11 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Custo
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.CustomerRepository;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.CustomerValidator;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.SearchTermUtil;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 
+@Slf4j
 public class CustomerService {
     private final CustomerRepository customerRepository;
 
@@ -31,7 +33,7 @@ public class CustomerService {
     }
 
     public String formatCustomerId(int id) {
-        return "CUS-%05d".formatted(id);
+        return "C%05d".formatted(id);
     }
 
     public Result<Customer> register(Customer customer) {
@@ -46,7 +48,8 @@ public class CustomerService {
 
         try {
             customerRepository.save(customer);
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to register customer.", exception);
             return Result.error("Unable to add customer", "The customer could not be saved.");
         }
 
@@ -78,7 +81,8 @@ public class CustomerService {
             if (!customerRepository.update(customer)) {
                 return Result.error("Unable to update customer", "The customer could not be updated.");
             }
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to update customer.", exception);
             return Result.error("Unable to update customer", "The customer could not be updated.");
         }
 

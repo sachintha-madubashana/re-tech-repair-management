@@ -9,6 +9,7 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.view.component.AlertDialog;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
+import lombok.extern.slf4j.Slf4j;
 import net.sf.jasperreports.engine.JasperFillManager;
 import net.sf.jasperreports.engine.JasperPrint;
 import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
@@ -23,6 +24,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
+@Slf4j
 public class InvoiceService {
     private static final String INVOICE_REPORT_RESOURCE = "/io/github/sachintha_madubashana/retech/retechrepairmanagement/report/re_tech_invoice.jasper";
 
@@ -45,7 +47,8 @@ public class InvoiceService {
             if (!invoiceRepository.add(invoice)) {
                 return Result.error("Unable to add invoice", "The invoice could not be saved.");
             }
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to add invoice.", exception);
             return Result.error("Unable to add invoice", "The invoice could not be saved.");
         }
 
@@ -63,7 +66,8 @@ public class InvoiceService {
 
         try {
             return Result.success("Invoice revenue retrieved successfully", invoiceRepository.sumPaidAmountBetween(from, to));
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve invoice revenue.", exception);
             return Result.error("Unable to retrieve invoice revenue", "Invoice revenue could not be retrieved.");
         }
     }
@@ -82,7 +86,8 @@ public class InvoiceService {
                     new JRBeanCollectionDataSource(allocationsResult.data())
             );
             return true;
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to prepare invoice report.", exception);
             return false;
         }
     }
@@ -110,7 +115,7 @@ public class InvoiceService {
         reportTask.setOnFailed(event -> {
             Throwable exception = reportTask.getException();
             if (exception != null) {
-                exception.printStackTrace();
+                log.error("Invoice report generation failed.", exception);
             }
 
             Platform.runLater(() -> {

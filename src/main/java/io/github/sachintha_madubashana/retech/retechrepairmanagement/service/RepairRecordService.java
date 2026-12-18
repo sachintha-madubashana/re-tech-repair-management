@@ -6,11 +6,13 @@ import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.Repai
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.RepairRepository;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.RepairRecordValidator;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.util.SearchTermUtil;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
+@Slf4j
 public class RepairRecordService {
     private final RepairRepository repairRepository;
 
@@ -64,7 +66,8 @@ public class RepairRecordService {
             if (!repairRepository.save(repairRecord)) {
                 return Result.error("Unable to register repair", "The repair record could not be saved.");
             }
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to register repair record.", exception);
             return Result.error("Unable to register repair", "The repair record could not be saved.");
         }
 
@@ -107,7 +110,8 @@ public class RepairRecordService {
             if (!repairRepository.update(repairRecord)) {
                 return Result.error("Unable to update repair", "The repair record could not be updated.");
             }
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to update repair record.", exception);
             return Result.error("Unable to update repair", "The repair record could not be updated.");
         }
 
@@ -135,7 +139,8 @@ public class RepairRecordService {
                     to
             );
             return Result.success("Total count retrieved successfully", count);
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve repair record count.", exception);
             return Result.error("Unable to retrieve total count", "The total count of repair records could not be retrieved.");
         }
     }
@@ -148,7 +153,8 @@ public class RepairRecordService {
         try {
             Map<RepairStatus, Long> count = repairRepository.countByStatus(statuses, from, to);
             return Result.success("Repair count retrieved successfully", count);
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve repair counts by status.", exception);
             return Result.error("Unable to retrieve repair count", "The count of repair records could not be retrieved.");
         }
     }
@@ -175,7 +181,8 @@ public class RepairRecordService {
                 return Result.error("Unable to retrieve repair records", "Repair records could not be retrieved.");
             }
             return Result.success("Repair records retrieved successfully", records);
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve repair records.", exception);
             return Result.error("Unable to retrieve repair records", "Repair records could not be retrieved.");
         }
     }

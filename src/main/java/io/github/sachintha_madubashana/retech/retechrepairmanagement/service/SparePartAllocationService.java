@@ -3,10 +3,12 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.service;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.SparePartAllocation;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.SparePartAllocationRepository;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.util.List;
 
+@Slf4j
 public class SparePartAllocationService {
     private final SparePartAllocationRepository sparePartAllocationRepository;
 
@@ -25,7 +27,8 @@ public class SparePartAllocationService {
             if (!sparePartAllocationRepository.add(allocation)) {
                 return Result.error("Unable to add spare part allocation", "The spare part allocation could not be saved.");
             }
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to add spare part allocation.", exception);
             return Result.error("Unable to add spare part allocation", "The spare part allocation could not be saved.");
         }
 
@@ -45,7 +48,8 @@ public class SparePartAllocationService {
             if (!sparePartAllocationRepository.update(allocation)) {
                 return Result.error("Spare part allocation not found", "An allocation with this ID does not exist.");
             }
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to update spare part allocation.", exception);
             return Result.error("Unable to update spare part allocation", "The spare part allocation could not be updated.");
         }
 
@@ -61,7 +65,8 @@ public class SparePartAllocationService {
             if (!sparePartAllocationRepository.delete(id)) {
                 return Result.error("Spare part allocation not found", "An allocation with this ID does not exist.");
             }
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to delete spare part allocation.", exception);
             return Result.error("Unable to delete spare part allocation", "The spare part allocation could not be deleted.");
         }
 
@@ -76,7 +81,8 @@ public class SparePartAllocationService {
         try {
             return Result.success("Spare part allocations retrieved successfully",
                     sparePartAllocationRepository.findByRepairID(repairID));
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve spare part allocations.", exception);
             return Result.error("Unable to retrieve spare part allocations", "Allocations for this repair could not be retrieved.");
         }
     }
@@ -89,7 +95,8 @@ public class SparePartAllocationService {
         try {
             return Result.success("Spare part allocation count retrieved successfully",
                     sparePartAllocationRepository.countByRepairID(repairID));
-        } catch (RuntimeException _) {
+        } catch (RuntimeException exception) {
+            log.error("Failed to retrieve spare part allocation count.", exception);
             return Result.error("Unable to retrieve spare part allocation count", "The allocation count could not be retrieved.");
         }
     }

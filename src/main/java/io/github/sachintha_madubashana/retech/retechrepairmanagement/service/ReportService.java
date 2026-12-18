@@ -3,12 +3,14 @@ package io.github.sachintha_madubashana.retech.retechrepairmanagement.service;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.common.result.Result;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.model.ReportStatusData;
 import io.github.sachintha_madubashana.retech.retechrepairmanagement.repository.InvoiceRepository;
+import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 
+@Slf4j
 public class ReportService {
 
     private final InvoiceRepository invoiceRepository;
@@ -36,6 +38,7 @@ public class ReportService {
 
             return Result.success("Report statistics data retrieved successfully", reportStatusData);
         } catch (Exception e) {
+            log.error("Failed to retrieve report statistics data.", e);
             return Result.error("Failed to retrieve report statistics data: " + e.getMessage());
         }
     }
